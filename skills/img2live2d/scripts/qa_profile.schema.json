@@ -1,0 +1,484 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Live2D QA profile",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/camera"
+      },
+      "minItems": 0
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/zone"
+      },
+      "minItems": 0
+    },
+    "joints": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/joint"
+      },
+      "minItems": 0
+    },
+    "ownershipChecks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ownership"
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "cameras",
+    "zones",
+    "joints"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "anchor": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "layerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "localUV": {
+              "$ref": "#/$defs/localUV"
+            }
+          },
+          "required": [
+            "layerId",
+            "localUV"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "layerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "triIndex": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bary": {
+              "$ref": "#/$defs/bary"
+            }
+          },
+          "required": [
+            "layerId",
+            "triIndex",
+            "bary"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "anchor": {
+          "$ref": "#/$defs/anchor"
+        },
+        "spanPx": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Horizontal span in model pixels."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "anchor",
+        "spanPx"
+      ],
+      "additionalProperties": false
+    },
+    "zone": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cameraId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "anchorLayerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "localPoly": {
+              "$ref": "#/$defs/localPoly"
+            },
+            "type": {
+              "const": "must_cover"
+            },
+            "alphaMin": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255,
+              "default": 224
+            },
+            "maxGapAreaPx": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "description": "Maximum area of one 8-connected gap, in camera pixels."
+            },
+            "maxGapWidthPx": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0,
+              "description": "Maximum horizontal run length within one 8-connected gap, in camera pixels."
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "cameraId",
+            "anchorLayerId",
+            "localPoly",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cameraId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "anchorLayerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "localPoly": {
+              "$ref": "#/$defs/localPoly"
+            },
+            "type": {
+              "const": "must_open"
+            },
+            "alphaMax": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255,
+              "default": 32
+            },
+            "minOpenRatio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.5
+            },
+            "maxIntrusionPx": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "cameraId",
+            "anchorLayerId",
+            "localPoly",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "cameraId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "anchorLayerId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "localPoly": {
+              "$ref": "#/$defs/localPoly"
+            },
+            "type": {
+              "const": "z_order"
+            },
+            "frontLayers": {
+              "$ref": "#/$defs/layerIds"
+            },
+            "backLayers": {
+              "$ref": "#/$defs/layerIds"
+            },
+            "rule": {
+              "enum": [
+                "front_over_back",
+                "back_hidden_by_front"
+              ]
+            },
+            "minOverlapPx": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "cameraId",
+            "anchorLayerId",
+            "localPoly",
+            "type",
+            "frontLayers",
+            "backLayers",
+            "rule"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "joint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cameraId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sideA": {
+          "$ref": "#/$defs/anchor"
+        },
+        "sideB": {
+          "$ref": "#/$defs/anchor"
+        },
+        "maxSeparationPx": {
+          "type": "number",
+          "minimum": 0
+        },
+        "checkGap": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "cameraId",
+        "sideA",
+        "sideB",
+        "maxSeparationPx"
+      ],
+      "additionalProperties": false
+    },
+    "ownership": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "anchorLayerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "localPoly": {
+          "$ref": "#/$defs/localPoly"
+        },
+        "frontLayer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "underLayers": {
+          "$ref": "#/$defs/layerIds"
+        },
+        "shiftPx": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "expectedUnderRef": {
+          "enum": [
+            "under_clean",
+            "master"
+          ],
+          "description": "under_clean learns intact underlying material outside the ROI. master also uses an aligned rest master to corroborate carried pixels where the master shows underlying material."
+        },
+        "maxStolenPixels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxResiduePixels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stolenColorProfile": {
+          "$ref": "#/$defs/colorProfile"
+        },
+        "residueColorProfile": {
+          "$ref": "#/$defs/colorProfile"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "frontLayer",
+        "anchorLayerId",
+        "localPoly"
+      ],
+      "additionalProperties": false
+    },
+    "localUV": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "trianglePin": {
+      "type": "object",
+      "properties": {
+        "triIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bary": {
+          "$ref": "#/$defs/bary"
+        }
+      },
+      "required": [
+        "triIndex",
+        "bary"
+      ],
+      "additionalProperties": false
+    },
+    "localPoly": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/localUV"
+          },
+          {
+            "$ref": "#/$defs/trianglePin"
+          }
+        ]
+      },
+      "description": "Vertices in anchor-layer rest bbox UV or rest triangle barycentrics. Edges follow the posed mesh."
+    },
+    "bary": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Weights sum to one."
+    },
+    "colorProfile": {
+      "type": "object",
+      "properties": {
+        "rgb": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maximum absolute difference per RGB channel.",
+          "default": 20
+        }
+      },
+      "required": [
+        "rgb"
+      ],
+      "additionalProperties": false
+    },
+    "layerIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

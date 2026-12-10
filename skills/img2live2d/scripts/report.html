@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live2D sweep review</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#151920;color:#e3eaf2}body{max-width:1250px;margin:auto;padding:24px}
+h1{font-size:26px}button,select{font:inherit;padding:6px;margin:3px}section{display:flex;flex-wrap:wrap;gap:12px}
+figure{margin:0}img{width:180px;height:165px;object-fit:contain;image-rendering:pixelated;background:#242833}
+pre{white-space:pre-wrap}figcaption{padding:4px}button{cursor:pointer}
+</style>
+<h1>Live2D sweep review</h1><p id="verdict"></p><div id="checks"></div><hr>
+<button id="prev">← Previous</button><button id="next">Next →</button>
+<select id="camera" aria-label="Camera"></select><strong id="frame"></strong><section id="images"></section><output id="probe"></output><pre id="stats"></pre>
+<script>
+const data=/*PAYLOAD*/;
+const s=data.summary, el=id=>document.getElementById(id);
+const layerNames=Object.fromEntries(Object.entries(s.layerIndex).map(([name,id])=>[id,name]));
+let i=0;
+el('verdict').textContent=(s.passed?'PASS':'FAIL')+' · '+s.frames.length+' frames · '+s.fps+' fps · '+s.renderer;
+for(const id of Object.keys(data.frames[0])) el('camera').add(new Option(id,id));
+function show(){
+  const camera=el('camera').value, v=data.frames[i][camera];
+  el('frame').textContent='Frame #'+i+' · '+s.frames[i].label;
+  el('prev').disabled=i===0;el('next').disabled=i===s.frames.length-1;
+  el('images').replaceChildren();el('probe').textContent='';
+  for(const [label,key] of [['RGBA',v.rgba],['Dark',v.dark],['Light',v.light],['Topmost layer ID',v.ids],...Object.entries(v.solos)]){
+    const f=document.createElement('figure'),img=new Image(),caption=document.createElement('figcaption');
+    img.src='data:image/png;base64,'+data.images[key];caption.textContent=label;f.append(img,caption);el('images').append(f);
+    if(label==='Topmost layer ID'){
+      const raw=new Image();raw.src='data:image/png;base64,'+data.images[v.indexMap];
+      const buffer=document.createElement('canvas'),ctx=buffer.getContext('2d',{willReadFrequently:true});
+      raw.onload=()=>{buffer.width=raw.width;buffer.height=raw.height;ctx.drawImage(raw,0,0)};
+      img.onpointermove=e=>{
+        if(!raw.complete||!raw.width)return;
+        const scale=Math.min(img.clientWidth/raw.width,img.clientHeight/raw.height);
+        const x=Math.floor((e.offsetX-(img.clientWidth-raw.width*scale)/2)/scale);
+        const y=Math.floor((e.offsetY-(img.clientHeight-raw.height*scale)/2)/scale);
+        if(x<0||y<0||x>=raw.width||y>=raw.height)return;
+        const [r,g]=ctx.getImageData(x,y,1,1).data,code=r+256*g;
+        el('probe').textContent='('+x+', '+y+') · ID '+code+' · '+(layerNames[code]??'transparent');
+      };
+    }
+  }
+  el('stats').textContent=JSON.stringify(s.frames[i].results.filter(r=>r.cameraId===camera),null,2);
+}
+for(const [id,check] of Object.entries(s.checks)){
+ const b=document.createElement('button'), r=check.worst;
+ const detail=r.type==='joint'?'separation '+r.separationPx.toFixed(1)+'px':r.type==='must_cover'?'gap '+r.gapAreaPx+'px':r.type==='must_open'?'intrusion '+r.intrusionPx+'px':'wrong order '+r.wrongPx+'px';
+ b.textContent=(check.passed?'PASS':'FAIL')+' · '+r.type+' · '+id+' · frame #'+check.worstFrame+' · '+detail;
+ b.onclick=()=>{i=check.worstFrame;el('camera').value=check.cameraId;show()};el('checks').append(b);
+}
+el('prev').onclick=()=>{i--;show()};el('next').onclick=()=>{i++;show()};el('camera').onchange=show;show();
+</script>

@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layer inspector</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#151920;color:#e4ebf3}body{margin:20px}h1{font-size:24px}
+header,fieldset{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}fieldset{border:1px solid #495163}
+button,select,input{font:inherit;max-width:100%}main{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+figure{margin:0}canvas{width:100%;height:clamp(220px,45vh,520px);background:#16181e;touch-action:none;cursor:crosshair}
+figcaption{padding:6px 0}body.light canvas{background:#f3f5f6}body.green canvas{background:#00ef52}
+body.checker canvas{background:repeating-conic-gradient(#777 0% 25%,#aaa 0% 50%) 0 0/16px 16px}
+pre{max-height:240px;overflow:auto}output{color:#9edbff}input[type=number]{width:5em}
+</style>
+<h1>Layer inspector</h1>
+<header><label>Front layer <select id="layer"></select></label><label>Background <select id="bg">
+<option>checker</option><option>dark</option><option>light</option><option>green</option></select></label>
+<label>X <input id="dx" type="range"></label><label>Y <input id="dy" type="range"></label>
+<label><input id="hide" type="checkbox">Hide front</label><button id="reset">Reset view</button></header>
+<main id="panels"></main>
+<fieldset><legend>Profile editor</legend><label>Tool <select id="tool"><option>inspect</option><option>must_cover</option><option>must_open</option><option>z_order</option><option>joint</option></select></label>
+<label>Rule ID <input id="rule"></label><label>Anchor / joint A <select id="anchor"></select></label>
+<label>Joint B / back layer <select id="other"></select></label><label>Z rule <select id="order"><option>front_over_back</option><option>back_hidden_by_front</option></select></label>
+<label>Joint limit (px) <input id="limit" type="number" value="2" min="0" step=".1"></label>
+<button id="saveRule">Add rule</button><button id="clear">Clear points</button>
+<label>Import profile <input type="file" id="upload" accept=".json"></label><button id="download">Export profile</button></fieldset>
+<p>Scroll to zoom. Shift-drag to pan all views. Drag the shifted view to move its layer. Click for a pixel stack or to place rule points.</p>
+<output id="status" role="status"></output><pre id="stack"></pre>
+<script src="/sweep_browser.js"></script><script type="module">
+const el=id=>document.getElementById(id),meta=await fetch('/api/meta').then(r=>r.json());
+const [W,H]=meta.canvasSize, layers=new Map(meta.layers.map(l=>[l.id,l]));
+let profile=meta.profile??{schemaVersion:1,cameras:[],zones:[],joints:[],ownershipChecks:[]};
+let points=[],zoom=1,pan=[0,0],drag=null;
+const panels=[];
+let engine=null;
+try{
+ const rig=await fetch('/api/rig').then(r=>r.json());
+ engine=await window.L2DSweep.create(rig,rig.atlases.map((_,i)=>'/api/atlas?i='+i));
+}catch(error){notice('CPU preview · '+error.message)}
+for(const l of [...meta.layers].reverse())for(const id of ['layer','anchor','other'])el(id).add(new Option(l.label||l.id,l.id));
+for(const [id,max] of [['dx',W],['dy',H]])Object.assign(el(id),{min:-max,max,value:0});
+function notice(text){el('status').textContent=text}
+function paint(p){
+ const c=p.canvas,ctx=c.getContext('2d');c.width=c.clientWidth;c.height=c.clientHeight;
+ p.k=Math.min(c.width/W,c.height/H)*zoom;
+ p.x=(c.width-W*p.k)/2+pan[0];p.y=(c.height-H*p.k)/2+pan[1];
+ ctx.imageSmoothingEnabled=false;
+ if(engine&&p.kind!=='master'){
+   const name=el('layer').value;
+   const state=p.kind==='solo'?{visible:true}:p.kind==='shifted'?
+     {offset:[+el('dx').value,+el('dy').value],...(el('hide').checked?{visible:false}:{})}:null;
+   engine.pose(state?{layers:{[name]:state}}:{});
+   ctx.drawImage(engine.render({display:true,origin:[-p.x/p.k,-p.y/p.k],size:[c.width,c.height],
+                  scale:p.k,solo:p.kind==='solo'?name:null}),0,0);
+ }
+ ctx.setTransform(p.k,0,0,p.k,p.x,p.y);
+ if(p.img)ctx.drawImage(p.img,0,0);
+ if(points.length){ctx.strokeStyle='#00ffff';ctx.lineWidth=2/p.k;ctx.beginPath();
+ points.forEach(([x,y],i)=>{if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});ctx.stroke();
+ for(const [x,y] of points)ctx.fillRect(x-1/p.k,y-1/p.k,3/p.k,3/p.k);}
+}
+const draw=()=>panels.forEach(paint);
+async function refresh(p){
+ if(engine&&p.kind!=='master'){paint(p);return}
+ const seq=++p.seq,q=new URLSearchParams({kind:p.kind});
+ if(['solo','shifted'].includes(p.kind))q.set('layer',el('layer').value);
+ if(p.kind==='shifted')for(const [key,val] of [['dx',el('dx').value],['dy',el('dy').value],['hide',el('hide').checked?'1':'0']])q.set(key,val);
+ const img=new Image();img.src='/api/image?'+q;
+ try{await img.decode();if(seq===p.seq){p.img=img;paint(p)}}catch{if(seq===p.seq)notice('Unable to load '+p.kind)}
+}
+function shifted(){const p=panels.find(p=>p.kind==='shifted');if(p)refresh(p)}
+function locationOf(e,p){const rect=p.canvas.getBoundingClientRect();return [(e.clientX-rect.left-p.x)/p.k,(e.clientY-rect.top-p.y)/p.k]}
+async function click(e,p){
+ const xy=locationOf(e,p);if(xy[0]<0||xy[1]<0||xy[0]>=W||xy[1]>=H)return;
+ if(el('tool').value==='inspect'){
+ const q=new URLSearchParams({x:Math.floor(xy[0]),y:Math.floor(xy[1])});
+ el('stack').textContent=JSON.stringify(await fetch('/api/pixel?'+q).then(r=>r.json()),null,2);
+ }else{points.push(xy);notice(points.length+' points');draw()}
+}
+for(const [kind,label] of [['master','Master'],['normal','Normal composite'],['solo','Front solo'],['shifted','Shifted / hidden']]){
+ if(kind==='master'&&!meta.hasMaster)continue;
+ const fig=document.createElement('figure'),c=document.createElement('canvas'),cap=document.createElement('figcaption');
+ cap.textContent=label;fig.append(cap,c);el('panels').append(fig);
+ const p={kind,canvas:c,seq:0};panels.push(p);paint(p);refresh(p);
+ c.onwheel=e=>{e.preventDefault();const xy=locationOf(e,p),k=p.k;zoom=Math.min(48,Math.max(.2,zoom*Math.exp(-Math.sign(e.deltaY)*.2)));paint(p);
+ pan[0]+=(xy[0]-W/2)*(k-p.k);pan[1]+=(xy[1]-H/2)*(k-p.k);draw()};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,pan:[...pan],dx:+el('dx').value,dy:+el('dy').value,move:false}};
+ c.onpointermove=e=>{if(!drag)return;const x=e.clientX-drag.x,y=e.clientY-drag.y;if(Math.hypot(x,y)<3&&!drag.move)return;drag.move=true;
+ if(e.shiftKey){pan=[drag.pan[0]+x,drag.pan[1]+y];draw()}else if(kind==='shifted'&&el('tool').value==='inspect'){
+ el('dx').value=Math.round(drag.dx+x/p.k);el('dy').value=Math.round(drag.dy+y/p.k);shifted()}};
+ c.onpointerup=e=>{if(drag&&!drag.move)click(e,p);drag=null};c.onpointercancel=()=>{drag=null};
+}
+el('bg').onchange=()=>document.body.className=el('bg').value;el('bg').onchange();
+el('layer').onchange=()=>panels.filter(p=>['solo','shifted'].includes(p.kind)).forEach(refresh);
+for(const id of ['dx','dy','hide'])el(id).oninput=shifted;
+el('reset').onclick=()=>{zoom=1;pan=[0,0];el('dx').value=el('dy').value=0;shifted();draw()};
+el('clear').onclick=()=>{points=[];draw()};el('tool').onchange=el('clear').onclick;
+function pin(name,[x,y]){
+ const [a,b,w,h]=layers.get(name).bbox,uv=[(x-a)/w,(y-b)/h];
+ if(uv.some(v=>v<0||v>1))throw Error('Point outside anchor bounds: '+name);
+ return {layerId:name,localUV:uv};
+}
+el('saveRule').onclick=()=>{try{
+ const type=el('tool').value,id=el('rule').value.trim(),a=el('anchor').value,b=el('other').value;
+ if(!id||profile.zones.concat(profile.joints).some(r=>r.id===id))throw Error('Enter a unique rule ID');
+ if(type==='inspect'||(type==='joint'?points.length!==2:points.length<3))throw Error('Place the required points first');
+ const cameraId=id+'-camera';if(profile.cameras.some(c=>c.id===cameraId))throw Error('Camera ID already exists');
+ const rule={id,label:id,cameraId},anchor=pin(a,points[0]);
+ if(type==='joint'){Object.assign(rule,{sideA:anchor,sideB:pin(b,points[1]),maxSeparationPx:Number(el('limit').value),checkGap:true});if(rule.maxSeparationPx<0)throw Error('Negative separation');}
+ else{Object.assign(rule,{type,anchorLayerId:a,localPoly:points.map(p=>pin(a,p).localUV)});
+ if(type==='z_order'){if(el('layer').value===b)throw Error('Select distinct front and back layers');Object.assign(rule,{frontLayers:[el('layer').value],backLayers:[b],rule:el('order').value})}}
+ const span=Math.ceil(2*Math.max(8,...points.flatMap(p=>p.map((v,i)=>Math.abs(v-points[0][i]))))+8);
+ profile.cameras.push({id:cameraId,label:id,anchor,spanPx:span});profile[type==='joint'?'joints':'zones'].push(rule);points=[];draw();notice('Added '+id);
+ }catch(e){notice(e.message)}};
+el('upload').onchange=async()=>{try{const cfg=JSON.parse(await el('upload').files[0].text());
+ if(cfg.schemaVersion!==1||!['cameras','zones','joints'].every(k=>Array.isArray(cfg[k])))throw Error('Invalid profile');
+ profile=cfg;points=[];draw();notice('Imported '+cfg.zones.length+' zones and '+cfg.joints.length+' joints')}catch(e){notice(e.message)}};
+el('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}));a.download='qa_profile.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+const observer=new ResizeObserver(entries=>{
+ for(const entry of entries){const p=panels.find(item=>item.canvas===entry.target);if(p)paint(p)}
+});
+for(const p of panels)observer.observe(p.canvas);
+draw();
+</script>
