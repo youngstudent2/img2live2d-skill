@@ -65,6 +65,8 @@ def outliers(rig,min_area,max_ratio):
     pose = Pose(rig)
     for name,l in rig.layers.items():
         x,y,w,h = map(int,l['bbox'])
+        if w<=0 or h<=0 or not len(pose.pos[name]):
+            continue
         mask = raster(pose,name,View([x,y],[w,h]))[:,:,3]>0
         parts = sorted(components(mask,(x,y)),key=lambda p:-p['areaPx'])
         for c in parts[1:]:
@@ -152,8 +154,11 @@ def ownership(rig,profile):
         if fail_s:
             record('stolen',name,stolen)
         if fail_r:
+            before_r = len(findings)
             for layer in under:
                 record('residue',layer,residue & (ids==rig.ids[layer]))
+            if len(findings)==before_r:
+                record('residue',under[-1],residue)
         checks.append(dict(id=rule['id'],passed=not(fail_s or fail_r),stolenPixels=ns,residuePixels=nr,
                            shiftPx=[dx,dy],exposedPixels=int((exposed & roi).sum())))
     return dict(passed=all(c['passed'] for c in checks),checks=checks,findings=findings)

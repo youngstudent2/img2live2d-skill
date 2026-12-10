@@ -241,6 +241,10 @@ def compose(pose,view,wanted=(),only=None):
         if only is not None and name not in only:
             continue
         verts = view.screen(pose.pos[name])
+        if not len(verts):
+            if name in wanted:
+                solos[name] = np.zeros((h,w,4),np.uint8)
+            continue
         lo = np.maximum(0,np.floor(verts.min(0)).astype(int))
         hi = np.minimum(view.size,np.ceil(verts.max(0)).astype(int))
         if (lo>=hi).any() or not pose.state(name)[0]:
