@@ -14,11 +14,11 @@
 
 <a name="english"></a>
 
-[快速开始](#快速开始) · [演示截图](#演示截图) · [示例文件](#示例文件) · [工具速查](docs/tools.md) · [English](README.en.md)
+[快速开始](#快速开始) · [截图](#演示截图) · [示例](#示例文件) · [工具](docs/tools.md) · [English](README.en.md)
 
 <a href="https://youngstudent2.github.io/img2live2d-skill/showcase.mp4"><img src="docs/media/preview.webp" width="990" alt="小恶魔学妹，左边是原画，右边是会转头、眨眼和鼓嘴的 Live2D 模型。点击播放完整演示。" /></a>
 
-**[在线体验](https://youngstudent2.github.io/img2live2d-skill/demo/)**　·　**[▶ 观看 18 秒演示](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)**　·　[项目介绍](https://youngstudent2.github.io/img2live2d-skill/)
+**[在线体验](https://youngstudent2.github.io/img2live2d-skill/demo/)** · **[▶︎ 18 秒演示](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)** · [项目介绍](https://youngstudent2.github.io/img2live2d-skill/)
 
 </div>
 
@@ -28,20 +28,24 @@
 
 ## 快速开始
 
-1. [下载 Skill](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip)，解压后把 `img2live2d` 文件夹放进助手的技能目录。示例模型可以单独下载。
+1. [下载 Skill](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip) 并解压，把整个 `img2live2d` 文件夹放进下表对应的目录。
 2. 用能编辑图片、运行本地命令的 AI 助手，在立绘所在的文件夹里新开一个会话。
-3. 把下面的文件名换成你的立绘，发给助手。
+3. 把下方的 `立绘.png` 换成你的文件名，发给助手。
 
 ```text
-用 img2live2d 把「立绘.png」做成 Live2D，保留原画风格。
-先给我看半身预览，试一下转头、眨眼和微笑。确认后再导出 VTube Studio 模型包。
+用 img2live2d 把「立绘.png」做成 Live2D。
+保留原画风格，先做半身预览。
+试一下转头、眨眼和微笑。
+确认后再导出 VTube Studio 模型包。
 ```
 
-| 助手 | 安装后应能找到这个文件 |
+| 助手 | 技能目录 |
 | :--- | :--- |
-| Codex | `~/.codex/skills/img2live2d/SKILL.md` |
-| Antigravity | `~/.gemini/config/skills/img2live2d/SKILL.md` |
-| Claude Code | `~/.claude/skills/img2live2d/SKILL.md` |
+| Codex | `~/.codex/skills` |
+| Antigravity | `~/.gemini/config/skills` |
+| Claude Code | `~/.claude/skills` |
+
+安装后应能在技能目录中找到 `img2live2d/SKILL.md`。
 
 开工前，助手会和你确认[制作档位](skills/img2live2d/references/00_presets_and_spec_matrix.md)。想先看效果可以选 T1 或 T2，准备用于 VTube Studio 直播，建议从 T3 起步。需要多轮检查和精修时，可以配合 `cook` 使用。
 

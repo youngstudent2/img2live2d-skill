@@ -12,11 +12,11 @@ This skill guides your AI assistant through separating layers, painting in hidde
 [![Download Little Devil Kouhai](https://img.shields.io/badge/VTube_Studio-ZIP-b73567)](https://youngstudent2.github.io/img2live2d-skill/kouhai-vts.zip)
 [![Code license](https://img.shields.io/badge/Code-MIT-665666)](LICENSE)
 
-[Quick start](#quick-start) · [Screenshots](#screenshots) · [Example files](#example-files) · [Tools](docs/tools.md) · [简体中文](README.md)
+[Start](#quick-start) · [Screenshots](#screenshots) · [Files](#example-files) · [Tools](docs/tools.md) · [中文](README.md)
 
 <a href="https://youngstudent2.github.io/img2live2d-skill/showcase.mp4"><img src="docs/media/preview.webp" width="990" alt="Little Devil Kouhai. The original illustration stays still on the left as the rig turns, blinks and pouts on the right. Open the full video." /></a>
 
-**[Try the demo](https://youngstudent2.github.io/img2live2d-skill/demo/)**　·　**[▶ Watch the 18-second video](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)**　·　[Project site](https://youngstudent2.github.io/img2live2d-skill/)
+**[Try it](https://youngstudent2.github.io/img2live2d-skill/demo/)** · **[▶︎ 18s video](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)** · [Project site](https://youngstudent2.github.io/img2live2d-skill/)
 
 </div>
 
@@ -29,15 +29,20 @@ This skill guides your AI assistant through separating layers, painting in hidde
 3. Replace `character.png` with your filename and try this prompt.
 
 ```text
-Use img2live2d to turn character.png into a Live2D model. Keep the original art style.
-Start with a bust preview. Show me the character turning, blinking and smiling before exporting for VTube Studio.
+Use img2live2d to rig character.png.
+Keep the original art style.
+Show me a bust preview with head turns,
+blinks and a smile. Once I approve it,
+export the model for VTube Studio.
 ```
 
-| Assistant | Where to put the skill |
+| Assistant | Skills directory |
 | :--- | :--- |
-| Codex | `~/.codex/skills/img2live2d/SKILL.md` |
-| Antigravity | `~/.gemini/config/skills/img2live2d/SKILL.md` |
-| Claude Code | `~/.claude/skills/img2live2d/SKILL.md` |
+| Codex | `~/.codex/skills` |
+| Antigravity | `~/.gemini/config/skills` |
+| Claude Code | `~/.claude/skills` |
+
+Check that `img2live2d/SKILL.md` exists inside that directory.
 
 Choose the [level of detail](skills/img2live2d/references/00_presets_and_spec_matrix.md) with your assistant. For a quick preview, start with T1 or T2. For live tracking in VTube Studio, we recommend T3 or higher. The optional `cook` skill adds more review passes.
 
