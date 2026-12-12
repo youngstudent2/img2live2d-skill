@@ -1,0 +1,26 @@
+{
+  "face_nose_dot": [
+    1147,
+    954,
+    59,
+    53
+  ],
+  "eye_L_sclera_base": [
+    926,
+    965,
+    181,
+    89
+  ],
+  "eye_R_sclera_base": [
+    1265,
+    924,
+    169,
+    100
+  ],
+  "mouth_closed_smirk_line": [
+    1129,
+    1130,
+    155,
+    61
+  ]
+}

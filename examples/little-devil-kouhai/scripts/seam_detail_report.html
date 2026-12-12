@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>局部拼接与拆分复核 · {{RUN}}</title>
+<style>
+*{box-sizing:border-box}body{max-width:1420px;margin:24px auto;padding:0 18px;background:#171820;color:#f3eff3;font:16px/1.5 system-ui,sans-serif}h1{font-size:1.6rem}a{color:#a9d5ff}button,select{font:inherit;margin:3px;padding:4px 8px;border:1px solid #656974;border-radius:4px;background:#282a36;color:#fff}button{cursor:pointer}button[aria-pressed=true]{border-color:#edacd5;background:#4d3449}fieldset{border:0;padding:2px 0}legend{position:absolute;clip-path:inset(100%)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.frame{margin:0;overflow:auto}canvas{display:block;width:100%;height:auto;background:var(--bg,#f0f2f8)}.native canvas{width:640px;max-width:none}.seek{width:min(450px,94%);vertical-align:middle}figcaption{padding:4px 0}small{color:#c9c8d0}#error{color:#ff9999}@media(max-width:800px){.pair{grid-template-columns:1fr}}
+</style>
+<h1>局部拼接与拆分复核</h1>
+<p>左右两版按同一帧、同一局部机位回放。换底色看透底和边缘，切换原始尺寸看线稿、发丝和纹理。</p>
+<p><a href="seams-before-after.mp4">六处慢放</a> · <a href="seams-before-after.jpg">同帧对照图</a> · <a href="#" id="ref">用户原截图</a></p>
+{{EVIDENCE}}<p><a href="measurements.json">查看采样范围和测量值</a></p>
+<fieldset id="panels"><legend>区域</legend></fieldset>
+<fieldset><legend>播放</legend>
+<label>动作 <select id="track"></select></label><button id="prev">上一帧</button><button id="next">下一帧</button><button id="play">¼ 速播放</button>
+<input type="range" id="seek" class="seek" min="0" value="0" aria-label="帧号"><output id="number"></output></fieldset>
+<fieldset><legend>显示</legend><label>底色 <select id="back"><option value="#f0f2f8">原背景</option><option value="#7cdbac">绿色</option><option value="#21232c">深灰</option></select></label>
+<button id="native" aria-pressed="false">原始尺寸</button><button id="cue">跳到复核姿态</button>
+<button id="upper-waist" hidden>检查当前动作的右腰上缘</button>
+<button id="outline" hidden>检查当前动作的腰结外轮廓</button></fieldset>
+<div class="pair"><figure class="frame"><figcaption>修前</figcaption><canvas id="old"></canvas></figure>
+<figure class="frame"><figcaption>本轮</figcaption><canvas id="current"></canvas></figure></div>
+<p id="measurement"></p><p id="error" role="alert"></p><small>内缝统计 Alpha 小于 32 的像素。外轮廓逐像素检查原本透明、现在 Alpha 达到 224 的位置，并用同帧衣料独显区分面料与发丝。旧捕获缺少独显时按全角色计数判定。Alpha 满量程为 255。</small>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+const data=JSON.parse(document.querySelector('#data').textContent), el=id=>document.getElementById(id);
+const spec=data.spec, ctx=[el('old'),el('current')].map(canvas=>{
+  canvas.width=spec.width;canvas.height=spec.height;return canvas.getContext('2d');
+});
+let panel=0, index=0, key=Object.keys(data.frames)[0], serial=0, timer=null, playing=false;
+function stop(){playing=false;clearTimeout(timer);el('play').textContent='¼ 速播放';}
+function load(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error(src));img.src=src;});}
+async function draw(){
+  const version=++serial, files=data.frames[key], target=files[index];
+  el('seek').max=files.length-1;el('seek').value=index;el('number').value='#'+index+' / '+(files.length-1);
+  el('track').value=key;
+  if (!data.refs) el('ref').hidden=true; else el('ref').href=data.refs+'/'+String(panel+1).padStart(2,'0')+'.png';
+  [...el('panels').children].filter(b=>b.tagName==='BUTTON').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===panel)));
+  const cue=data.cues[panel], scans=[cue,...(cue.occlusionWindows||[])].filter(w=>w.transparentPixels);
+  el('measurement').textContent=scans.length ? cue.preset+' #'+cue.frame+' · '+
+    scans.map(w=>w.label+'透底像素 '+w.transparentPixels[0]+' → '+w.transparentPixels[1]).join('，') : '';
+  const outline=data.outlineChecks[key];
+  el('outline').hidden=!outline;
+  const upperWaist=data.upperWaistChecks[key];
+  el('upper-waist').hidden=!upperWaist;
+  if(upperWaist && panel===upperWaist.panel && index===upperWaist.frame){
+    el('measurement').textContent=key+' #'+index+' · '+upperWaist.label+' · x 570–589，y 110–129 · 透底像素 '+
+      upperWaist.transparentPixels.join(' → ');
+  }
+  if(outline && panel===outline.panel && index===outline.frame){
+    const [l,t,r,b]=outline.alphaWindow;
+    el('measurement').textContent=key+' #'+index+' · '+outline.label+' · x '+l+'–'+(r-1)+'，y '+t+'–'+(b-1)+
+      ' · 基线透明 '+outline.baselineTransparentPixels+' 像素 · 全角色变实 '+outline.newSolidPixels+' 像素 · '+
+      (outline.garmentSolidPixels===null ? '无衣料独显，按全角色判定' :
+        (outline.garmentLayers.includes('cardigan_side_underlap_R') ? '裙衬与右内襟' : '裙衬')+'占用 '+outline.garmentSolidPixels+' 像素，按衣料判定');
+  }
+  try{
+    const pair=await Promise.all(data.roots.map(root=>load(root+'/'+target)));
+    if(version!==serial)return;
+    const x=panel%spec.columns*spec.width,y=Math.floor(panel/spec.columns)*spec.height;
+    ctx.forEach((c,i)=>{c.clearRect(0,0,spec.width,spec.height);c.drawImage(pair[i],x,y,spec.width,spec.height,0,0,spec.width,spec.height);});
+    if(playing)timer=setTimeout(()=>{index=(index+1)%files.length;draw();},4000/data.fps);
+  }catch(e){if(version===serial){stop();el('error').textContent='帧读取失败 '+e.message;}}
+}
+function jump(){stop();key=data.cues[panel].preset;index=data.cues[panel].frame;draw();}
+data.labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{panel=i;jump();};el('panels').append(b);});
+Object.keys(data.frames).forEach(k=>el('track').add(new Option(k,k)));
+el('track').onchange=e=>{stop();key=e.target.value;index=0;draw();};
+el('prev').onclick=()=>{stop();index=Math.max(0,index-1);draw();};
+el('next').onclick=()=>{stop();index=Math.min(data.frames[key].length-1,index+1);draw();};
+el('seek').oninput=e=>{stop();index=Number(e.target.value);draw();};
+el('play').onclick=()=>{if(playing){stop();return;}playing=true;el('play').textContent='暂停';draw();};
+el('back').onchange=e=>document.body.style.setProperty('--bg',e.target.value);
+el('native').onclick=()=>{const active=document.body.classList.toggle('native');el('native').setAttribute('aria-pressed',String(active));};
+function jumpTo(check){stop();panel=check.panel;index=check.frame;draw();}
+el('upper-waist').onclick=()=>jumpTo(data.upperWaistChecks[key]);
+el('outline').onclick=()=>jumpTo(data.outlineChecks[key]);
+el('cue').onclick=jump;jump();
+</script>
+</html>

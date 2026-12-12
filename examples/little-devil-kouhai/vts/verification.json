@@ -1,0 +1,390 @@
+{
+  "runtime": "PurismCore 1.1.0 ABI v5, offline MOC evaluation + Chromium WebGL2",
+  "limitations": [
+    "No VTube Studio app, webcam or live physics integrator was run.",
+    "The lock sequence explicitly drives spring outputs. It does not test elapsed-time playback.",
+    "Mixed tracking can diverge from the Web solver. Diagnostic sample maxima are reported separately.",
+    "Pixel differences from the artwork include deliberate rig and composition changes."
+  ],
+  "archive": {
+    "v2HotkeysAndMappingsPreserved": true,
+    "sha256": "f986e14460bc0cbd1bf9e1cd6c752fb0ad6c1475053ea269c8cec015b4d52f16",
+    "bytes": 47328416,
+    "files": 30,
+    "expressionPresets": 16,
+    "accessorySwitches": 2,
+    "boundNumpadKeys": 10,
+    "profiles": [
+      "face",
+      "mouse"
+    ]
+  },
+  "garment": {
+    "bowMeshes": 7,
+    "samples": 470,
+    "invertedTriangleSamples": 6,
+    "paintedInversionsIncluding2pxBorder": 0,
+    "ignoreBaseTriangleAreaBelowPx2": 0.5,
+    "maxBroochKnotSeparationPx": 0.0,
+    "bodyPitchSweep": {
+      "samples": 6,
+      "visibleMaxPx": 0.75012,
+      "worstPose": "Sweep BodyAngleY -16.5",
+      "worstMesh": "suspender_R_strap",
+      "faceMaxPx": 0.00015,
+      "sideLocksMaxPx": 0.00026,
+      "wristsMaxPx": 0.30818,
+      "maxOpacityDelta": 0
+    }
+  },
+  "hairMotion": {
+    "modelSha256": "bceac1550b00235b5271cfe74cb080437b1c9e286b257feddd0e642bdfbcbd68",
+    "physicsSha256": "020531a2dafce1eab3d4a0b9ecf5caaa232cd8cdcedee02f68c514f39303e6cf",
+    "independentLinks": [
+      "BangsX",
+      "BangsY",
+      "HimeL",
+      "HimeR",
+      "BraidL",
+      "BraidR",
+      "TwinTailL1",
+      "TwinTailL2",
+      "TwinTailR1",
+      "TwinTailR2",
+      "HairRibbon"
+    ],
+    "method": "Mouse target replay using Web spring outputs. PurismCore evaluates each pose twice with and without the 11 hair channels. This does not emulate the VTS physics integrator or camera smoothing.",
+    "units": "Maximum vertex distance in native canvas pixels between each pair.",
+    "fps": 30,
+    "stopSeconds": 7,
+    "sequences": {
+      "smooth": {
+        "frames": 286,
+        "locks": {
+          "peakPx": 107.18564,
+          "peakFrame": 200,
+          "lastHalfSecondMaxPx": 47.43031
+        },
+        "tails": {
+          "peakPx": 383.68713,
+          "peakFrame": 170,
+          "lastHalfSecondMaxPx": 85.37735
+        }
+      },
+      "rapid": {
+        "frames": 286,
+        "locks": {
+          "peakPx": 84.89257,
+          "peakFrame": 113,
+          "lastHalfSecondMaxPx": 19.67184
+        },
+        "tails": {
+          "peakPx": 357.73876,
+          "peakFrame": 121,
+          "lastHalfSecondMaxPx": 101.11828
+        }
+      }
+    }
+  },
+  "rig": {
+    "webLayers": 265,
+    "sourceAtlases": 12,
+    "skippedPlaceholders4x4": [
+      "back_body_ambient_shadow",
+      "skirt_lace_hem_C",
+      "face_blush_L_base",
+      "face_cheek_highlights",
+      "mouth_lip_upper_skin_mask",
+      "mouth_lip_lower_skin_mask"
+    ],
+    "jawDrawables": 3,
+    "extraMetalHighlights": 8,
+    "mergedShadows": [
+      [
+        "leg_R_garter_strap_shadow_mul",
+        "leg_R_garter_tails_shadow_mul",
+        "leg_R_garter_bow_L_shadow_mul",
+        "leg_R_garter_bow_R_shadow_mul",
+        "leg_R_garter_bow_knot_shadow_mul"
+      ]
+    ],
+    "nativeAtlases": 3
+  },
+  "core": {
+    "valid": true,
+    "abiVersion": "0x05010000",
+    "mocVersion": 5,
+    "consistent": 1,
+    "lastError": 0,
+    "canvas": {
+      "width": 2304,
+      "height": 3456,
+      "originX": 1152,
+      "originY": 1728,
+      "ppu": 1728
+    },
+    "parameters": 48,
+    "parts": 13,
+    "drawables": 265,
+    "totalVerts": 23964,
+    "totalIndices": 116418,
+    "nanVerts": 0
+  },
+  "parity": {
+    "samples": 470,
+    "failures": [],
+    "samplesWithVertexLimits": {
+      "visible": 387,
+      "core": 6,
+      "all": 1
+    },
+    "withoutGeneralVertexLimit": 76,
+    "unit": "Canvas pixels, each native vertex vs Web solver at matched inputs",
+    "groups": {
+      "Neutral": {
+        "samples": 1,
+        "visibleMaxPx": 0.00018,
+        "worstPose": "Neutral",
+        "worstMesh": "bang_center_main",
+        "faceMaxPx": 0.0001,
+        "sideLocksMaxPx": 0.00017,
+        "wristsMaxPx": 6e-05,
+        "maxOpacityDelta": 0
+      },
+      "Studio": {
+        "samples": 64,
+        "visibleMaxPx": 0.54878,
+        "worstPose": "Studio vowelUO",
+        "worstMesh": "twintail_L_strand_01_crimson",
+        "faceMaxPx": 0.24731,
+        "sideLocksMaxPx": 0.54524,
+        "wristsMaxPx": 0.32026,
+        "maxOpacityDelta": 0.00422
+      },
+      "Roll sequence": {
+        "samples": 61,
+        "visibleMaxPx": 1.04109,
+        "worstPose": "Roll sequence 41",
+        "worstMesh": "arm_L_upper_sleeve",
+        "faceMaxPx": 0.13923,
+        "sideLocksMaxPx": 0.78876,
+        "wristsMaxPx": 0.53115,
+        "maxOpacityDelta": 0.0
+      },
+      "Yaw sequence": {
+        "samples": 61,
+        "visibleMaxPx": 1.12905,
+        "worstPose": "Yaw sequence 11",
+        "worstMesh": "side_braid_L",
+        "faceMaxPx": 0.55086,
+        "sideLocksMaxPx": 1.12905,
+        "wristsMaxPx": 0.90189,
+        "maxOpacityDelta": 0.057122
+      },
+      "Lock sequence": {
+        "samples": 61,
+        "visibleMaxPx": 4.61716,
+        "worstPose": "Lock sequence 38",
+        "worstMesh": "bang_center_main",
+        "faceMaxPx": 0.78162,
+        "sideLocksMaxPx": 2.43918,
+        "wristsMaxPx": 0.38581,
+        "maxOpacityDelta": 0.0
+      },
+      "Cursor": {
+        "samples": 8,
+        "visibleMaxPx": 7.55747,
+        "worstPose": "Cursor BR",
+        "worstMesh": "cardigan_flap_R_main",
+        "faceMaxPx": 3.52527,
+        "sideLocksMaxPx": 3.99483,
+        "wristsMaxPx": 3.52547,
+        "maxOpacityDelta": 0.066774
+      },
+      "Tracking": {
+        "samples": 3,
+        "visibleMaxPx": 23.89907,
+        "worstPose": "Tracking shoulder turn",
+        "worstMesh": "arm_L_forearm_sleeve",
+        "faceMaxPx": 23.65281,
+        "sideLocksMaxPx": 10.61321,
+        "wristsMaxPx": 8.28079,
+        "maxOpacityDelta": 0.131544
+      }
+    }
+  },
+  "landmarks": {
+    "definition": "Maximum distance from the first named ArtMesh at a shared rest-space point",
+    "pins": [
+      [
+        [
+          1004,
+          1400
+        ],
+        [
+          "bang_outer_L",
+          "bang_inner_L"
+        ]
+      ],
+      [
+        [
+          1421,
+          1400
+        ],
+        [
+          "hime_lock_R_base",
+          "bang_outer_R",
+          "bang_inner_R"
+        ]
+      ]
+    ],
+    "current": {
+      "mocSha256": "bceac1550b00235b5271cfe74cb080437b1c9e286b257feddd0e642bdfbcbd68",
+      "poses": [
+        {
+          "yaw": 0,
+          "roll": -30,
+          "leftPx": 0.1541,
+          "rightPx": 0.1471
+        },
+        {
+          "yaw": 0,
+          "roll": -15,
+          "leftPx": 0.3277,
+          "rightPx": 0.1551
+        },
+        {
+          "yaw": 0,
+          "roll": 0,
+          "leftPx": 0.0,
+          "rightPx": 0.0001
+        },
+        {
+          "yaw": 0,
+          "roll": 15,
+          "leftPx": 0.1614,
+          "rightPx": 0.3608
+        },
+        {
+          "yaw": 0,
+          "roll": 30,
+          "leftPx": 0.1028,
+          "rightPx": 0.171
+        },
+        {
+          "yaw": -42,
+          "roll": 0,
+          "leftPx": 0.1409,
+          "rightPx": 0.0579
+        },
+        {
+          "yaw": -21,
+          "roll": 0,
+          "leftPx": 0.0704,
+          "rightPx": 0.0289
+        },
+        {
+          "yaw": 21,
+          "roll": 0,
+          "leftPx": 0.0705,
+          "rightPx": 0.0289
+        },
+        {
+          "yaw": 42,
+          "roll": 0,
+          "leftPx": 0.1409,
+          "rightPx": 0.058
+        }
+      ]
+    }
+  },
+  "render": {
+    "crossReferenceErrors": [],
+    "expressions": [
+      "smug",
+      "joy",
+      "angry",
+      "sad",
+      "vowelA",
+      "lean",
+      "puff",
+      "blep",
+      "shock",
+      "shy",
+      "wink",
+      "blink",
+      "vowelI",
+      "vowelUO",
+      "grin",
+      "pout"
+    ],
+    "neutralRgbMae255": 5.03773,
+    "wristTest": "Pixels changing by >= 12/255 in any RGB channel with only the named hand mesh muted",
+    "cropSize": [
+      440,
+      189
+    ],
+    "handPixelCounts": [
+      {
+        "label": "Neutral",
+        "L": 1180,
+        "R": 1076
+      },
+      {
+        "label": "AngleX -42",
+        "L": 1054,
+        "R": 1236
+      },
+      {
+        "label": "AngleX 42",
+        "L": 1268,
+        "R": 918
+      },
+      {
+        "label": "AngleY -38",
+        "L": 902,
+        "R": 902
+      },
+      {
+        "label": "AngleY 38",
+        "L": 1355,
+        "R": 1112
+      },
+      {
+        "label": "AngleZ -38",
+        "L": 74,
+        "R": 953
+      },
+      {
+        "label": "AngleZ 38",
+        "L": 1144,
+        "R": 94
+      },
+      {
+        "label": "BodyLeanZ 1",
+        "L": 1179,
+        "R": 1010
+      },
+      {
+        "label": "Cursor TL",
+        "L": 1012,
+        "R": 994
+      },
+      {
+        "label": "Cursor TR",
+        "L": 982,
+        "R": 804
+      },
+      {
+        "label": "Cursor BL",
+        "L": 812,
+        "R": 758
+      },
+      {
+        "label": "Cursor BR",
+        "L": 561,
+        "R": 784
+      }
+    ]
+  }
+}

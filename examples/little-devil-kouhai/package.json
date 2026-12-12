@@ -1,0 +1,26 @@
+{
+  "name": "little-devil-kouhai",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "verify": "python scripts/verify_example.py",
+    "build:assets": "python scripts/rebuild_assets.py --layers --out build/assets-release",
+    "build:vts": "node vts_pipeline/build_vts_package.mjs",
+    "qa:drivers": "node scripts/capture_laugh_review.mjs . cook/drivers --face-drivers",
+    "regress:expressions": "python scripts/regress_expressions.py",
+    "regress:details": "python scripts/review_seam_details.py",
+    "qa:materials": "python scripts/check_seam_materials.py",
+    "qa:boundaries": "node scripts/check_face_boundaries.mjs --strict-lashes --out build/face-boundaries.json",
+    "qa:garment": "node scripts/check_garment_volume.mjs",
+    "qa:gate": "node scripts/dynamic_qa_gate.mjs",
+    "test": "node scripts/test_cubism5_tools.mjs && node scripts/test_pixel_inspector.mjs && node scripts/dynamic_qa_gate.mjs",
+    "qa:studio": "node scripts/check_studio.mjs",
+    "qa:pairs": "node scripts/capture_laugh_review.mjs . cook/pairs --mouth-pairs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

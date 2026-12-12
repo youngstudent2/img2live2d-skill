@@ -1,0 +1,405 @@
+{
+  "master": {
+    "sha256": "633c39bb0b23a31ec6249d547cfcc5e5bf0e598f95c4decbdb6bb65a55d094df",
+    "format": "PNG",
+    "size": [
+      2304,
+      3456
+    ]
+  },
+  "notes": "C2PA marker names were read from embedded content credentials. Signatures were not validated. No provider is inferred for files without the marker.",
+  "inputs": {
+    "wings_back": {
+      "sha256": "90224e2c0f2cabd735484ff23927dd6a02ea87980e70e99fbedd04316dd0103b",
+      "format": "PNG",
+      "size": [
+        832,
+        1248
+      ],
+      "c2paMarker": "Google"
+    },
+    "devil_tail_full": {
+      "sha256": "b931369dfa0e8e9f5e85e0df470b755894eef071c1526fea4938b5139aaf77b4",
+      "format": "PNG",
+      "size": [
+        832,
+        1248
+      ],
+      "c2paMarker": "Google"
+    },
+    "twintails_back_full": {
+      "sha256": "612d2027456d32116ba9d31e5cc60132ff937ebfd36a120d8edee98de8920fb7",
+      "format": "PNG",
+      "size": [
+        832,
+        1248
+      ],
+      "c2paMarker": "Google"
+    },
+    "arms_cardigan_sleeves": {
+      "sha256": "f5c3560534ceacb6990fb44d8262afb05b1ae71027c20a15ca0ac06239f329f1",
+      "format": "PNG",
+      "size": [
+        832,
+        1248
+      ],
+      "c2paMarker": "Google"
+    },
+    "face_skin_clean": {
+      "sha256": "ef355d807793aeec4a77a2aaa3aec46d0a11be09dbfa302690df2a74efc5c040",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "hair_front_bangs_locks": {
+      "sha256": "125bc7ea7b38ad7275102a5bce66f4aea5226a665152401d9a11438d11f83ed4",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "crown_horns_ribbons_pins": {
+      "sha256": "cede4325ea19fc3603e82da6213a679f5a3fed7ec467556b4265bb0e286f8dbc",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "neck_choker_earrings": {
+      "sha256": "999849e33e446f063a169720d39c24e0cd637ac6639c6de7ea52689322d9049f",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "eyes_sclera_lashes": {
+      "sha256": "6baec7bfc84cd882475a858285795496a66428284944bf353bf2f0f5bd53c851",
+      "format": "PNG",
+      "size": [
+        1248,
+        832
+      ],
+      "c2paMarker": "Google"
+    },
+    "eyes_irises_full": {
+      "sha256": "8e05805d03ba197a38dc6b745b273e4d4e46e8915894d47b25bc93664b269505",
+      "format": "PNG",
+      "size": [
+        1248,
+        832
+      ],
+      "c2paMarker": "Google"
+    },
+    "eyes_closed_smile": {
+      "sha256": "705a40b4d57714abf9f3d0068417a50b508ec41a59405573156b9fda7643937b",
+      "format": "PNG",
+      "size": [
+        1248,
+        832
+      ],
+      "c2paMarker": "Google"
+    },
+    "eyebrows_pair": {
+      "sha256": "07ffbf1c6380e4f9bbb95e673114fcb1effdc4808150030703c0ccd8f9e708bb",
+      "format": "PNG",
+      "size": [
+        1248,
+        832
+      ],
+      "c2paMarker": "Google"
+    },
+    "mouth_closed_smirk": {
+      "sha256": "953b8a6423c931df1f36b672f457b115df062310a9cb36783665fba7cef92864",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "mouth_open_A_full": {
+      "sha256": "3568086fa847c00c1d9f7385a896198e6b187e0c178dc7a485dec58d0da7f6fd",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "mouth_open_I_grin": {
+      "sha256": "9797e1b5e246110c04ee0860776fe0e2bd8a7d93a02151b0db2d84d3d5f585a6",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "mouth_open_UO_round": {
+      "sha256": "244a24a32ad314af78b0f50d2c229c1f71f60fd18056c14217ca299e73dd8f8e",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "shirt_torso_clean": {
+      "sha256": "b6526aaca8ff411ea34461b505453f91d39d059839ed0e75dfeac1b1dfd9005e",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "sailor_collar_ruffles": {
+      "sha256": "e408e103c5d2763421f4b2862c9413ab24351a118c95f8536397df555b01983d",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "plaid_bow_and_suspenders": {
+      "sha256": "94f9e8d41e5da776e5024c975fdce249559bcce5a720548770ad1359fde69696",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "cardigan_front_flaps": {
+      "sha256": "3a57a88d21aa4c044f1ea87592ffef01a4deccc79a47a5249f4f8859d89c4704",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "waist_belt_chain_bow": {
+      "sha256": "03ef2f02c434b46aedcfe514eb0d96614e3d6e77682b1534793f27a5f0db16c2",
+      "format": "PNG",
+      "size": [
+        1152,
+        864
+      ],
+      "c2paMarker": "Google"
+    },
+    "skirt_pleated_lace": {
+      "sha256": "d35f15ddaedb96ad5a13526ee6e4917e482c963b6301be835d925a5e5c4c8987",
+      "format": "PNG",
+      "size": [
+        1152,
+        864
+      ],
+      "c2paMarker": "Google"
+    },
+    "legs_thighs_socks_clean": {
+      "sha256": "a575c258b3173f12454609d86e51c3892774c37565ae94f663339534f1a615ce",
+      "format": "PNG",
+      "size": [
+        1152,
+        864
+      ],
+      "c2paMarker": "Google"
+    },
+    "legs_garters_sock_bows": {
+      "sha256": "059cddf201c0cd538cb94c2446284f6e83775c819aab9e40b68803a55f2342f3",
+      "format": "PNG",
+      "size": [
+        1152,
+        864
+      ],
+      "c2paMarker": "Google"
+    },
+    "mv_head_yaw_left": {
+      "sha256": "1e4ef2f7fa1e32e6787b36327e2054cf72342d19be58c9cc31100e661beebb3b",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "mv_head_yaw_right": {
+      "sha256": "d4695c9e873f38a78ef1188e01ddeec8d6077af7af45a51a3573e3f2f3980711",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "mv_head_pitch_up": {
+      "sha256": "ff7bdcd4e039a467fd40fae2c07728921db0f4e7cea6abc427f2c4a33487180c",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "mv_head_pitch_down": {
+      "sha256": "f4af249e54123df19d839addb62ea49421c28a16e9c728cf8d9fe7519b6b6553",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "neck_clean_no_choker": {
+      "sha256": "fdccc2b8ae8bc6a223428c29b840c55bbb77d4336fd3006093f6289b1b5f839a",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "cardigan_clean_no_pins": {
+      "sha256": "25b0d24ea183695e51c9507a193903b2c87dd1921b8c15f1dc37aeb1bc944598",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "crown_clean_no_acc": {
+      "sha256": "08f2bb28bb3b9a091d4bde8a276d06863d3c12f5481ac7fd93a8f74c9433e6cf",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "bangs_center_clean": {
+      "sha256": "9d90867d51c1ec9e3de216f8736f1f17c97a2383baf3171306a46dd77c5e61ae",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "hime_locks_braids_clean": {
+      "sha256": "fabc27a82c65f7427528c356578770faae37791aee1155f50c833cd40148b294",
+      "format": "JPEG",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "ears_extended_clean": {
+      "sha256": "515f61a0c18094800cba6f1c28d7f3ce338edae700f5d59bd100ab5c6ccfbb0b",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "face_earless_clean": {
+      "sha256": "a43ae6ccc48771a9617ea431d89d7cc082038f72d2592ad4b1fa582b7abb39ee",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "Google"
+    },
+    "skirt_clean_no_chain": {
+      "sha256": "cedf71591e07b12d098da75afccaf8b75871fd5a049f9180919348f9740c2269",
+      "format": "PNG",
+      "size": [
+        1152,
+        864
+      ],
+      "c2paMarker": "Google"
+    },
+    "tail_clean_no_bow": {
+      "sha256": "fa6c8da80e56c94386bd65bbc1c145bf9d0366f9375c869cfb79067729dfc3c5",
+      "format": "PNG",
+      "size": [
+        832,
+        1248
+      ],
+      "c2paMarker": "Google"
+    },
+    "hand_L_behind_clean": {
+      "sha256": "8688f299349b1b0f22ada8d048ab457b5e36c419b299a0ffde3eee6b252e1ebe",
+      "format": "PNG",
+      "size": [
+        1536,
+        1024
+      ],
+      "c2paMarker": "OpenAI"
+    },
+    "hand_R_behind_clean": {
+      "sha256": "e2272c22f358e056d916a87ade1316b57fda9c693baf0d15f15142821a326533",
+      "format": "PNG",
+      "size": [
+        1536,
+        1024
+      ],
+      "c2paMarker": "OpenAI"
+    },
+    "face_full_cheeks_ref": {
+      "sha256": "e045329dcfcbe9bc058e7de410af22eda2a901c7f9e54634f2d3d4ca04158493",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "OpenAI"
+    },
+    "expr_laugh_ref": {
+      "sha256": "6c7067f239aa74b0d6395aab7ef0dcb0272e77f4f5bb5f3547ed12863edf692b",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "OpenAI"
+    },
+    "expr_grin_ref": {
+      "sha256": "efead34ee7309615ffb6a8fad8382c5210331df7937e4bc8fb21359580b19df6",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "OpenAI"
+    },
+    "expr_pout_ref": {
+      "sha256": "5814178b8309fcdd311dbfcf4b93fcad4a8fc2d2256ec8a16f45695884836c3e",
+      "format": "PNG",
+      "size": [
+        1024,
+        1024
+      ],
+      "c2paMarker": "OpenAI"
+    }
+  },
+  "handPaint": {
+    "file": "assets/hand_cel_source.png",
+    "sha256": "e050ac0a31968461b455cb919cce13e2e3b90e47ffdc2586d20b90293f9c37c3",
+    "format": "PNG",
+    "size": [
+      1132,
+      1389
+    ],
+    "c2paMarker": "OpenAI"
+  }
+}

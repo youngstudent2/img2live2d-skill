@@ -1,0 +1,100 @@
+{
+  "roi_full": {
+    "box": [
+      0,
+      0,
+      2304,
+      3456
+    ],
+    "aspect": "2:3",
+    "file": "roi_full.png",
+    "size": [
+      2304,
+      3456
+    ]
+  },
+  "roi_head": {
+    "box": [
+      352,
+      20,
+      1952,
+      1620
+    ],
+    "aspect": "1:1",
+    "file": "roi_head.png",
+    "size": [
+      1600,
+      1600
+    ]
+  },
+  "roi_eyes": {
+    "box": [
+      732,
+      720,
+      1572,
+      1280
+    ],
+    "aspect": "3:2",
+    "file": "roi_eyes.png",
+    "size": [
+      840,
+      560
+    ]
+  },
+  "roi_mouth": {
+    "box": [
+      928,
+      980,
+      1376,
+      1428
+    ],
+    "aspect": "1:1",
+    "file": "roi_mouth.png",
+    "size": [
+      448,
+      448
+    ]
+  },
+  "roi_torso": {
+    "box": [
+      32,
+      720,
+      2272,
+      2960
+    ],
+    "aspect": "1:1",
+    "file": "roi_torso.png",
+    "size": [
+      2240,
+      2240
+    ]
+  },
+  "roi_chest_bow": {
+    "box": [
+      520,
+      1080,
+      1800,
+      2360
+    ],
+    "aspect": "1:1",
+    "file": "roi_chest_bow.png",
+    "size": [
+      1280,
+      1280
+    ]
+  },
+  "roi_skirt_legs": {
+    "box": [
+      48,
+      1800,
+      2256,
+      3456
+    ],
+    "aspect": "4:3",
+    "file": "roi_skirt_legs.png",
+    "size": [
+      2208,
+      1656
+    ]
+  }
+}

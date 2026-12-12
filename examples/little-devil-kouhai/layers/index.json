@@ -1,0 +1,3712 @@
+[
+  {
+    "id": "back_body_ambient_shadow",
+    "group": "01_Twintails_Back",
+    "label": "背后环境投影",
+    "bbox": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "blend": "multiply",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "back_hair_core_L",
+    "group": "01_Twintails_Back",
+    "label": "左后脑底发",
+    "bbox": [
+      520,
+      668,
+      704,
+      683
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "back_hair_core_R",
+    "group": "01_Twintails_Back",
+    "label": "右后脑底发",
+    "bbox": [
+      1118,
+      668,
+      666,
+      683
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "back_collar_inner",
+    "group": "01_Twintails_Back",
+    "label": "后领内衬",
+    "bbox": [
+      1000,
+      1151,
+      387,
+      119
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_01_base",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第1束·主发",
+    "bbox": [
+      94,
+      1320,
+      278,
+      1235
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_01_crimson",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第1束·内层红挑染",
+    "bbox": [
+      97,
+      1389,
+      275,
+      1166
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_02_base",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第2束·主发",
+    "bbox": [
+      241,
+      443,
+      271,
+      2112
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_02_crimson",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第2束·内层红挑染",
+    "bbox": [
+      244,
+      448,
+      268,
+      2107
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_03_base",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第3束·主发",
+    "bbox": [
+      381,
+      382,
+      271,
+      2140
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_03_crimson",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第3束·内层红挑染",
+    "bbox": [
+      384,
+      384,
+      268,
+      2135
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_04_base",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第4束·主发",
+    "bbox": [
+      521,
+      382,
+      271,
+      2001
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_04_crimson",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第4束·内层红挑染",
+    "bbox": [
+      524,
+      384,
+      268,
+      1999
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_05_base",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第5束·主发",
+    "bbox": [
+      661,
+      412,
+      271,
+      1784
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_05_crimson",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第5束·内层红挑染",
+    "bbox": [
+      664,
+      586,
+      205,
+      1609
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_06_base",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第6束·主发",
+    "bbox": [
+      801,
+      850,
+      145,
+      404
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_L_strand_06_crimson",
+    "group": "01_Twintails_Back",
+    "label": "左双马尾第6束·内层红挑染",
+    "bbox": [
+      804,
+      897,
+      65,
+      354
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_01_base",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第1束·主发",
+    "bbox": [
+      1379,
+      417,
+      241,
+      1767
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_01_crimson",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第1束·内层红挑染",
+    "bbox": [
+      1379,
+      579,
+      241,
+      1584
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_02_base",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第2束·主发",
+    "bbox": [
+      1489,
+      391,
+      234,
+      2052
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_02_crimson",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第2束·内层红挑染",
+    "bbox": [
+      1492,
+      393,
+      231,
+      2049
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_03_base",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第3束·主发",
+    "bbox": [
+      1592,
+      391,
+      234,
+      2106
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_03_crimson",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第3束·内层红挑染",
+    "bbox": [
+      1595,
+      393,
+      231,
+      2103
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_04_base",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第4束·主发",
+    "bbox": [
+      1695,
+      391,
+      234,
+      2106
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_04_crimson",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第4束·内层红挑染",
+    "bbox": [
+      1698,
+      394,
+      231,
+      2102
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_05_base",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第5束·主发",
+    "bbox": [
+      1798,
+      531,
+      211,
+      1965
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_05_crimson",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第5束·内层红挑染",
+    "bbox": [
+      1801,
+      539,
+      208,
+      1957
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_06_base",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第6束·主发",
+    "bbox": [
+      1901,
+      1270,
+      108,
+      1176
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "twintail_R_strand_06_crimson",
+    "group": "01_Twintails_Back",
+    "label": "右双马尾第6束·内层红挑染",
+    "bbox": [
+      1904,
+      1276,
+      105,
+      1158
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_L_membrane_inner",
+    "group": "02_Back_Wings_Tail",
+    "label": "左翼内翼膜",
+    "bbox": [
+      373,
+      1342,
+      362,
+      442
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_L_membrane_outer",
+    "group": "02_Back_Wings_Tail",
+    "label": "左翼外翼尖",
+    "bbox": [
+      80,
+      1390,
+      343,
+      365
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_L_bone_frame",
+    "group": "02_Back_Wings_Tail",
+    "label": "左翼骨架构",
+    "bbox": [
+      80,
+      1342,
+      655,
+      442
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_L_shadow_mul",
+    "group": "02_Back_Wings_Tail",
+    "label": "左翼接触影",
+    "bbox": [
+      275,
+      1310,
+      488,
+      349
+    ],
+    "blend": "multiply",
+    "clipBy": "wing_L_membrane_inner",
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_L_rim_highlight",
+    "group": "02_Back_Wings_Tail",
+    "label": "左翼边缘光",
+    "bbox": [
+      160,
+      1358,
+      410,
+      342
+    ],
+    "blend": "add",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_R_membrane_inner",
+    "group": "02_Back_Wings_Tail",
+    "label": "右翼内翼膜",
+    "bbox": [
+      1625,
+      1306,
+      330,
+      437
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_R_membrane_outer",
+    "group": "02_Back_Wings_Tail",
+    "label": "右翼外翼尖",
+    "bbox": [
+      1905,
+      1364,
+      310,
+      346
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_R_bone_frame",
+    "group": "02_Back_Wings_Tail",
+    "label": "右翼骨架构",
+    "bbox": [
+      1625,
+      1306,
+      590,
+      437
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_R_shadow_mul",
+    "group": "02_Back_Wings_Tail",
+    "label": "右翼接触影",
+    "bbox": [
+      1600,
+      1274,
+      407,
+      372
+    ],
+    "blend": "multiply",
+    "clipBy": "wing_R_membrane_inner",
+    "defaultVisible": true
+  },
+  {
+    "id": "wing_R_rim_highlight",
+    "group": "02_Back_Wings_Tail",
+    "label": "右翼边缘光",
+    "bbox": [
+      1748,
+      1325,
+      310,
+      331
+    ],
+    "blend": "add",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_root_bleed",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾巴根部补肉",
+    "bbox": [
+      1457,
+      2233,
+      333,
+      139
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_seg_01_base",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾巴基段01",
+    "bbox": [
+      1747,
+      2312,
+      175,
+      68
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_seg_02_mid",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾巴中段02",
+    "bbox": [
+      1879,
+      2222,
+      175,
+      155
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_seg_03_upper",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾巴上段03",
+    "bbox": [
+      2011,
+      1930,
+      140,
+      389
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_bow_shadow_mul",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾结动态投影",
+    "bbox": [
+      2080,
+      1924,
+      91,
+      136
+    ],
+    "blend": "multiply",
+    "clipBy": "tail_seg_02_mid",
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_spade_tip",
+    "group": "02_Back_Wings_Tail",
+    "label": "黑桃尾尖",
+    "bbox": [
+      2016,
+      1755,
+      180,
+      201
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_tip_highlight",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾尖光泽",
+    "bbox": [
+      2019,
+      1758,
+      172,
+      198
+    ],
+    "blend": "add",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_bow_ribbon_tails",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾结垂带",
+    "bbox": [
+      2011,
+      1948,
+      226,
+      178
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_bow_loop_L",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾结左耳",
+    "bbox": [
+      2015,
+      1924,
+      119,
+      72
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_bow_loop_R",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾结右耳",
+    "bbox": [
+      2117,
+      1917,
+      113,
+      67
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "tail_bow_knot",
+    "group": "02_Back_Wings_Tail",
+    "label": "尾结中心",
+    "bbox": [
+      2103,
+      1923,
+      43,
+      44
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_foot_tip",
+    "group": "03_Lower_Body_Legs",
+    "label": "后折左脚尖",
+    "bbox": [
+      144,
+      2592,
+      292,
+      230
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_calf_back",
+    "group": "03_Lower_Body_Legs",
+    "label": "后折左小腿",
+    "bbox": [
+      397,
+      2455,
+      349,
+      746
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_thigh_skin",
+    "group": "03_Lower_Body_Legs",
+    "label": "左大腿皮肤",
+    "bbox": [
+      594,
+      2316,
+      604,
+      670
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_thigh_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "左腿裙影",
+    "bbox": [
+      490,
+      2212,
+      812,
+      598
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_L_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_garter_strap_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "左腿皮带接影",
+    "bbox": [
+      724,
+      2641,
+      500,
+      310
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_L_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_garter_heart_buckle_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "左腿心扣接影",
+    "bbox": [
+      878,
+      2645,
+      127,
+      124
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_L_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_garter_bat_charm_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "左腿蝙蝠坠接影",
+    "bbox": [
+      929,
+      2740,
+      107,
+      83
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_L_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_sock_sheer",
+    "group": "03_Lower_Body_Legs",
+    "label": "左透肉黑丝",
+    "bbox": [
+      689,
+      2857,
+      509,
+      536
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_sock_lace_trim",
+    "group": "03_Lower_Body_Legs",
+    "label": "左丝袜蕾丝",
+    "bbox": [
+      869,
+      2841,
+      453,
+      257
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_sock_bow_loops",
+    "group": "03_Lower_Body_Legs",
+    "label": "左袜结双耳",
+    "bbox": [
+      948,
+      2844,
+      348,
+      129
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_sock_bow_knot",
+    "group": "03_Lower_Body_Legs",
+    "label": "左袜结中心",
+    "bbox": [
+      1054,
+      2844,
+      137,
+      129
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_garter_strap",
+    "group": "03_Lower_Body_Legs",
+    "label": "左腿皮质腿环",
+    "bbox": [
+      743,
+      2652,
+      487,
+      286
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_garter_buckle_inset",
+    "group": "03_Lower_Body_Legs",
+    "label": "银心孔内铆钉与皮革反光",
+    "bbox": [
+      898,
+      2664,
+      96,
+      76
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_garter_heart_buckle",
+    "group": "03_Lower_Body_Legs",
+    "label": "左腿环心形扣",
+    "bbox": [
+      879,
+      2651,
+      133,
+      108
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_L_garter_bat_charm",
+    "group": "03_Lower_Body_Legs",
+    "label": "左腿环蝙蝠坠",
+    "bbox": [
+      928,
+      2736,
+      108,
+      84
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_thigh_skin",
+    "group": "03_Lower_Body_Legs",
+    "label": "右大腿皮肤",
+    "bbox": [
+      1186,
+      2317,
+      780,
+      673
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_thigh_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿裙影",
+    "bbox": [
+      1082,
+      2213,
+      688,
+      598
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_R_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_strap_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿丝带接影",
+    "bbox": [
+      1371,
+      2651,
+      456,
+      311
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_R_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_tails_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿垂带接影",
+    "bbox": [
+      1592,
+      2683,
+      234,
+      159
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_R_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_bow_L_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿左结耳接影",
+    "bbox": [
+      1558,
+      2661,
+      104,
+      80
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_R_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_bow_R_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿右结耳接影",
+    "bbox": [
+      1768,
+      2622,
+      31,
+      81
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_R_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_bow_knot_shadow_mul",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿结心接影",
+    "bbox": [
+      1658,
+      2643,
+      44,
+      60
+    ],
+    "blend": "multiply",
+    "clipBy": "leg_R_thigh_skin",
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_sock_sheer",
+    "group": "03_Lower_Body_Legs",
+    "label": "右透肉黑丝",
+    "bbox": [
+      1186,
+      2859,
+      810,
+      533
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_sock_lace_trim",
+    "group": "03_Lower_Body_Legs",
+    "label": "右丝袜蕾丝",
+    "bbox": [
+      1503,
+      2816,
+      418,
+      284
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_sock_bow_loops",
+    "group": "03_Lower_Body_Legs",
+    "label": "右袜结双耳",
+    "bbox": [
+      1512,
+      2818,
+      368,
+      204
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_sock_bow_knot",
+    "group": "03_Lower_Body_Legs",
+    "label": "右袜结中心",
+    "bbox": [
+      1624,
+      2825,
+      145,
+      134
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_strap",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿红丝带环",
+    "bbox": [
+      1388,
+      2654,
+      433,
+      292
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_tails",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿结垂带",
+    "bbox": [
+      1594,
+      2679,
+      232,
+      160
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_bow_L",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿结左耳",
+    "bbox": [
+      1571,
+      2653,
+      107,
+      82
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_bow_R",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿结右耳",
+    "bbox": [
+      1691,
+      2637,
+      100,
+      67
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "leg_R_garter_bow_knot",
+    "group": "03_Lower_Body_Legs",
+    "label": "右腿结中心",
+    "bbox": [
+      1656,
+      2653,
+      51,
+      48
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_shadow_receiver",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "整裙受影遮罩",
+    "bbox": [
+      411,
+      1925,
+      1359,
+      865
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": false
+  },
+  {
+    "id": "cardigan_side_underlap_R",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右开衫内侧隐襟",
+    "bbox": [
+      1452,
+      1674,
+      231,
+      387
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_base_core",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "裙腰底衬",
+    "bbox": [
+      614,
+      1771,
+      1012,
+      678
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_lace_hem_L",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "裙摆左蕾丝",
+    "bbox": [
+      473,
+      2646,
+      228,
+      90
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_lace_hem_C",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "裙摆中蕾丝",
+    "bbox": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_lace_hem_R",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "裙摆右蕾丝",
+    "bbox": [
+      1148,
+      2646,
+      181,
+      144
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_pleat_L3",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "百褶裙褶片·L3",
+    "bbox": [
+      411,
+      2202,
+      228,
+      456
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_pleat_L2",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "百褶裙褶片·L2",
+    "bbox": [
+      605,
+      2004,
+      227,
+      654
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_pleat_L1",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "百褶裙褶片·L1",
+    "bbox": [
+      798,
+      1925,
+      226,
+      686
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_pleat_C",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "百褶裙褶片·_C",
+    "bbox": [
+      990,
+      1983,
+      227,
+      675
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_pleat_R1",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "百褶裙褶片·R1",
+    "bbox": [
+      1183,
+      2044,
+      226,
+      614
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_pleat_R2",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "百褶裙褶片·R2",
+    "bbox": [
+      1375,
+      1970,
+      227,
+      636
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "skirt_pleat_R3",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "百褶裙褶片·R3",
+    "bbox": [
+      1568,
+      2254,
+      202,
+      300
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_belt_shadow_mul",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰带投影",
+    "bbox": [
+      892,
+      1941,
+      646,
+      299
+    ],
+    "blend": "multiply",
+    "clipBy": "skirt_shadow_receiver",
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_belt_strap",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "黑色腰带",
+    "bbox": [
+      906,
+      1925,
+      790,
+      460
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_belt_heart_buckle",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰带心形金属扣",
+    "bbox": [
+      1175,
+      2084,
+      241,
+      125
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_chain_links",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰链双端挂环与银链",
+    "bbox": [
+      940,
+      2081,
+      225,
+      227
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_chain_bat_charm",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰链蝙蝠挂坠",
+    "bbox": [
+      956,
+      2289,
+      132,
+      87
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "neck_cylinder_bleed",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "独立颈部与锁骨(NB3净底)",
+    "bbox": [
+      961,
+      951,
+      496,
+      576
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "neck_collarbone_shade",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "锁骨柔影",
+    "bbox": [
+      1064,
+      1376,
+      207,
+      69
+    ],
+    "blend": "multiply",
+    "clipBy": "neck_cylinder_bleed",
+    "defaultVisible": true
+  },
+  {
+    "id": "neck_collarbone_highlight",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "锁骨高光",
+    "bbox": [
+      1144,
+      1383,
+      47,
+      19
+    ],
+    "blend": "add",
+    "clipBy": "neck_cylinder_bleed",
+    "defaultVisible": true
+  },
+  {
+    "id": "neck_shadow_chin_mul",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "下巴动态投射影",
+    "bbox": [
+      763,
+      736,
+      820,
+      584
+    ],
+    "blend": "multiply",
+    "clipBy": "neck_cylinder_bleed",
+    "defaultVisible": true
+  },
+  {
+    "id": "choker_band",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "黑色皮革颈圈",
+    "bbox": [
+      1073,
+      1189,
+      255,
+      142
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "choker_heart_ring",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "颈圈银心环",
+    "bbox": [
+      1211,
+      1274,
+      73,
+      68
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "choker_heart_charm",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "颈圈双心吊坠",
+    "bbox": [
+      1215,
+      1306,
+      75,
+      66
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_torso_base",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "纯净白衬衫躯干",
+    "bbox": [
+      628,
+      1092,
+      1101,
+      991
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_chest_highlight",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "胸腔高光",
+    "bbox": [
+      990,
+      1409,
+      378,
+      200
+    ],
+    "blend": "add",
+    "clipBy": "shirt_torso_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_placket_line",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "衬衫门襟线",
+    "bbox": [
+      1213,
+      1494,
+      64,
+      589
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_button_01",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "心形纽扣01",
+    "bbox": [
+      1345,
+      1743,
+      51,
+      50
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_button_02",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "心形纽扣02",
+    "bbox": [
+      1331,
+      1878,
+      51,
+      49
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_button_03",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "心形纽扣03",
+    "bbox": [
+      1303,
+      2002,
+      49,
+      46
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_shadow_collar_mul",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "水手领投影",
+    "bbox": [
+      620,
+      1078,
+      1106,
+      565
+    ],
+    "blend": "multiply",
+    "clipBy": "shirt_torso_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_shadow_bow_mul",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "胸结动态投影",
+    "bbox": [
+      1068,
+      1449,
+      492,
+      483
+    ],
+    "blend": "multiply",
+    "clipBy": "shirt_torso_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_shadow_cardigan_L_mul",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "左开衫投影",
+    "bbox": [
+      600,
+      1103,
+      366,
+      880
+    ],
+    "blend": "multiply",
+    "clipBy": "shirt_torso_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "shirt_shadow_cardigan_R_mul",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "右开衫投影",
+    "bbox": [
+      1471,
+      1068,
+      286,
+      978
+    ],
+    "blend": "multiply",
+    "clipBy": "shirt_torso_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "suspender_L_strap",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "左黑色背带",
+    "bbox": [
+      854,
+      1131,
+      424,
+      792
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "suspender_L_heart_buckle",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "左背带心形扣",
+    "bbox": [
+      940,
+      1528,
+      338,
+      261
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "suspender_L_bat_clip",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "左背带蝙蝠夹",
+    "bbox": [
+      1026,
+      1911,
+      132,
+      178
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "suspender_R_strap",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "右黑色背带",
+    "bbox": [
+      1266,
+      1137,
+      380,
+      744
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "suspender_R_heart_buckle",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "右背带心形扣",
+    "bbox": [
+      1266,
+      1509,
+      376,
+      246
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "suspender_R_bat_clip",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "右背带蝙蝠夹",
+    "bbox": [
+      1266,
+      1869,
+      320,
+      167
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "sailor_collar_L",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "水手领左片",
+    "bbox": [
+      633,
+      1074,
+      593,
+      545
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "sailor_collar_R",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "水手领右片",
+    "bbox": [
+      1198,
+      1074,
+      518,
+      486
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "sailor_collar_lace_L",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "水手领左蕾丝",
+    "bbox": [
+      633,
+      1074,
+      575,
+      545
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "sailor_collar_lace_R",
+    "group": "05_Torso_Shirt_Collar_Bow",
+    "label": "水手领右蕾丝",
+    "bbox": [
+      1216,
+      1074,
+      500,
+      486
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_L_hand_behind",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左手掌(脑后闭环·NB3补全)",
+    "bbox": [
+      466,
+      762,
+      455,
+      261
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_R_hand_behind",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右手掌(脑后闭环·NB3补全)",
+    "bbox": [
+      1352,
+      774,
+      487,
+      258
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_L_shoulder_cap_bleed",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左肩圆帽补肉",
+    "bbox": [
+      515,
+      1099,
+      291,
+      537
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_L_upper_sleeve",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左完整无缝开衫袖",
+    "bbox": [
+      82,
+      782,
+      725,
+      845
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_L_forearm_sleeve",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左肘折痕柔影",
+    "bbox": [
+      99,
+      1174,
+      631,
+      95
+    ],
+    "blend": "multiply",
+    "clipBy": "arm_L_upper_sleeve",
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_L_cuff_stripes",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左红黑条纹袖口",
+    "bbox": [
+      377,
+      784,
+      257,
+      368
+    ],
+    "blend": "normal",
+    "clipBy": "arm_L_upper_sleeve",
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_R_shoulder_cap_bleed",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右肩圆帽补肉",
+    "bbox": [
+      1609,
+      1077,
+      177,
+      546
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_R_upper_sleeve",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右完整无缝开衫袖",
+    "bbox": [
+      1604,
+      782,
+      621,
+      832
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_R_forearm_sleeve",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右肘折痕柔影",
+    "bbox": [
+      1669,
+      1167,
+      498,
+      95
+    ],
+    "blend": "multiply",
+    "clipBy": "arm_R_upper_sleeve",
+    "defaultVisible": true
+  },
+  {
+    "id": "arm_R_cuff_stripes",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右红黑条纹袖口",
+    "bbox": [
+      1671,
+      782,
+      257,
+      370
+    ],
+    "blend": "normal",
+    "clipBy": "arm_R_upper_sleeve",
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_back_lining",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "开衫内衬暗影",
+    "bbox": [
+      380,
+      1070,
+      1595,
+      1478
+    ],
+    "blend": "multiply",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_flap_L_main",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左开衫前襟",
+    "bbox": [
+      365,
+      1098,
+      574,
+      1471
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_flap_L_knit_rib",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左开衫绞花柔光",
+    "bbox": [
+      666,
+      1356,
+      257,
+      938
+    ],
+    "blend": "add",
+    "clipBy": "cardigan_flap_L_main",
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_btn_L_01",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左开衫圆扣01(曲面笼)",
+    "bbox": [
+      737,
+      2007,
+      78,
+      78
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_btn_L_02",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左开衫圆扣02(曲面笼)",
+    "bbox": [
+      651,
+      2201,
+      60,
+      60
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_btn_L_03",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "左开衫圆扣03(曲面笼)",
+    "bbox": [
+      539,
+      2409,
+      78,
+      77
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_pin_cat",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "白猫徽章(曲面笼)",
+    "bbox": [
+      518,
+      2077,
+      124,
+      126
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_pin_bat",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "红蝙蝠徽章(曲面笼)",
+    "bbox": [
+      498,
+      2155,
+      97,
+      106
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_pin_safety",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "银别针挂件(雅可比+物理)",
+    "bbox": [
+      474,
+      2212,
+      131,
+      98
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_flap_R_main",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右开衫前襟",
+    "bbox": [
+      1502,
+      1047,
+      343,
+      1472
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_flap_R_knit_rib",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右开衫绞花柔光",
+    "bbox": [
+      1518,
+      1256,
+      187,
+      1120
+    ],
+    "blend": "add",
+    "clipBy": "cardigan_flap_R_main",
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_collar_edge",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "右开衫肩领柔影",
+    "bbox": [
+      1627,
+      1081,
+      189,
+      426
+    ],
+    "blend": "multiply",
+    "clipBy": "cardigan_flap_R_main",
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_crest_heart_wings",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "恶魔心形校徽(曲面笼)",
+    "bbox": [
+      1648,
+      1393,
+      235,
+      207
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_bow_shadow_mul",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰结投影",
+    "bbox": [
+      1403,
+      2042,
+      325,
+      377
+    ],
+    "blend": "multiply",
+    "clipBy": "skirt_shadow_receiver",
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_bow_tail_L",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰结左垂带",
+    "bbox": [
+      1416,
+      2185,
+      150,
+      224
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_bow_loop_L",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰结左耳",
+    "bbox": [
+      1411,
+      2030,
+      181,
+      191
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_bow_loop_R",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰结右耳",
+    "bbox": [
+      1560,
+      2036,
+      91,
+      145
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_bow_knot",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰结中心",
+    "bbox": [
+      1518,
+      2030,
+      117,
+      177
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "cardigan_waist_placket_R",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "腰结前方右针织门襟",
+    "bbox": [
+      1608,
+      1970,
+      187,
+      499
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "waist_bow_tail_R",
+    "group": "04_Skirt_Waist_Accessories",
+    "label": "腰结右垂带",
+    "bbox": [
+      1545,
+      2146,
+      196,
+      238
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "chest_bow_tail_L",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "格纹胸结左垂带",
+    "bbox": [
+      1117,
+      1617,
+      213,
+      288
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "chest_bow_tail_R",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "格纹胸结右垂带",
+    "bbox": [
+      1294,
+      1617,
+      247,
+      251
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "chest_bow_loop_L",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "格纹胸结左耳",
+    "bbox": [
+      1078,
+      1447,
+      252,
+      214
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "chest_bow_loop_R",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "格纹胸结右耳",
+    "bbox": [
+      1294,
+      1422,
+      252,
+      239
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "chest_bow_knot",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "胸结中心结",
+    "bbox": [
+      1194,
+      1455,
+      237,
+      186
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "chest_bow_brooch_bat_heart",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "银蝙蝠红心胸针",
+    "bbox": [
+      1194,
+      1455,
+      237,
+      186
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "chest_bow_highlight",
+    "group": "06_Chest_Bow_Cardigan_Arms",
+    "label": "胸针高光",
+    "bbox": [
+      1260,
+      1515,
+      105,
+      66
+    ],
+    "blend": "add",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "ear_L_base",
+    "group": "07_Face_Ears_Accessories",
+    "label": "左耳主体(NB3内延净底)",
+    "bbox": [
+      782,
+      877,
+      191,
+      221
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "ear_L_helix_stud",
+    "group": "07_Face_Ears_Accessories",
+    "label": "左耳上骨银钉(独立)",
+    "bbox": [
+      782,
+      875,
+      108,
+      116
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "ear_L_cuff_ring",
+    "group": "07_Face_Ears_Accessories",
+    "label": "左耳下银耳骨环(独立)",
+    "bbox": [
+      784,
+      971,
+      106,
+      107
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "earring_L_spade_heart",
+    "group": "07_Face_Ears_Accessories",
+    "label": "左黑桃心耳坠(物理)",
+    "bbox": [
+      831,
+      1045,
+      78,
+      154
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "ear_R_base",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右耳主体(NB3内延净底)",
+    "bbox": [
+      1375,
+      857,
+      190,
+      221
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "ear_R_helix_stud",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右耳上骨银钉(独立)",
+    "bbox": [
+      1458,
+      855,
+      107,
+      125
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "ear_R_cuff_ring",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右耳下银耳骨环(独立)",
+    "bbox": [
+      1458,
+      960,
+      101,
+      116
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "earring_R_spade_heart",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右黑桃心耳坠(物理)",
+    "bbox": [
+      1472,
+      999,
+      76,
+      155
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "face_skin_base",
+    "group": "07_Face_Ears_Accessories",
+    "label": "4K净肤脸底(9轴)",
+    "bbox": [
+      851,
+      353,
+      692,
+      922
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "face_jaw_contour_line",
+    "group": "07_Face_Ears_Accessories",
+    "label": "下颌轮廓线",
+    "bbox": [
+      956,
+      1108,
+      495,
+      167
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "face_blush_L_base",
+    "group": "07_Face_Ears_Accessories",
+    "label": "左颊基础腮红",
+    "bbox": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "blend": "normal",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "face_blush_R_base",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右颊基础腮红",
+    "bbox": [
+      1297,
+      1053,
+      79,
+      49
+    ],
+    "blend": "normal",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "face_blush_shy_L",
+    "group": "07_Face_Ears_Accessories",
+    "label": "左颊害羞红晕(差分)",
+    "bbox": [
+      862,
+      1028,
+      295,
+      122
+    ],
+    "blend": "normal",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "face_blush_shy_R",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右颊害羞红晕(差分)",
+    "bbox": [
+      1191,
+      1017,
+      295,
+      133
+    ],
+    "blend": "normal",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "face_cheek_highlights",
+    "group": "07_Face_Ears_Accessories",
+    "label": "脸颊光泽",
+    "bbox": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "blend": "add",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "face_cheek_heart_sticker",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右颊红心贴纸",
+    "bbox": [
+      1362,
+      1028,
+      52,
+      50
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "face_nose_dot",
+    "group": "07_Face_Ears_Accessories",
+    "label": "鼻尖投影点",
+    "bbox": [
+      1167,
+      1050,
+      53,
+      74
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "face_forehead_shadow_mul",
+    "group": "07_Face_Ears_Accessories",
+    "label": "额头刘海动态影",
+    "bbox": [
+      821,
+      323,
+      751,
+      862
+    ],
+    "blend": "multiply",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "face_gloom_shadow_mul",
+    "group": "07_Face_Ears_Accessories",
+    "label": "阴沉/惊恐黑脸影(情绪)",
+    "bbox": [
+      851,
+      353,
+      691,
+      707
+    ],
+    "blend": "multiply",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_tear_drop",
+    "group": "07_Face_Ears_Accessories",
+    "label": "左脸动态泪滴(哀情绪)",
+    "bbox": [
+      1010,
+      1040,
+      48,
+      87
+    ],
+    "blend": "normal",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_tear_drop",
+    "group": "07_Face_Ears_Accessories",
+    "label": "右脸动态泪滴(哀情绪)",
+    "bbox": [
+      1323,
+      1010,
+      48,
+      87
+    ],
+    "blend": "normal",
+    "clipBy": "face_skin_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_sclera_base",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左眼白(蒙版)",
+    "bbox": [
+      926,
+      965,
+      181,
+      89
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_iris_base",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左虹膜渐变",
+    "bbox": [
+      960,
+      936,
+      133,
+      141
+    ],
+    "blend": "normal",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_pupil_core",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左瞳孔核",
+    "bbox": [
+      984,
+      977,
+      85,
+      54
+    ],
+    "blend": "normal",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_iris_glow_ring_add",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左虹膜光环",
+    "bbox": [
+      983,
+      975,
+      98,
+      66
+    ],
+    "blend": "add",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_iris_bottom_crescent_add",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左下月牙反光",
+    "bbox": [
+      986,
+      1004,
+      95,
+      44
+    ],
+    "blend": "add",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_sparkle_star",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左星星眼高光(喜情绪)",
+    "bbox": [
+      973,
+      963,
+      101,
+      102
+    ],
+    "blend": "add",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_sclera_top_shadow_mul",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左眼白上睑影",
+    "bbox": [
+      928,
+      965,
+      161,
+      34
+    ],
+    "blend": "multiply",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_tear_pool",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左水润泪膜(哀情绪)",
+    "bbox": [
+      946,
+      1011,
+      158,
+      43
+    ],
+    "blend": "normal",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_highlight_main_jelly",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左主果冻高光",
+    "bbox": [
+      1019,
+      974,
+      25,
+      23
+    ],
+    "blend": "normal",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_highlight_sub_jelly",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左次果冻高光",
+    "bbox": [
+      983,
+      978,
+      103,
+      66
+    ],
+    "blend": "normal",
+    "clipBy": "eye_L_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_eyelid_skin_mask",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左上眼睑皮肤",
+    "bbox": [
+      810,
+      894,
+      318,
+      123
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_lash_lower",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左下睫毛线",
+    "bbox": [
+      925,
+      1016,
+      166,
+      52
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_lash_upper_main",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左上睫毛主干",
+    "bbox": [
+      880,
+      937,
+      241,
+      91
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_lash_outer_wing",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左外挑猫尾睫",
+    "bbox": [
+      821,
+      950,
+      84,
+      43
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_closed_smile_arc",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左弯月闭眼弧",
+    "bbox": [
+      923,
+      955,
+      186,
+      66
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_L_eyelid_crease",
+    "group": "08_Eyes_Optical_LR",
+    "label": "左双眼皮褶线",
+    "bbox": [
+      918,
+      937,
+      132,
+      14
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_sclera_base",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右眼白(蒙版)",
+    "bbox": [
+      1265,
+      924,
+      169,
+      100
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_iris_base",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右虹膜渐变",
+    "bbox": [
+      1278,
+      910,
+      124,
+      132
+    ],
+    "blend": "normal",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_pupil_core",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右瞳孔核",
+    "bbox": [
+      1300,
+      944,
+      74,
+      54
+    ],
+    "blend": "normal",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_iris_glow_ring_add",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右虹膜光环",
+    "bbox": [
+      1293,
+      948,
+      91,
+      67
+    ],
+    "blend": "add",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_iris_bottom_crescent_add",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右下月牙反光",
+    "bbox": [
+      1290,
+      975,
+      86,
+      44
+    ],
+    "blend": "add",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_sparkle_star",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右星星眼高光(喜情绪)",
+    "bbox": [
+      1296,
+      936,
+      95,
+      94
+    ],
+    "blend": "add",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_sclera_top_shadow_mul",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右眼白上睑影",
+    "bbox": [
+      1310,
+      924,
+      118,
+      37
+    ],
+    "blend": "multiply",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_tear_pool",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右水润泪膜(哀情绪)",
+    "bbox": [
+      1265,
+      977,
+      151,
+      47
+    ],
+    "blend": "normal",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_highlight_main_jelly",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右主果冻高光",
+    "bbox": [
+      1316,
+      946,
+      23,
+      25
+    ],
+    "blend": "normal",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_highlight_sub_jelly",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右次果冻高光",
+    "bbox": [
+      1286,
+      977,
+      99,
+      34
+    ],
+    "blend": "normal",
+    "clipBy": "eye_R_sclera_base",
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_eyelid_skin_mask",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右上眼睑皮肤",
+    "bbox": [
+      1244,
+      868,
+      292,
+      113
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_lash_lower",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右下睫毛线",
+    "bbox": [
+      1251,
+      982,
+      193,
+      50
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_lash_upper_main",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右上睫毛主干",
+    "bbox": [
+      1253,
+      896,
+      220,
+      98
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_lash_outer_wing",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右外挑猫尾睫",
+    "bbox": [
+      1448,
+      896,
+      81,
+      50
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_closed_smile_arc",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右弯月闭眼弧",
+    "bbox": [
+      1260,
+      927,
+      182,
+      67
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "eye_R_eyelid_crease",
+    "group": "08_Eyes_Optical_LR",
+    "label": "右双眼皮褶线",
+    "bbox": [
+      1317,
+      896,
+      125,
+      25
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_cavity_mask",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "口腔暗底(蒙版)",
+    "bbox": [
+      1125,
+      1128,
+      163,
+      118
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_tongue_base",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "舌头主体",
+    "bbox": [
+      1147,
+      1174,
+      121,
+      72
+    ],
+    "blend": "normal",
+    "clipBy": "mouth_cavity_mask",
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_tongue_highlight",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "舌面高光",
+    "bbox": [
+      1161,
+      1189,
+      91,
+      41
+    ],
+    "blend": "add",
+    "clipBy": "mouth_cavity_mask",
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_teeth_lower",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "下排牙齿",
+    "bbox": [
+      1153,
+      1195,
+      109,
+      48
+    ],
+    "blend": "normal",
+    "clipBy": "mouth_cavity_mask",
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_teeth_upper",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "上排牙齿",
+    "bbox": [
+      1144,
+      1139,
+      125,
+      32
+    ],
+    "blend": "normal",
+    "clipBy": "mouth_cavity_mask",
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_fang_yaeba",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "小恶魔虎牙",
+    "bbox": [
+      1242,
+      1154,
+      24,
+      45
+    ],
+    "blend": "normal",
+    "clipBy": "mouth_cavity_mask",
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_lip_upper_skin_mask",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "上唇遮罩肤色",
+    "bbox": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_lip_lower_skin_mask",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "下唇遮罩肤色",
+    "bbox": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_lip_upper_line",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "上唇线",
+    "bbox": [
+      1125,
+      1128,
+      163,
+      57
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_lip_lower_line",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "下唇线",
+    "bbox": [
+      1145,
+      1191,
+      123,
+      54
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_form_U_O_shape",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "圆口型(U/O)",
+    "bbox": [
+      1170,
+      1135,
+      68,
+      69
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_form_I_grin",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "露齿坏笑(I)",
+    "bbox": [
+      1121,
+      1114,
+      166,
+      89
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_form_pout",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "嘟嘴(参考烘焙)",
+    "bbox": [
+      1170,
+      1129,
+      63,
+      55
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_expr_laugh",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "元气大笑(参考烘焙)",
+    "bbox": [
+      1114,
+      1100,
+      164,
+      132
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_closed_smirk_line",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "闭嘴虎牙坏笑",
+    "bbox": [
+      1129,
+      1130,
+      155,
+      61
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_tongue_blep",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "小恶魔吐舌(VB外吐)",
+    "bbox": [
+      1168,
+      1152,
+      77,
+      69
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "mouth_tongue_blep_hl",
+    "group": "09_Mouth_Modular_AEIOU",
+    "label": "吐舌湿润高光(VB)",
+    "bbox": [
+      1184,
+      1170,
+      31,
+      29
+    ],
+    "blend": "add",
+    "clipBy": "mouth_tongue_blep",
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_ribbon_L_tails",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左发带垂尾",
+    "bbox": [
+      493,
+      590,
+      239,
+      233
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_ribbon_L_bow",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左双层发带结",
+    "bbox": [
+      514,
+      305,
+      282,
+      328
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_ribbon_L_heart_gem",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左发带红心扣",
+    "bbox": [
+      570,
+      465,
+      115,
+      178
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_ribbon_R_tails",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右发带垂尾",
+    "bbox": [
+      1567,
+      594,
+      226,
+      226
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_ribbon_R_bow",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右双层发带结",
+    "bbox": [
+      1510,
+      320,
+      265,
+      316
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_ribbon_R_heart_gem",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右发带红心扣",
+    "bbox": [
+      1626,
+      475,
+      107,
+      171
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_crown_cap",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "头顶发冠(NB3无饰品净底)",
+    "bbox": [
+      664,
+      218,
+      987,
+      566
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hair_crown_angel_ring_hl",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "发冠动态天使光环",
+    "bbox": [
+      732,
+      438,
+      858,
+      308
+    ],
+    "blend": "add",
+    "clipBy": "hair_crown_cap",
+    "defaultVisible": true
+  },
+  {
+    "id": "side_braid_L",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左侧耳后发与细麻花辫",
+    "bbox": [
+      664,
+      480,
+      233,
+      726
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "side_braid_R",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右侧耳后发与细麻花辫",
+    "bbox": [
+      1438,
+      480,
+      232,
+      909
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hime_lock_L_base",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左姬发侧发",
+    "bbox": [
+      809,
+      478,
+      159,
+      946
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hime_lock_L_crimson",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左姬发红挑染",
+    "bbox": [
+      810,
+      483,
+      157,
+      937
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hime_lock_R_base",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右姬发侧发",
+    "bbox": [
+      1403,
+      478,
+      123,
+      951
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hime_lock_R_crimson",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右姬发红挑染",
+    "bbox": [
+      1405,
+      483,
+      120,
+      931
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "bang_outer_L",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "前刘海·左外束",
+    "bbox": [
+      836,
+      478,
+      214,
+      988
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "bang_inner_L",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "前刘海·左内束",
+    "bbox": [
+      971,
+      478,
+      209,
+      1008
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "bang_center_main",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "前刘海·中主束",
+    "bbox": [
+      1101,
+      478,
+      210,
+      923
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "bang_inner_R",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "前刘海·右内束",
+    "bbox": [
+      1232,
+      478,
+      209,
+      959
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "bang_outer_R",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "前刘海·右外束",
+    "bbox": [
+      1362,
+      478,
+      137,
+      959
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "brow_L_base",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左眉毛主干",
+    "bbox": [
+      916,
+      848,
+      201,
+      73
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "brow_L_highlight",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左眉柔光",
+    "bbox": [
+      923,
+      851,
+      194,
+      69
+    ],
+    "blend": "add",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "brow_R_base",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右眉毛主干",
+    "bbox": [
+      1238,
+      813,
+      164,
+      97
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "brow_R_highlight",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右眉柔光",
+    "bbox": [
+      1239,
+      814,
+      161,
+      95
+    ],
+    "blend": "add",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hairpin_bat",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "红蝙蝠发夹(锚定)",
+    "bbox": [
+      1306,
+      633,
+      163,
+      100
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hairpin_cross_bar_A",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "交叉银发夹A条(独立)",
+    "bbox": [
+      1383,
+      713,
+      108,
+      119
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "hairpin_cross_bar_B",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "交叉银发夹B条(独立)",
+    "bbox": [
+      1362,
+      650,
+      143,
+      148
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "horn_L_base",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左小恶魔角",
+    "bbox": [
+      739,
+      252,
+      165,
+      309
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "horn_L_silver_ring",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左角银环(3D透视压扁)",
+    "bbox": [
+      739,
+      382,
+      136,
+      104
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "horn_L_heart_charm",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "左角心形垂坠(重力物理)",
+    "bbox": [
+      739,
+      466,
+      101,
+      95
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "horn_R_base",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右小恶魔角",
+    "bbox": [
+      1392,
+      248,
+      175,
+      312
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "horn_R_silver_ring",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右角银环(3D透视压扁)",
+    "bbox": [
+      1418,
+      382,
+      149,
+      103
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "horn_R_heart_charm",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "右角心形垂坠(重力物理)",
+    "bbox": [
+      1466,
+      465,
+      101,
+      95
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  },
+  {
+    "id": "ahoge_main",
+    "group": "10_Hair_Front_Crown_Horns",
+    "label": "头顶弹性呆毛",
+    "bbox": [
+      1023,
+      60,
+      303,
+      273
+    ],
+    "blend": "normal",
+    "clipBy": null,
+    "defaultVisible": true
+  }
+]

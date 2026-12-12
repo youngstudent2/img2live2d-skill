@@ -1,0 +1,117 @@
+{
+  "roi_4k": [
+    580,
+    240,
+    1732,
+    1392
+  ],
+  "face_meta": {
+    "chin_apex": [
+      1208.0,
+      1268
+    ],
+    "bbox_4k": [
+      857,
+      359,
+      685,
+      908
+    ],
+    "scale_xy": [
+      0.9127,
+      0.965
+    ],
+    "nose_heal": {
+      "center_roi": [
+        625.0,
+        800.8
+      ],
+      "radii": [
+        33.629999999999995,
+        46.64
+      ]
+    }
+  },
+  "alignment": {
+    "expr_laugh_ref": {
+      "dx": -0.3,
+      "dy": -0.04,
+      "resp": 0.852
+    },
+    "expr_grin_ref": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "resp": 0.905
+    },
+    "expr_pout_ref": {
+      "dx": 0.0,
+      "dy": 0.0,
+      "resp": 0.916
+    }
+  },
+  "assets": {
+    "face_full_cheeks_roi": {
+      "file": "assets/baked_expressions/face_full_cheeks_roi.png",
+      "px": 482474,
+      "roi_bbox": [
+        277,
+        119,
+        687,
+        910
+      ]
+    },
+    "mouth_laugh_roi": {
+      "file": "assets/baked_expressions/mouth_laugh_roi.png",
+      "px": 12875,
+      "roi_bbox": [
+        540,
+        866,
+        152,
+        120
+      ],
+      "inside_face_fraction": 1.0
+    },
+    "mouth_grin_roi": {
+      "file": "assets/baked_expressions/mouth_grin_roi.png",
+      "px": 6412,
+      "roi_bbox": [
+        547,
+        880,
+        154,
+        77
+      ],
+      "inside_face_fraction": 1.0
+    },
+    "mouth_pout_roi": {
+      "file": "assets/baked_expressions/mouth_pout_roi.png",
+      "px": 1226,
+      "roi_bbox": [
+        596,
+        895,
+        51,
+        41
+      ],
+      "inside_face_fraction": 1.0
+    },
+    "eye_L_smile_roi": {
+      "file": "assets/baked_expressions/eye_L_smile_roi.png",
+      "px": 3942,
+      "roi_bbox": [
+        349,
+        721,
+        174,
+        53
+      ]
+    },
+    "eye_R_smile_roi": {
+      "file": "assets/baked_expressions/eye_R_smile_roi.png",
+      "px": 3937,
+      "roi_bbox": [
+        686,
+        693,
+        169,
+        54
+      ]
+    }
+  },
+  "qa_sheet": "assets/baked_expressions/baked_expressions_qa.jpg"
+}

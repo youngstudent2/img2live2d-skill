@@ -1,0 +1,14 @@
+# A Windows checkout must preserve the byte-for-byte asset and VTS tests.
+* text=auto eol=lf
+assets/** -text -eol
+layers/** -text -eol
+*.jpg binary
+*.png binary
+*.psd binary
+*.zip binary
+*.mp4 binary
+qa/*.json -text -eol
+vts/*.json -text -eol
+vts_pipeline/purism/include/** -text -eol
+vts_pipeline/purism/src/** -text -eol
+vts_pipeline/purism/LICENSE -text -eol

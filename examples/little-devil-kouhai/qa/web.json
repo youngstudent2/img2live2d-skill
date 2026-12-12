@@ -1,0 +1,142 @@
+{
+  "version": "3.0.0",
+  "modelSha256": "ddc11f8d0a67c911bb478980545889c01ab0998cc5c7eb696925c39d3aa7dff4",
+  "assetRebuild": {
+    "byteIdentical": 297,
+    "differentOrMissing": []
+  },
+  "dynamicGates": 10,
+  "browserCookPlates": 45,
+  "expressionRuns": [
+    {
+      "framing": "studio",
+      "browser": "158.0.8127.108",
+      "width": 480,
+      "height": 640,
+      "fps": 16.0,
+      "frames": 1760,
+      "tracks": {
+        "smug": 110,
+        "joy": 110,
+        "angry": 110,
+        "sad": 110,
+        "vowelA": 110,
+        "grin": 110,
+        "pout": 110,
+        "lean": 110,
+        "puff": 110,
+        "blep": 110,
+        "shock": 110,
+        "shy": 110,
+        "wink": 110,
+        "blink": 110,
+        "vowelI": 110,
+        "vowelUO": 110
+      },
+      "neutralReference": "previous-fixed-neutral.png",
+      "neutral": 0.30421,
+      "face": {
+        "左侧眼区": 0.0,
+        "右侧眼区": 0.00028,
+        "鼻口": 0.0
+      },
+      "blockingFindings": [],
+      "motionPlanSha256": "7d33e66a7e30761db41694caac6c07c6f081962cb18123b84ceffb0fe5c3a925"
+    },
+    {
+      "framing": "overview",
+      "browser": "158.0.8127.108",
+      "width": 480,
+      "height": 640,
+      "fps": 16.0,
+      "frames": 1760,
+      "tracks": {
+        "smug": 110,
+        "joy": 110,
+        "angry": 110,
+        "sad": 110,
+        "vowelA": 110,
+        "grin": 110,
+        "pout": 110,
+        "lean": 110,
+        "puff": 110,
+        "blep": 110,
+        "shock": 110,
+        "shy": 110,
+        "wink": 110,
+        "blink": 110,
+        "vowelI": 110,
+        "vowelUO": 110
+      },
+      "neutralReference": "previous-fixed-neutral.png",
+      "neutral": 0.30421,
+      "face": {
+        "左侧眼区": 0.0,
+        "右侧眼区": 0.00056,
+        "鼻口": 0.0
+      },
+      "blockingFindings": [],
+      "motionPlanSha256": "7d33e66a7e30761db41694caac6c07c6f081962cb18123b84ceffb0fe5c3a925"
+    }
+  ],
+  "neutralUpdate": {
+    "previousRigSha256": "7cfe51ca000608e23124073701f3748f3accc1711f7ade89020beff22afd148b",
+    "previousSha256": "3d98016d93d8572a5fbf3934336cce481b44e957971c695c43e2c3cebbcbf434",
+    "currentSha256": "3644af2eb968b333d478e86ce9c8690af703a92c9b1f043439c3d56b8961f3dc",
+    "limitsRgbMae": {
+      "whole": 1,
+      "perFaceRegion": 1
+    },
+    "sourceAndStudioIdentical": true,
+    "smokeFrames": 29,
+    "smokeRgbMae": 0.0,
+    "smokeFaceRgbMae": {
+      "左侧眼区": 0.0,
+      "右侧眼区": 0.0,
+      "鼻口": 0.0
+    }
+  },
+  "directSwitches": {
+    "pairs": 240,
+    "framesPerPair": 16,
+    "captureErrors": [],
+    "visualReview": "selected sheets only"
+  },
+  "simulatedDriverRestores": [
+    "vowelUO",
+    "vowelA"
+  ],
+  "laughSwitchChecks": 30,
+  "seamsVsSource": {
+    "presets": [
+      "smug",
+      "lean"
+    ],
+    "frames": 220,
+    "cameras": 6,
+    "identicalPngFiles": 185,
+    "maxAlphaDelta": 1,
+    "maxRgbChannelDelta": 1,
+    "failedChecks": []
+  },
+  "materialChecks": {
+    "identicalToSource": true,
+    "probes": 94,
+    "failures": []
+  },
+  "faceBoundaries": {
+    "samples": 1000,
+    "corePassed": true,
+    "outsideCoreFrames": 0,
+    "exposedCoreFrames": 0,
+    "lashAdvisories": 0
+  },
+  "garmentVsSource": {
+    "samples": 235,
+    "headLayers": 130,
+    "maxHeadDrift": 0,
+    "maxNeutralDrift": 0,
+    "maxBroochDrift": 0,
+    "bowInversions": 0
+  }
+}

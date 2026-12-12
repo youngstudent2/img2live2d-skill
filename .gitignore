@@ -4,8 +4,12 @@ Thumbs.db
 __pycache__/
 .env
 .env.*
+.vts_auth_token*
 node_modules/
 .venv/
 /export/
 /cook/expressions/
 /cook/details/
+/_site/
+/.taste-skill/
+/site/.taste-skill/

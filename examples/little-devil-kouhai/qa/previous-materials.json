@@ -1,0 +1,1049 @@
+{
+  "checks": [
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        739,
+        1132
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        750,
+        1168
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        813,
+        1161
+      ],
+      "expected": "paint",
+      "alpha": 252,
+      "passed": true
+    },
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        765,
+        1190
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        805,
+        1179
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        832,
+        1192
+      ],
+      "expected": "paint",
+      "alpha": 252,
+      "passed": true
+    },
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        845,
+        1205
+      ],
+      "expected": "paint",
+      "alpha": 252,
+      "passed": true
+    },
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        648,
+        1047
+      ],
+      "expected": "clear",
+      "alpha": 252,
+      "passed": false
+    },
+    {
+      "layer": "sailor_collar_R",
+      "masterXY": [
+        1660,
+        1080
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_R",
+      "masterXY": [
+        1663,
+        1080
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_R",
+      "masterXY": [
+        1657,
+        1088
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_R",
+      "masterXY": [
+        1660,
+        1096
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_R",
+      "masterXY": [
+        1640,
+        1100
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_R",
+      "masterXY": [
+        1634,
+        1105
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_lace_R",
+      "masterXY": [
+        1660,
+        1080
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_lace_R",
+      "masterXY": [
+        1663,
+        1080
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_lace_R",
+      "masterXY": [
+        1657,
+        1088
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_lace_R",
+      "masterXY": [
+        1660,
+        1096
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_lace_R",
+      "masterXY": [
+        1417,
+        1466
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "sailor_collar_lace_R",
+      "masterXY": [
+        1454,
+        1478
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_garter_bat_charm",
+      "masterXY": [
+        955,
+        2789
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_garter_bat_charm",
+      "masterXY": [
+        975,
+        2782
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_sock_lace_trim",
+      "masterXY": [
+        955,
+        2789
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_sock_lace_trim",
+      "masterXY": [
+        975,
+        2782
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    }
+  ],
+  "thighRidges": [
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        795,
+        2621
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.79,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        845,
+        2604
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.72,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        995,
+        2596
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 1.5,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        945,
+        2756
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.72,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        945,
+        2806
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.79,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_thigh_skin",
+      "masterXY": [
+        1360,
+        2623
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.93,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_thigh_skin",
+      "masterXY": [
+        1510,
+        2516
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.86,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_thigh_skin",
+      "masterXY": [
+        1560,
+        2499
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.79,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_thigh_skin",
+      "masterXY": [
+        1610,
+        2488
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.93,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_thigh_skin",
+      "masterXY": [
+        1605,
+        2734
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.72,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_thigh_skin",
+      "masterXY": [
+        1635,
+        2720
+      ],
+      "minAlpha": 255,
+      "lumaStepP90": 0.79,
+      "limit": 15,
+      "passed": true
+    }
+  ],
+  "waistChain": [
+    {
+      "part": "connected-chain-left",
+      "inkPixels": 64,
+      "passed": true
+    },
+    {
+      "part": "connected-chain-right",
+      "inkPixels": 63,
+      "passed": true
+    },
+    {
+      "part": "connected-chain-clasp",
+      "inkPixels": 74,
+      "passed": true
+    },
+    {
+      "part": "clasp-overlap",
+      "inkPixels": 42,
+      "passed": true
+    },
+    {
+      "part": "leather-excluded",
+      "masterXY": [
+        1060,
+        2134
+      ],
+      "maxAlpha": 0,
+      "passed": true
+    },
+    {
+      "part": "leather-excluded",
+      "masterXY": [
+        1102,
+        2144
+      ],
+      "maxAlpha": 0,
+      "passed": true
+    }
+  ],
+  "thighReceiver": [
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        682,
+        2640
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        686,
+        2645
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        694,
+        2651
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        721,
+        2652
+      ],
+      "expected": "paint",
+      "alpha": 255,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        610,
+        2660
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_thigh_skin",
+      "masterXY": [
+        580,
+        2652
+      ],
+      "expected": "clear",
+      "alpha": 0,
+      "passed": true
+    }
+  ],
+  "garterShadows": [
+    {
+      "layer": "leg_L_garter_strap_shadow_mul",
+      "paintedShadowPixels": 6152,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_garter_heart_buckle_shadow_mul",
+      "paintedShadowPixels": 1210,
+      "passed": true
+    },
+    {
+      "layer": "leg_L_garter_bat_charm_shadow_mul",
+      "paintedShadowPixels": 1375,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_garter_strap_shadow_mul",
+      "paintedShadowPixels": 1795,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_garter_tails_shadow_mul",
+      "paintedShadowPixels": 3565,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_garter_bow_L_shadow_mul",
+      "paintedShadowPixels": 476,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_garter_bow_R_shadow_mul",
+      "paintedShadowPixels": 206,
+      "passed": true
+    },
+    {
+      "layer": "leg_R_garter_bow_knot_shadow_mul",
+      "paintedShadowPixels": 195,
+      "passed": true
+    }
+  ],
+  "hemOutline": [
+    {
+      "part": "moving-cast-excludes-leg-outline",
+      "box": [
+        610,
+        2705,
+        690,
+        2737
+      ],
+      "rows": 32,
+      "excessP90": -8.25,
+      "limit": 15,
+      "passed": true
+    },
+    {
+      "part": "frame-90-stray-ink",
+      "startXY": [
+        644,
+        2729
+      ],
+      "endXY": [
+        649,
+        2729
+      ],
+      "peakDepth": 0.0,
+      "passed": true
+    },
+    {
+      "part": "painted-lace-cast",
+      "masterXY": [
+        795,
+        2621
+      ],
+      "shadowDepthP70": 74.0,
+      "passed": true
+    },
+    {
+      "part": "painted-lace-cast",
+      "masterXY": [
+        845,
+        2604
+      ],
+      "shadowDepthP70": 78.0,
+      "passed": true
+    },
+    {
+      "part": "painted-lace-cast",
+      "masterXY": [
+        995,
+        2596
+      ],
+      "shadowDepthP70": 45.0,
+      "passed": true
+    }
+  ],
+  "buckleInset": [
+    {
+      "part": "worn-heart-aperture",
+      "masterXY": [
+        908,
+        2716
+      ],
+      "paintedPixels": 17,
+      "masterRGBError": 0.0,
+      "passed": true
+    },
+    {
+      "part": "bare-strap-under-heart",
+      "masterXY": [
+        908,
+        2716
+      ],
+      "strapAlpha": 255,
+      "masterRGBDifference": 34.0,
+      "passed": true
+    },
+    {
+      "part": "worn-heart-aperture",
+      "masterXY": [
+        915,
+        2715
+      ],
+      "paintedPixels": 25,
+      "masterRGBError": 0.0,
+      "passed": true
+    },
+    {
+      "part": "worn-heart-aperture",
+      "masterXY": [
+        934,
+        2718
+      ],
+      "paintedPixels": 25,
+      "masterRGBError": 0.0,
+      "passed": true
+    },
+    {
+      "part": "bare-strap-under-heart",
+      "masterXY": [
+        934,
+        2718
+      ],
+      "strapAlpha": 255,
+      "masterRGBDifference": 21.67,
+      "passed": true
+    },
+    {
+      "part": "worn-heart-aperture",
+      "masterXY": [
+        959,
+        2706
+      ],
+      "paintedPixels": 25,
+      "masterRGBError": 0.0,
+      "passed": true
+    }
+  ],
+  "neck": [
+    {
+      "name": "upper-left",
+      "layer": "choker_heart_ring",
+      "xy": [
+        1223,
+        1298
+      ],
+      "rgba": [
+        248,
+        242,
+        250,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "upper-crown",
+      "layer": "choker_heart_ring",
+      "xy": [
+        1257,
+        1286
+      ],
+      "rgba": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "upper-right",
+      "layer": "choker_heart_ring",
+      "xy": [
+        1271,
+        1292
+      ],
+      "rgba": [
+        130,
+        104,
+        135,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-left",
+      "layer": "choker_heart_charm",
+      "xy": [
+        1226,
+        1336
+      ],
+      "rgba": [
+        247,
+        240,
+        241,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-left-clear-on-upper",
+      "layer": "choker_heart_ring",
+      "xy": [
+        1226,
+        1336
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-left-clear-on-band",
+      "layer": "choker_band",
+      "xy": [
+        1226,
+        1336
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-right",
+      "layer": "choker_heart_charm",
+      "xy": [
+        1278,
+        1331
+      ],
+      "rgba": [
+        206,
+        186,
+        205,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-right-clear-on-upper",
+      "layer": "choker_heart_ring",
+      "xy": [
+        1278,
+        1331
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-right-clear-on-band",
+      "layer": "choker_band",
+      "xy": [
+        1278,
+        1331
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-tip",
+      "layer": "choker_heart_charm",
+      "xy": [
+        1261,
+        1357
+      ],
+      "rgba": [
+        204,
+        194,
+        206,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-tip-clear-on-upper",
+      "layer": "choker_heart_ring",
+      "xy": [
+        1261,
+        1357
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "lower-tip-clear-on-band",
+      "layer": "choker_band",
+      "xy": [
+        1261,
+        1357
+      ],
+      "rgba": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "under-left-rim",
+      "layer": "choker_band",
+      "xy": [
+        1223,
+        1298
+      ],
+      "rgba": [
+        42,
+        33,
+        45,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "under-right-rim",
+      "layer": "choker_band",
+      "xy": [
+        1271,
+        1292
+      ],
+      "rgba": [
+        42,
+        31,
+        46,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "inside-upper-heart",
+      "layer": "choker_band",
+      "xy": [
+        1244,
+        1306
+      ],
+      "rgba": [
+        40,
+        30,
+        45,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "open-centre-of-upper-heart",
+      "layer": "choker_heart_ring",
+      "xy": [
+        1244,
+        1306
+      ],
+      "rgba": [
+        25,
+        20,
+        30,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "open-centre-of-lower-heart",
+      "layer": "choker_heart_charm",
+      "xy": [
+        1250,
+        1337
+      ],
+      "rgba": [
+        62,
+        40,
+        60,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "back_collar_inner-horizontal-cut-edge",
+      "layer": "back_collar_inner",
+      "box": [
+        850,
+        1340,
+        1500,
+        1410
+      ],
+      "straightEdgePx": 0,
+      "limit": 72,
+      "passed": true
+    },
+    {
+      "name": "shirt_torso_base-vertical-cut-edge",
+      "layer": "shirt_torso_base",
+      "box": [
+        1100,
+        1210,
+        1370,
+        1500
+      ],
+      "straightEdgePx": 7,
+      "limit": 72,
+      "passed": true
+    },
+    {
+      "name": "shirt_torso_base-horizontal-cut-edge",
+      "layer": "shirt_torso_base",
+      "box": [
+        1100,
+        1210,
+        1370,
+        1500
+      ],
+      "straightEdgePx": 7,
+      "limit": 72,
+      "passed": true
+    },
+    {
+      "name": "left-chin-shadow-gradient",
+      "layer": "neck_shadow_chin_mul",
+      "box": [
+        1037,
+        1160,
+        1072,
+        1200
+      ],
+      "rowStepP90": 1.0,
+      "limit": 8,
+      "passed": true
+    },
+    {
+      "name": "right-chin-shadow-gradient",
+      "layer": "neck_shadow_chin_mul",
+      "box": [
+        1333,
+        1160,
+        1364,
+        1200
+      ],
+      "rowStepP90": 3.0,
+      "limit": 8,
+      "passed": true
+    },
+    {
+      "name": "chin-shadow-retains-depth-and-falloff",
+      "layer": "neck_shadow_chin_mul",
+      "coreAlpha": 107.0,
+      "fadeAlpha": 27.0,
+      "clipBy": "neck_cylinder_bleed",
+      "passed": true
+    },
+    {
+      "name": "above-L-collar-tip",
+      "layer": "back_hair_core_L",
+      "box": [
+        1038,
+        1107,
+        1062,
+        1123
+      ],
+      "minHairAlpha": 255,
+      "maxLiningAlpha": 0,
+      "hairRGBRange": [
+        9,
+        7,
+        10
+      ],
+      "passed": true
+    },
+    {
+      "name": "above-R-collar-tip",
+      "layer": "back_hair_core_R",
+      "box": [
+        1337,
+        1105,
+        1355,
+        1121
+      ],
+      "minHairAlpha": 255,
+      "maxLiningAlpha": 0,
+      "hairRGBRange": [
+        62,
+        13,
+        29
+      ],
+      "passed": true
+    },
+    {
+      "name": "right-collar-upper-fold",
+      "layer": "sailor_collar_R",
+      "box": [
+        1502,
+        1130,
+        1541,
+        1223
+      ],
+      "underHalfAlpha": 0,
+      "minAlpha": 255,
+      "passed": true
+    },
+    {
+      "name": "right-collar-lower-fold",
+      "layer": "sailor_collar_R",
+      "box": [
+        1482,
+        1230,
+        1520,
+        1267
+      ],
+      "underHalfAlpha": 0,
+      "minAlpha": 255,
+      "passed": true
+    },
+    {
+      "name": "left-scallop-and-blouse",
+      "layer": "sailor_collar_lace_L",
+      "box": [
+        771,
+        1366,
+        776,
+        1371
+      ],
+      "blouseAlpha": 255,
+      "otherAlphas": [
+        0,
+        0
+      ],
+      "trueScallopAlpha": 255,
+      "passed": true
+    }
+  ],
+  "failures": [
+    {
+      "layer": "back_hair_core_L",
+      "masterXY": [
+        648,
+        1047
+      ],
+      "expected": "clear",
+      "alpha": 252,
+      "passed": false
+    }
+  ]
+}

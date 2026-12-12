@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VTube Studio export manifest",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1
+    },
+    "modelName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Defaults to the project directory name. --model takes precedence."
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Defaults to the resolved model name."
+    },
+    "modelId": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{32}$",
+      "description": "Defaults to UUIDv5(DNS, img2live2d.vts.<modelName>) without hyphens."
+    },
+    "atlasSize": {
+      "enum": [
+        2048,
+        4096
+      ],
+      "default": 4096
+    },
+    "defaultMode": {
+      "enum": [
+        "face",
+        "mouse"
+      ],
+      "default": "face"
+    },
+    "solver": {
+      "type": "object",
+      "properties": {
+        "rigPath": {
+          "type": "string",
+          "minLength": 1,
+          "default": "assets/rig_v3.json"
+        },
+        "artMeshModule": {
+          "type": "string",
+          "minLength": 1,
+          "default": "src/engine/webgl-artmesh.js"
+        },
+        "artMeshExport": {
+          "type": "string",
+          "minLength": 1,
+          "default": "ArtMeshLayer"
+        },
+        "solverModule": {
+          "type": "string",
+          "minLength": 1,
+          "default": "src/engine/rig-solver.js"
+        },
+        "solverExport": {
+          "type": "string",
+          "minLength": 1,
+          "default": "CommercialRigSolver"
+        },
+        "studioModule": {
+          "type": "string",
+          "minLength": 1,
+          "default": "src/ui/studio.js"
+        },
+        "adapterModule": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "default": null,
+          "description": "ESM createSolverAdapter({rig, prepared, layers, canvas, parameters, manifest, project}) returns a solver with solve(studioParams, physics, cubismInputs) returning drawable rows with id, positions (canvas pixels), opacity, visible and optional drawOrder. Optional frame hooks return normalized canvas-down ox, oy, angle in degrees and scale."
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "canvas": {
+      "type": "object",
+      "properties": {
+        "ppu": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Defaults to half canvas height."
+        },
+        "originX": {
+          "type": "number",
+          "description": "Defaults to half canvas width."
+        },
+        "originY": {
+          "type": "number",
+          "description": "Defaults to half canvas height."
+        },
+        "yReversed": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "frames": {
+      "type": "object",
+      "properties": {
+        "headLayerPattern": {
+          "type": "string",
+          "minLength": 1,
+          "default": "^(?:face_|eye_|brow_|mouth_|back_hair_|hair_|hairpin_|bang_|horn_|ear_|earring_|twintail_|hime_|side_braid_|ahoge_)"
+        },
+        "faceCorePattern": {
+          "type": "string",
+          "minLength": 1,
+          "default": "^(?:face_|eye_|brow_|mouth_)"
+        },
+        "worldLayerPattern": {
+          "type": "string",
+          "minLength": 1,
+          "default": "^leg_"
+        },
+        "headRefLayer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Defaults to face_skin_base then largest head mesh."
+        },
+        "bodyRefLayer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Defaults to shirt_torso_base then largest upper body mesh."
+        },
+        "bodyRollWeight": {
+          "type": "number",
+          "default": 1
+        },
+        "facePosTol": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.25
+        },
+        "bodyPosTol": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.55
+        },
+        "faceOpTol": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.003
+        },
+        "bodyOpTol": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.005
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "parameters": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^Param.+"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "default": {
+                "type": "number"
+              },
+              "keys": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "enum": [
+                  "normal",
+                  "blendshape"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        ]
+      },
+      "default": {}
+    },
+    "jawContourLayer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": "face_jaw_contour_line"
+    },
+    "metallicGlints": {
+      "oneOf": [
+        {
+          "const": "auto"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "layerId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "zone": {
+                "enum": [
+                  "body",
+                  "head"
+                ],
+                "default": "head"
+              },
+              "warmth": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0
+              },
+              "strength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "layerId"
+            ]
+          }
+        }
+      ],
+      "default": "auto"
+    },
+    "hitAreas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "layerId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "layerId"
+        ]
+      },
+      "description": "Defaults to present face and torso meshes. An empty list disables hit areas."
+    },
+    "accessories": {
+      "type": "object",
+      "properties": {
+        "head": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Defaults to rig accessories, then Studio accessory ID lists, then empty lists."
+    },
+    "dynamicDrawOrder": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "layerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "param": {
+            "type": "string",
+            "minLength": 1
+          },
+          "op": {
+            "enum": [
+              "<",
+              "<=",
+              ">",
+              ">=",
+              "=="
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "belowLayer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "offset": {
+            "type": "number",
+            "default": -1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "layerId",
+          "param",
+          "op",
+          "value",
+          "belowLayer"
+        ]
+      },
+      "description": "Optional additional order rules, evaluated after live solver drawOrder."
+    },
+    "expressions": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": [
+            "auto",
+            "manifest",
+            "none"
+          ],
+          "default": "auto"
+        },
+        "presets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "description": "Named Studio or Cubism parameter poses or exp3 objects. Auto checks assets/expressions.json, then Studio."
+        },
+        "hotkeys": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "physicsZones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "param": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "enum": [
+                        "X",
+                        "Y",
+                        "Angle"
+                      ],
+                      "default": "X"
+                    },
+                    "weight": {
+                      "type": "number",
+                      "default": 100
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "param"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              ]
+            }
+          },
+          "springK": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "damping": {
+            "type": "number",
+            "minimum": 0
+          },
+          "links": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputLink": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "radius": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "gain": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "inputs",
+          "springK",
+          "damping",
+          "links",
+          "outputLink",
+          "radius",
+          "gain"
+        ]
+      },
+      "description": "Defaults to the standard 18 zones, filtered by measured mesh motion."
+    },
+    "vtsConfig": {
+      "type": "object",
+      "properties": {
+        "savedPosition": {
+          "type": "object",
+          "properties": {
+            "Position": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "Scale": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "Rotation": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "Partial VTS SavedModelPosition, with scale and framing derived from the canvas."
+        },
+        "workshopSharingForbidden": {
+          "type": "boolean",
+          "default": true
+        },
+        "iconCrop": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Center x, center y and square side length in rig pixels. Defaults to faceCenter or portrait framing."
+        },
+        "trackingOverrides": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    }
+  },
+  "additionalProperties": false
+}

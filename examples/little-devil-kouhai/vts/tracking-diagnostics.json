@@ -1,0 +1,102 @@
+{
+  "checks": {
+    "bodyYaw10": {
+      "limitPx": 1.5,
+      "errorsPx": {
+        "Torso -10": 0.68435,
+        "Torso 10": 0.72655
+      }
+    },
+    "torsoSweep": {
+      "limitPx": 5,
+      "maxErrorPx": 4.10032
+    }
+  },
+  "failed": false,
+  "modelSha256": "bceac1550b00235b5271cfe74cb080437b1c9e286b257feddd0e642bdfbcbd68",
+  "samples": 321,
+  "interpretation": "Diagnostic vertex distances on the 2304 x 3456 canvas. Only the isolated torso samples have limits. No VTS app test.",
+  "torso": "Body yaw only, -28 to +28 degrees every 0.25 degrees.",
+  "paired": "32 samples per gain with face-profile angular targets in sync. No smoothing, eye/mouth or physics input.",
+  "groups": {
+    "Torso": {
+      "samples": 225,
+      "maxVertexErrorPx": {
+        "visible": 4.10032,
+        "face": 0.00015,
+        "armTorso": 1.47226,
+        "wrists": 0.51002,
+        "sideLocks": 0.00029
+      },
+      "maxVisibleP95Px": 0.39333,
+      "peakPose": "Torso 9.75",
+      "peakMesh": "wing_L_bone_frame",
+      "peakInputs": {
+        "ParamBodyAngleX": 9.75
+      }
+    },
+    "Paired 0.25": {
+      "samples": 32,
+      "maxVertexErrorPx": {
+        "visible": 2.9991,
+        "face": 0.99235,
+        "armTorso": 2.9991,
+        "wrists": 1.45793,
+        "sideLocks": 1.08394
+      },
+      "maxVisibleP95Px": 1.18931,
+      "peakPose": "Paired 0.25 8",
+      "peakMesh": "arm_R_forearm_sleeve",
+      "peakInputs": {
+        "ParamAngleX": 10,
+        "ParamAngleY": -0.77098,
+        "ParamAngleZ": 3.79938,
+        "ParamBodyAngleX": 6,
+        "ParamBodyAngleY": -0.36281,
+        "ParamBodyAngleZ": 2.27963
+      }
+    },
+    "Paired 0.5": {
+      "samples": 32,
+      "maxVertexErrorPx": {
+        "visible": 11.30041,
+        "face": 1.73666,
+        "armTorso": 11.30041,
+        "wrists": 4.28921,
+        "sideLocks": 2.73794
+      },
+      "maxVisibleP95Px": 3.63506,
+      "peakPose": "Paired 0.5 25",
+      "peakMesh": "arm_R_forearm_sleeve",
+      "peakInputs": {
+        "ParamAngleX": -19.61571,
+        "ParamAngleY": -5.61186,
+        "ParamAngleZ": -6.82598,
+        "ParamBodyAngleX": -11.76942,
+        "ParamBodyAngleY": -2.64087,
+        "ParamBodyAngleZ": -4.09559
+      }
+    },
+    "Paired 0.75": {
+      "samples": 32,
+      "maxVertexErrorPx": {
+        "visible": 25.69153,
+        "face": 2.86693,
+        "armTorso": 25.69153,
+        "wrists": 9.7698,
+        "sideLocks": 5.65872
+      },
+      "maxVisibleP95Px": 7.85853,
+      "peakPose": "Paired 0.75 7",
+      "peakMesh": "arm_R_forearm_sleeve",
+      "peakInputs": {
+        "ParamAngleX": 29.42356,
+        "ParamAngleY": 4.14405,
+        "ParamAngleZ": 12.11927,
+        "ParamBodyAngleX": 17.65414,
+        "ParamBodyAngleY": 1.95014,
+        "ParamBodyAngleZ": 7.27156
+      }
+    }
+  }
+}

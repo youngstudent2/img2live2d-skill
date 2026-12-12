@@ -1,0 +1,371 @@
+{
+  "run": "qa-seams-example",
+  "baseline": "qa-seams-source",
+  "cues": [
+    {
+      "label": "左耳后发束",
+      "preset": "lean",
+      "frame": 40
+    },
+    {
+      "label": "右耳后发束",
+      "preset": "lean",
+      "frame": 17
+    },
+    {
+      "label": "左腰接缝",
+      "preset": "smug",
+      "frame": 81,
+      "alphaWindow": [
+        140,
+        100,
+        225,
+        250
+      ],
+      "transparentPixels": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "右腰接缝",
+      "preset": "smug",
+      "frame": 73,
+      "alphaWindow": [
+        220,
+        245,
+        370,
+        363
+      ],
+      "transparentPixels": [
+        0,
+        0
+      ],
+      "occlusionWindows": [
+        {
+          "label": "银扣下方",
+          "alphaWindow": [
+            432,
+            305,
+            458,
+            374
+          ],
+          "transparentPixels": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "label": "腰结与针织边",
+      "preset": "smug",
+      "frame": 17,
+      "occlusionWindows": [
+        {
+          "label": "腰结下方",
+          "alphaWindow": [
+            132,
+            351,
+            217,
+            544
+          ],
+          "transparentPixels": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "腰结侧缘",
+          "alphaWindow": [
+            64,
+            112,
+            94,
+            216
+          ],
+          "transparentPixels": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "label": "尾杆与卷发",
+      "preset": "lean",
+      "frame": 65
+    }
+  ],
+  "trackChecks": {
+    "smug": [
+      {
+        "label": "左腰接缝",
+        "panel": 2,
+        "preset": "smug",
+        "landmark": "roll-left",
+        "frame": 81,
+        "alphaWindow": [
+          140,
+          100,
+          225,
+          250
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "右腰接缝",
+        "panel": 3,
+        "preset": "smug",
+        "landmark": "roll-right",
+        "frame": 73,
+        "alphaWindow": [
+          220,
+          245,
+          370,
+          363
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "银扣下方",
+        "panel": 3,
+        "preset": "smug",
+        "landmark": "roll-right",
+        "frame": 73,
+        "alphaWindow": [
+          432,
+          305,
+          458,
+          374
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "右腰上缘",
+        "panel": 3,
+        "preset": "smug",
+        "landmark": "up-left",
+        "frame": 25,
+        "alphaWindow": [
+          570,
+          110,
+          590,
+          130
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "腰结下方",
+        "panel": 4,
+        "preset": "smug",
+        "landmark": "yaw-left",
+        "frame": 17,
+        "alphaWindow": [
+          132,
+          351,
+          217,
+          544
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "腰结侧缘",
+        "panel": 4,
+        "preset": "smug",
+        "landmark": "yaw-left",
+        "frame": 17,
+        "alphaWindow": [
+          64,
+          112,
+          94,
+          216
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "腰结外轮廓",
+        "panel": 4,
+        "preset": "smug",
+        "landmark": "retreat-twist",
+        "frame": 90,
+        "alphaWindow": [
+          378,
+          40,
+          410,
+          150
+        ],
+        "kind": "outline",
+        "baselineTransparentPixels": 274,
+        "newSolidPixels": 0,
+        "garmentSolidPixels": 0,
+        "garmentLayers": [
+          "skirt_base_core",
+          "cardigan_side_underlap_R"
+        ],
+        "blockingSource": "skirt_base_core+cardigan_side_underlap_R",
+        "blockingSolidPixels": 0
+      }
+    ],
+    "lean": [
+      {
+        "label": "左腰接缝",
+        "panel": 2,
+        "preset": "lean",
+        "landmark": "roll-left",
+        "frame": 81,
+        "alphaWindow": [
+          140,
+          100,
+          225,
+          250
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "右腰接缝",
+        "panel": 3,
+        "preset": "lean",
+        "landmark": "roll-right",
+        "frame": 73,
+        "alphaWindow": [
+          220,
+          245,
+          370,
+          363
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "银扣下方",
+        "panel": 3,
+        "preset": "lean",
+        "landmark": "roll-right",
+        "frame": 73,
+        "alphaWindow": [
+          432,
+          305,
+          458,
+          374
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "右腰上缘",
+        "panel": 3,
+        "preset": "lean",
+        "landmark": "up-left",
+        "frame": 25,
+        "alphaWindow": [
+          570,
+          110,
+          590,
+          130
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "腰结下方",
+        "panel": 4,
+        "preset": "lean",
+        "landmark": "yaw-left",
+        "frame": 17,
+        "alphaWindow": [
+          132,
+          351,
+          217,
+          544
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "腰结侧缘",
+        "panel": 4,
+        "preset": "lean",
+        "landmark": "yaw-left",
+        "frame": 17,
+        "alphaWindow": [
+          64,
+          112,
+          94,
+          216
+        ],
+        "kind": "gap",
+        "transparentPixels": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "腰结外轮廓",
+        "panel": 4,
+        "preset": "lean",
+        "landmark": "retreat-twist",
+        "frame": 90,
+        "alphaWindow": [
+          378,
+          40,
+          410,
+          150
+        ],
+        "kind": "outline",
+        "baselineTransparentPixels": 274,
+        "newSolidPixels": 0,
+        "garmentSolidPixels": 0,
+        "garmentLayers": [
+          "skirt_base_core",
+          "cardigan_side_underlap_R"
+        ],
+        "blockingSource": "skirt_base_core+cardigan_side_underlap_R",
+        "blockingSolidPixels": 0
+      }
+    ]
+  },
+  "allowedExtraGapPixels": 0,
+  "allowedExtraOutlinePixels": 0,
+  "regressions": [],
+  "failedChecks": []
+}

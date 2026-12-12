@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {CLI_HELP,optionsFromCLI,python,readJSON,scripts} from './options.mjs';
+import {createVtsReference} from './solver_adapter.mjs';
+import {measureParity} from './parity.mjs';
+
+function inputHashes(o){
+  const rig=readJSON(o.rig), sources=new Set([o.rig]);
+  const add=p=>{if(p&&fs.existsSync(p))sources.add(p);};
+  add(o.master);add(o.manifestPath);
+  for(const file of ['rig_spec.json','assets/expressions.json'])add(path.join(o.project,file));
+  for(const tex of rig.atlases){
+    const projectFile=path.resolve(o.project,tex);
+    sources.add(fs.existsSync(projectFile)?projectFile:path.resolve(path.dirname(o.rig),tex));
+  }
+  const config=o.manifest.solver??{};
+  for(const file of [o.adapter??config.adapterModule,config.artMeshModule??'src/engine/webgl-artmesh.js',
+    config.solverModule??'src/engine/rig-solver.js',config.studioModule??'src/ui/studio.js']){
+    if(file)add(path.resolve(o.project,file));
+  }
+  function modules(dir){
+    if(!fs.existsSync(dir))return;
+    for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+      const file=path.join(dir,entry.name);
+      if(entry.isDirectory())modules(file);
+      else if(/\.[cm]?js$/.test(entry.name))add(file);
+    }
+  }
+  modules(path.join(o.project,'src'));
+  return Object.fromEntries([...sources].sort().map(file=>[path.relative(o.project,file).split(path.sep).join('/'),
+    createHash('sha256').update(fs.readFileSync(file)).digest('hex')]));
+}
+
+function publish(staging,output,model,pack){
+  const files=[model,...['face','mouse'].map(mode=>path.join('_presets',model+'.'+mode+'.vtube.json')),
+    ...(pack?[model+'_VTS_share.zip']:[]),'_vts_build_report.json'];
+  const oldModel=path.join(output,model);
+  if(fs.existsSync(oldModel)&&!fs.existsSync(path.join(oldModel,model+'.model3.json')))
+    throw Error('Existing destination is not a recognizable VTS model folder: '+oldModel);
+  const backup=fs.mkdtempSync(path.join(output,'.vts-backup-')),saved=[],installed=[];
+  let success=false;
+  try{
+    for(const name of files){
+      const dest=path.join(output,name),orig=path.join(backup,name);
+      fs.mkdirSync(path.dirname(dest),{recursive:true});
+      if(fs.existsSync(dest)){
+        fs.mkdirSync(path.dirname(orig),{recursive:true});
+        fs.renameSync(dest,orig);saved.push(name);
+      }
+      fs.renameSync(path.join(staging,name),dest);installed.push(name);
+    }
+    success=true;
+  }finally{
+    if(!success){
+      for(const name of installed.reverse())fs.renameSync(path.join(output,name),path.join(staging,name));
+      for(const name of saved.reverse())fs.renameSync(path.join(backup,name),path.join(output,name));
+    }
+    fs.rmSync(backup,{recursive:true,force:true});
+  }
+}
+
+export async function build(options){
+  const o={...options}, ephemeral=!o.work;
+  const hashes=inputHashes(o);
+  fs.mkdirSync(o.output,{recursive:true});
+  o.work??=fs.mkdtempSync(path.join(os.tmpdir(),'vts-work-'));
+  fs.mkdirSync(o.work,{recursive:true});
+  const lock=path.join(o.work,'.vts-build-lock');
+  const lockFd=fs.openSync(lock,'wx');
+  let staging,outputLock;
+  try {
+    outputLock=fs.openSync(path.join(o.output,'.vts-publish-lock'),'wx');
+    staging=fs.mkdtempSync(path.join(o.output,'.vts-stage-'));
+    const common=['--project',o.project,'--model',o.model,'--work',o.work,'--export',staging];
+    const manifest=fs.existsSync(o.manifestPath)?['--manifest',o.manifestPath]:[];
+    python('vts_asset_prep.py',[...common,'--rig',o.rig,'--atlas-size',String(o.atlasSize),...manifest],{stdio:'inherit'});
+    const args=['--project',o.project,'--model',o.model,'--work',o.work,'--rig',o.rig,...manifest,...o.nativeArgs,'--eval-backend',o.backend];
+    if(o.adapter)args.push('--adapter',o.adapter);
+    if(o.skip)args.push('--base-only');
+    execFileSync(process.execPath,[path.join(scripts,'moc3_baker.mjs'),...args],{stdio:'inherit'});
+    const prefix=path.join(o.work,o.model),file=path.join(staging,o.model,o.model+'.moc3');
+    python('compile_moc3_from_baked.py',[prefix+'.baked.json',prefix+'.pos.bin',file,...o.nativeArgs],{stdio:'inherit'});
+    python('vts_bundle_exporter.py',[...common,...manifest,'--default-mode',o.mode],{stdio:'inherit'});
+    python('pack_vts_share.py',['--project',o.project,'--model',o.model,'--export',staging,'--rig',o.rig,
+      ...manifest,'--default-mode',o.mode,...(o.master?['--master',o.master]:[]),...(o.pack?[]:['--icon-only'])],{stdio:'inherit'});
+    const native=JSON.parse(python('moc3_eval_bridge.py',['detect',...o.nativeArgs]));
+    const verified=native.path?JSON.parse(python('moc3_eval_bridge.py',['verify',file,...o.nativeArgs])):{valid:null,status:'unverified_no_native_core'};
+    const benchmark=native.backend==='official_cubism_core'?JSON.parse(python('moc3_eval_bridge.py',['bench',file,...o.nativeArgs])):null;
+    const baked=readJSON(prefix+'.baked.json'),ref=await createVtsReference(o);
+    const parity=measureParity(ref,o,baked,file,native.backend);
+    const model3=readJSON(path.join(staging,o.model,o.model+'.model3.json')).FileReferences;
+    const alpha=ref.prepared.alpha0NonBlackPct;
+    if(JSON.stringify(inputHashes(o))!==JSON.stringify(hashes))throw Error('Project inputs changed during export');
+    const gates={neutral:parity.neutralPx<=.05 && parity.neutralOpacity<=.002,
+      singleAxis:parity.facePx<=1 && parity.bodyPx<=1.5,straightAlpha:alpha.every(p=>p>95),
+      nativeJs:parity.nativeJsMaxPx===null?null:parity.nativeJsMaxPx<.01};
+    const report={model:o.model,mode:o.mode,inputHashes:hashes,backend:native.backend,verification:verified,benchmark,parity,gates,
+      correctiveEvaluator:o.skip?'skipped':o.backend==='js'||!native.path?'js':native.backend,
+      mocBytes:fs.statSync(file).size,mocSHA256:createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
+      artMeshes:baked.meshes.length,parameters:baked.parameters.length,metallicGlints:ref.prepared.metalOverlays.length,
+      frames:{head:{reference:ref.headRefLayerId??null,neutral:ref.headState({})},
+        body:{reference:ref.bodyRefLayerId??null,neutral:ref.bodyState({})}},
+      physics:baked.parameters.filter(p=>p.id.startsWith('ParamPhys')).length,expressions:model3.Expressions.length,
+      alpha0NonBlackPct:alpha,premultipliedAlpha:ref.prepared.premultipliedAlpha,
+      zip:o.pack?{valid:true,bytes:fs.statSync(path.join(staging,o.model+'_VTS_share.zip')).size}:null};
+    fs.writeFileSync(path.join(staging,'_vts_build_report.json'),JSON.stringify(report,null,2)+'\n');
+    if(!gates.neutral || !gates.straightAlpha || (o.parity && (!gates.singleAxis || gates.nativeJs===false)))
+      throw Error('VTS export failed verification: '+JSON.stringify({gates,parity,alpha}));
+    publish(staging,o.output,o.model,o.pack);
+    console.log(JSON.stringify({...report,inputHashes:undefined},null,2));
+    return report;
+  }finally{
+    if(staging)fs.rmSync(staging,{recursive:true,force:true});
+    if(outputLock!==undefined){fs.closeSync(outputLock);fs.unlinkSync(path.join(o.output,'.vts-publish-lock'));}
+    fs.closeSync(lockFd);fs.unlinkSync(lock);
+    if(ephemeral)fs.rmSync(o.work,{recursive:true,force:true});
+  }
+}
+if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
+  const cli=optionsFromCLI();
+  if(cli.help){console.log(CLI_HELP);process.exit(0);}
+  await build(cli);
+}
