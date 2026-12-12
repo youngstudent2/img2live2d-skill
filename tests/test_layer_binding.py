@@ -1,9 +1,13 @@
 """Exercise the compiled browser binding on newly created, non-demo layers."""
 import json
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import threading
 import unittest
 
 from PIL import Image, ImageDraw
@@ -48,6 +52,45 @@ class FaceBinding(unittest.TestCase):
             return p.stderr
         self.assertEqual(json.loads(p.stdout)['bindingWarnings'],[])
         return json.loads((self.root/'web/rig.json').read_bytes())
+
+    @unittest.skipUnless(os.getenv('CHROMIUM_PATH') and os.getenv('NODE_PATH'),
+                         'needs the browser dependencies used by Studio CI')
+    def test_face_backing_in_browser(self):
+        # Never ship the user's failed take. Recreate the error with flat colors.
+        class Handler(SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+        with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(self.root/'web'))) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                for dirty in [False, True]:
+                    if dirty:
+                        with Image.open(self.root/'paint1.png') as im:
+                            skin = im.copy()
+                        for feature in ('iris_L', 'iris_R', 'face_icon'):
+                            part = next(l for l in self.layers if l['id'] == feature)
+                            with Image.open(self.root/part['file']) as im:
+                                # One connected strip on the right. Less than 4% of the iris.
+                                if feature == 'iris_R':
+                                    im = im.crop((0, 0, im.width, 1))
+                                skin.alpha_composite(im, (part['x']-25, part['y']-25))
+                        skin.save(self.root/'paint1.png')
+                    self.build()
+                    out = self.root/('dirty' if dirty else 'clean')
+                    p = subprocess.run(['node', BUILD.with_name('l2d.mjs'), 'rig-audit', '--studio-url',
+                                        f'http://127.0.0.1:{server.server_port}/', '--out', out],
+                                       encoding='utf-8', capture_output=True, timeout=90)
+                    self.assertTrue((out/'summary.json').exists(), p.stderr)
+                    result = json.loads((out/'summary.json').read_bytes())
+                    errors = {c['id'] for c in result['checks'] if not c['passed']}
+                    expected = {'clean-face-L', 'clean-face-R', 'clean-face-mouth'} if dirty else set()
+                    self.assertEqual(errors, expected, p.stdout + p.stderr)
+                    self.assertEqual(result['passed'], not dirty)
+                    self.assertEqual(bool(p.returncode), dirty)
+            finally:
+                server.shutdown()
+                thread.join()
 
     def test_compile_and_solve(self):
         self.spec['presets'] = {

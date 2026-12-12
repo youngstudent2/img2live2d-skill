@@ -3,6 +3,11 @@ import {fileURLToPath} from 'node:url';
 // All geometry is in model pixels. Convert thresholds from a 1024 px long edge.
 export function evaluateRig(data,check){
   const {scale,meshes,eyes,mouth,legacy,head,summary}=data;
+  function clean(name,trace){
+    check('clean-face-'+name,Boolean(trace && trace.tested>0 && trace.matches<trace.limit &&
+      trace.largest<trace.clusterLimit),trace??
+      {error:'Cannot inspect face backing. Check the face and feature layers.'});
+  }
   check('local-mesh',meshes.nonRigid>0,{...meshes});
   for(const row of legacy){
     check(row.code+'-'+row.id,false,row);
@@ -17,6 +22,7 @@ export function evaluateRig(data,check){
     const open=s.filter(r=>!r.blink),half=s.filter(r=>r.blink===.5);
     check('no-residual-eye-'+side,closed.length===3&&closed.every(r=>r.eyePixels===0&&r.lidPixels>0),
       {layers,closed});
+    clean(side,item.backing);
     check('eyelid-mask-'+side,item.clipped&&half.every((row,i)=>row.eyePixels>0&&
       row.eyePixels<open[i].eyePixels&&row.irisPixels>0)&&open.every(r=>r.irisPixels>0),{layers,samples:s});
     check('gaze-'+side,open.at(-1).irisX-open[0].irisX>scale&&
@@ -31,6 +37,7 @@ export function evaluateRig(data,check){
   }
   check('mouth-binding',mouth?.complete,{layers:mouth?.layers});
   if(mouth?.complete){
+    clean('mouth',mouth.backing);
     const [rest,half,full]=mouth.samples;
     check('open-cavity',rest.pixels===0&&half.pixels>0&&full.pixels>half.pixels,
       {layers:mouth.layers,samples:mouth.samples});
@@ -82,12 +89,78 @@ async function measure(){
     let n=0;for(let i=3;i<pix.length;i+=4)if(pix[i]>8)n++;
     return n;
   }
+  // A perfectly hidden iris can still be painted into the skin. Compare the
+  // actual feature to the registered backing and to the exposed composite.
+  // Requiring agreement in all three avoids flagging normal skin variation.
+  function backing(id,isEye){
+    const face=binding.face;
+    if(!defs[face]||!defs[id])return null;
+    const b=points(base,id),pad=Math.ceil(b.w*.2)+2;
+    const origin=[Math.floor(b.x-b.w/2)-pad,Math.floor(b.y-b.h/2)-pad];
+    const size=[Math.ceil(b.w)+2*pad+2,Math.ceil(b.h)+2*pad+2];
+    if(!size.every(n=>n>0&&n<=16384))throw Error('Invalid feature bounds '+id);
+    // Bound GPU readback and JS memory even on very large texture sheets.
+    const zoom=Math.min(1,512/Math.max(...size)),[w,h]=size.map(n=>Math.ceil(n*zoom));
+    image.width=w;image.height=h;
+    function pixels(f,solo){
+      sweep.pose(f);
+      const canvas=sweep.render({origin,size:[w,h],scale:zoom,display:true,solo});
+      ctx.clearRect(0,0,w,h);ctx.drawImage(canvas,0,0);
+      return ctx.getImageData(0,0,w,h).data;
+    }
+    const feature=pixels(base,id),skin=pixels(base,face);
+    const exposed=isEye?shut:{...base,order:(base.order??rig.layers.map(d=>d.id))
+      .filter(d=>d!==id&&d!==binding.mouth.cavity)};
+    const composite=pixels(exposed);
+    const ring=[[],[],[]],indices=[];
+    for(let i=0;i<skin.length;i+=4){
+      if(skin[i+3]<128)continue;
+      if(feature[i+3]>=128)indices.push(i);
+      else if(feature[i+3]<8)for(let k=0;k<3;k++)ring[k].push(skin[i+k]);
+    }
+    if(!ring[0].length||!indices.length)return null;
+    const median=ring.map(c=>c.sort((a,b)=>a-b)[Math.floor(c.length/2)]);
+    const mask=new Uint8Array(w*h);
+    let matches=0,imprinted=0;
+    for(const i of indices){
+      let contrast=0,copy=0,visible=0;
+      for(let k=0;k<3;k++){
+        contrast+=Math.abs(skin[i+k]-median[k]);
+        copy+=Math.abs(skin[i+k]-feature[i+k]);
+        visible+=Math.abs(skin[i+k]-composite[i+k]);
+      }
+      if(contrast<=3*24||copy>3*12)continue;
+      imprinted++;
+      if(composite[i+3]>=128 && visible<=3*12){matches++;mask[i/4]=1}
+    }
+    // Even one narrow crescent can be obvious under a closed lid. Keep
+    // disconnected antialiasing specks separate from contiguous copied paint.
+    let largest=0;
+    for(let p=0;p<mask.length;p++)if(mask[p]){
+      const pending=[p];mask[p]=0;
+      let area=0;
+      while(pending.length){
+        const q=pending.pop(),x=q%w,y=Math.floor(q/w);area++;
+        for(let v=Math.max(y-1,0);v<=Math.min(y+1,h-1);v++)
+          for(let u=Math.max(x-1,0);u<=Math.min(x+1,w-1);u++){
+            const t=v*w+u;
+            if(mask[t]){mask[t]=0;pending.push(t)}
+          }
+      }
+      largest=Math.max(largest,area);
+    }
+    return {face,feature:id,view:isEye?'blink':'mouth removed',origin,size,zoom,
+      largest,clusterLimit:Math.max(6,Math.ceil(indices.length*.0075)),
+      tested:indices.length,imprinted,matches,limit:Math.max(6,Math.ceil(indices.length*.04)),
+      hint:'Inspect hidden face paint. Clean the backing without altering the moving layer.'};
+  }
   const yawFrames=await Promise.all([-1,0,1].map(angleX=>solve({angleX})));
   for(const side of ['L','R']){
     const layers=binding.eyes?.[side]||{};
     const {sclera,iris,lid,lash}=layers;
     const eye=eyes[side]={layers,complete:[sclera,iris,lid].every(id=>defs[id])};
     if(!eye.complete)continue;
+    eye.backing=backing(iris,true);
     eye.clipped=defs[iris].clipBy===sclera;
     eye.yawWidths=yawFrames.map(f=>points(f,sclera).w);
     eye.samples=[];
@@ -102,6 +175,7 @@ async function measure(){
   const layers=binding.mouth||{}, {line,cavity}=layers;
   const m=result.mouth={layers,complete:[line,cavity].every(id=>defs[id])};
   if(m.complete){
+    m.backing=backing(line,false);
     const index=(defs[line].mesh.grid?.[0]??1)*2;
     const neutral=base.layers[line].verts;
     m.samples=[];m.maxCornerDrift=0;
@@ -127,7 +201,9 @@ export async function rigAudit({load,url,check,report,save}){
   report.measurements=await page.evaluate(measure);
   evaluateRig(report.measurements,check);
   const poses={neutral:{},left:{angleX:-1},right:{angleX:1},half:{blink:.5,gazeX:.65},
-    blink:{blink:1},mouth:{mouth:1},smile:{smile:1}};
+    blink:{blink:1},mouth:{mouth:1},smile:{smile:1},
+    upper:{angleX:-1,angleY:1,angleZ:.72,gazeX:-.85,gazeY:.7},
+    lower:{angleX:1,angleY:-1,angleZ:-.72,gazeX:.85,gazeY:-.7}};
   for(const [id,data] of Object.entries(poses)){
     await page.evaluate(pose=>{
       if(window.L2DStudio){

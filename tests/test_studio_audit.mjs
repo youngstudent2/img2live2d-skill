@@ -25,7 +25,15 @@ const eyes=Object.fromEntries(['L','R'].map((side,i)=>[side,{
 }]));
 const mouth={complete:true,layers:{},samples:[0,9,15].map(pixels=>({pixels})),maxCornerDrift:1,smileDelta:2};
 const rig={scale:1,meshes:{nonRigid:4},legacy:[],summary:{},head:[1,2,3,4],eyes,mouth};
+for(const part of [eyes.L,eyes.R,mouth])part.backing={tested:200,matches:0,limit:8,largest:0,clusterLimit:6};
 assert.deepEqual(outcomes(check=>evaluateRig(rig,check)),[]);
+const dirty=structuredClone(rig);
+dirty.eyes.L.backing.matches=8;dirty.eyes.R.backing.matches=7;dirty.mouth.backing.matches=90;
+assert.deepEqual(outcomes(check=>evaluateRig(dirty,check)),['clean-face-L','clean-face-mouth']);
+dirty.eyes.R.backing.largest=6;
+assert.deepEqual(outcomes(check=>evaluateRig(dirty,check)),['clean-face-L','clean-face-R','clean-face-mouth']);
+delete dirty.eyes.R.backing;
+assert.deepEqual(outcomes(check=>evaluateRig(dirty,check)),['clean-face-L','clean-face-R','clean-face-mouth']);
 const bad=structuredClone(rig);
 bad.eyes.L.samples.at(-1).eyePixels=1;
 bad.eyes.R.yawWidths=[15,15,15];bad.mouth.samples[2].pixels=0;bad.mouth.maxCornerDrift=16;

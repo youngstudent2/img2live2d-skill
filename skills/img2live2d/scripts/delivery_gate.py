@@ -17,7 +17,7 @@ CHECKS = {
     },
     "rig-audit": {
         "face-binding", "local-mesh", "yaw-depth", "mouth-binding", "open-cavity",
-        "mouth-anchor", "smile-shape",
+        "mouth-anchor", "smile-shape", "clean-face-L", "clean-face-R", "clean-face-mouth",
         *(f"{kind}-{side}" for kind in ("eye-binding", "no-residual-eye", "eyelid-mask", "gaze")
           for side in ("L", "R")),
     },
@@ -27,7 +27,8 @@ CHECKS = {
 }
 ARTIFACTS = {
     "studio-parity": ("candidate-left.png", "candidate-right.png", "mobile-320.png", "mobile-390.png"),
-    "rig-audit": ("neutral.png", "left.png", "right.png", "half.png", "blink.png", "mouth.png", "smile.png"),
+    "rig-audit": ("neutral.png", "left.png", "right.png", "half.png", "blink.png", "mouth.png", "smile.png",
+                  "upper.png", "lower.png"),
     "motion-audit": ("review.html", "frames.json"),
 }
 
