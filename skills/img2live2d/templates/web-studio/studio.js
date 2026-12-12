@@ -283,10 +283,10 @@ async function start() {
     const space=innerWidth-(centered()?0:336);
     const fit=(width,height)=>clamp(Math.min(innerHeight/height,space/width)*h/innerHeight,.25,4.2);
     const hud=!document.body.classList.contains('hud-hidden');
-    const top=hud ? (innerWidth>1110?55:innerHeight<=570?50:innerWidth<=800?116:155) : 0;
+    const top=hud ? (innerWidth>1110?61:innerHeight<=570?50:innerWidth<=800?116:155) : 0;
     const bottom=hud ? document.querySelector('.hud-bottom').offsetHeight + 28 : 0;
     const visibleHeight=Math.max(.44,1-(top+bottom)/innerHeight);
-    let zoom=fit(w*1.04,h/Math.min(.96,visibleHeight*1.045)), panY=(bottom-top)/(innerHeight*zoom), panX=0;
+    let zoom=fit(w*1.04,h/Math.min(.96,visibleHeight*1.025)), panY=(bottom-top)/(innerHeight*zoom), panX=0;
     if(kind==='face') {
       zoom=fit(width*1.5,height*1.45);
       panX=(w-2*x-width)/h; panY=(2*y+height-h)/h;
@@ -361,12 +361,14 @@ async function start() {
     pressed($('btn-explode-quick'),explode>0);
     camera.orbitYaw=explode ? -.86 : 0;
     camera.orbitPitch=explode ? .13 : 0;
+    render();
   }
   function setWire(on) {
     $('chk-wireframe').checked=wire=on;
     pressed($('btn-wire-quick'),wire);
+    render();
   }
-  function resetView() { setExplode(0);focus(); }
+  function resetView() { focus();setExplode(0); }
   $('btn-explode-quick').onclick=()=>setExplode(explode?0:.77);
   $('rng-explode').oninput=e=>setExplode(+e.target.value/100);
   $('btn-wire-quick').onclick=()=>setWire(!wire);
@@ -539,9 +541,9 @@ async function start() {
       }
       pose.time=t;
       pose.breath=reduced.matches?0:Math.sin(t*1.82)*.87+.13*Math.sin(t*3.64);
-      const phase=(t+.85)%3.92;
-      if($('chk-autoblink').checked && phase<.235) {
-        const close=phase<.074?phase/.074:phase<.106?1:1-(phase-.106)/.129;
+      const phase=(t+.98)%3.92;
+      if($('chk-autoblink').checked && phase<.312) {
+        const close=phase<.122?phase/.122:phase<.160?1:1-(phase-.160)/.152;
         pose.blink=Math.max(pose.blink,close*close*(3-2*close));
       }
     }
@@ -572,6 +574,13 @@ async function start() {
   }
   const api={rig,renderer,canvas,getPose,setPose,getMode:()=>mode,setMode,getExpression:()=>expression,
     applyExpression,toast,getCamera:()=>({...camera}),setCamera,setView,project,getFrame:()=>frame,
+    resetClock() {
+      // Reset time-dependent drivers, including the previous camera's lag.
+      frozen=true;cancelAnimationFrame(raf);
+      pointer.x=pointer.y=lagX=lagY=elapsed=0;
+      pointer.drag=null;
+      setPose({});setMode('cursor');
+    },
     tick(dt=1/24) {
       if(!Number.isFinite(dt) || dt<0 || dt>1) throw Error('时间步长超出范围');
       frozen=true;cancelAnimationFrame(raf);

@@ -60,7 +60,7 @@
         const bend=.137-.282*smile;
         const lidAlpha=ease(.66,.90,shut);
         const [tx,ty]=layer.drive?.pivot || [left+w*.5,top+h*.15];
-        const tailAngle=rad*(pose.x*3+lagX*5+breath*1.5);
+        const tailAngle=rad*(pose.x*5+lagX*7+breath*1.8);
         const tc=Math.cos(tailAngle),ts=Math.sin(tailAngle);
         const verts=new Array(mesh.verts.length);
         let opacity=layer.opacity;
@@ -158,8 +158,8 @@
             // The derivative is zero through the root zone. Buns, clips and
             // nearby cut lines remain attached while the loose ends trail.
             const loose=ease(by+.14*hh,by+.95*hh,y)*ease(.42,.85,Math.abs(x-cx)/hw);
-            headX-=loose*hw*(.024*lagX+.002*pose.z);
-            headY+=loose*hh*(.016*lagY+.004*breath);
+            headX-=loose*hw*(.043*lagX+.016*pose.z);
+            headY+=loose*hh*(.022*lagY+.006*breath);
           }
           verts[i]=headX; verts[i+1]=headY;
         }

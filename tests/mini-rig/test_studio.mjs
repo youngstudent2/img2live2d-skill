@@ -128,12 +128,25 @@ try{
   assert.notEqual(empty,neutral,'No model was drawn');
   await page.click('#btn-all-on');
   assert.equal(await shot(),neutral);
+  // Pause RAF. Mesh and explosion controls must redraw in the event handler.
+  await page.evaluate(()=>L2DStudio.tick(0));
   await page.click('#btn-wire-quick');
-  assert.notEqual(await shot(),neutral);
+  assert.ok((await shot())!==neutral,'Wireframe did not draw');
   await page.click('#btn-wire-quick');
   await page.click('#btn-explode-quick');
-  assert.notEqual(await shot(),neutral);
+  assert.ok((await shot())!==neutral,'Exploded view did not draw');
   await page.click('#btn-reset-cam');
+  assert.ok((await shot())===neutral,'Reset did not redraw');
+  const takes=await page.evaluate(()=>{
+    const play=()=>{
+      L2DStudio.resetClock();
+      return Array.from({length:12},()=>L2DStudio.tick(1/24));
+    };
+    const a=play();L2DStudio.tick(.55);const b=play();
+    L2DStudio.setPose({});L2DStudio.resume();
+    return [a,b];
+  });
+  assert.deepEqual(takes[0],takes[1]);
   await page.click('[data-tab=tab-stage]');
   await page.click('[data-bg=bg-checker]');
   assert.ok(await page.locator('body.bg-checker').count());

@@ -243,7 +243,10 @@ export async function motionAudit({url,load,out,check,save,spec,profile,report})
   for(const [j,camera] of cameras.entries()){
     mkdirSync(join(out,camera));const group=frames[camera]=[];
     await page.evaluate(focus=>{
-      const a=window.L2DStudio;a.setPose({});a.setMode('cursor');a.setView({focus});a.tick(0);
+      const a=window.L2DStudio;
+      if(a.resetClock)a.resetClock();
+      else {a.setPose({});a.setMode('cursor')}
+      a.setView({focus});a.tick(0);
     },j?'full':'face');
     async function step(pointer,pose){
       const index=group.length;
