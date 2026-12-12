@@ -14,6 +14,10 @@ description: >-
 
 # img2live2d — Commercial Image-to-Live2D Production Pipeline
 
+> **制作新模型需要 Nano Banana 3。** 自动拆件和补画需要通过 Antigravity 或支持该模型的图像编辑 API 调用。使用现成示例无需接入。
+>
+> **New model production requires Nano Banana 3** through Antigravity or a connected image-editing API. The skill includes no API client, credentials or credits. Check access at Stage 0 for new artwork. Playback, inspection and rebuilding from the archived example do not require model access.
+
 Transform a single high-resolution 2D illustration (`<master_image>`, ideally `>= 2K–4K`) into:
 1. A **200–500 layer, 10-folder, 300-DPI RLE-compressed Live2D Cubism-ready `.psd`** with deep generative occlusion completion beneath moving & toggleable parts.
 2. A **zero-dependency WebGL2 Commercial Live2D Studio** (`6` branchless shaders, CDT ArtMeshes, Cubism-5 reusable 3D/drawOrder/glue/physics primitives, 6 Pro VTuber 3D pillars, `2×2` spherical eyelids, `3×3×3` continuous mouth + reference-baked expressions, 5-chain facial synergy, ARKit 52 tracking, and `sampleRate`-aware formant lip-sync).
@@ -115,6 +119,7 @@ Every tool below is zero-hardcoded-path and character-agnostic:
 
 ### Stage 2 — Parallel Generative Split & Deep Occlusion Completion
 Load [01_nb3_decomposition_and_inpaint.md](./references/01_nb3_decomposition_and_inpaint.md).
+Use the Nano Banana 3 image editing connection identified in Stage 0 for automatic layer separation and inpainting.
 1. Generate in parallel (scaled by Stage 0 tier): **24 Tier-1 Core Plates**, **6+ Tier-2 Cubism Deep-Clean Plates**, optional **4 Multi-View Head Keyforms**, and optional **1:1 Reference Expression Plates** (`laugh`, `grin`, `pout`, `^ ^` smile arcs) strictly anchored to `<master_image>` art style.
 2. Save relative asset paths in `<project_dir>/assets/manifest.json`.
 

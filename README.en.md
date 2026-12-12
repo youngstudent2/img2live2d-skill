@@ -6,7 +6,9 @@
 
 **Turn a single illustration into a moving Live2D character.**
 
-This skill guides your AI assistant through separating layers, painting in hidden details and rigging head turns, blinks and expressions.
+This skill guides your AI assistant through layer separation, inpainting and rigging.
+
+**Creating a new model requires Nano Banana 3** through **Antigravity** or an **API**.
 
 [![Download img2live2d](https://img.shields.io/badge/Skill-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip)
 [![Download Little Devil Kouhai](https://img.shields.io/badge/VTube_Studio-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip)
@@ -23,6 +25,13 @@ This skill guides your AI assistant through separating layers, painting in hidde
 ---
 
 ## Quick start
+
+For automatic layer separation and inpainting, choose one way to access Nano Banana 3.
+
+- **Antigravity** with Nano Banana 3 image editing enabled.
+- **An API** that supports Nano Banana 3 image editing, connected to your AI assistant.
+
+The skill includes no model access, API key or credits. You can [try the demo](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html) or use the ready-made VTube Studio model without either setup.
 
 With Node.js and Git installed, run this command in your project folder and select your AI assistant.
 

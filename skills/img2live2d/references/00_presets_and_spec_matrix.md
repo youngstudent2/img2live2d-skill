@@ -1,6 +1,8 @@
 # Stage 0: 6-Tier Preset Matrix & Pre-Flight Specification Protocol
 
-Before cropping a single ROI or calling any image-editing model, **always lock the production specification with the user** using this 6-tier preset system (`T1`–`T6`), then persist the agreed configuration to `<project_dir>/rig_spec.json`.
+Before cropping a single ROI or calling Nano Banana 3, **always lock the production specification with the user** using this 6-tier preset system (`T1`–`T6`), then persist the agreed configuration to `<project_dir>/rig_spec.json`.
+
+**Image editing prerequisite.** For new artwork, check whether Antigravity or an API connected to the assistant provides Nano Banana 3 image editing. Use the available tool configuration to check access without sending the artwork or spending credits on a test. If neither route is available, explain what is missing before generation and continue any independent preparation. Never request a key in chat or store credentials in the project. Skip this check for playback, inspections and rebuilds that use existing assets.
 
 ---
 
@@ -149,7 +151,7 @@ When a user overrides individual knobs on top of a tier preset, enforce these 5 
 | Pipeline Stage | `T1` | `T2` | `T3` | `T4` | `T5` | `T6` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Stage 1: Interface Map & ROIs** | 1–2 ROIs | 3–4 ROIs + Map | 5–7 ROIs + Map | 7 ROIs + Full Map | 7 ROIs + Full Map | 7 ROIs + Master Pre-Audit |
-| **Stage 2: NB3 / Image Edit** | 0–4 coarse | 6–10 core | 14–18 Tier-1 | 20–24 T1 + 2–4 T2 | 24 T1 + 6–9 T2 + Ref Exprs | T5 + 4 Multi-View + Extreme Plates |
+| **Stage 2: Nano Banana 3** | 0–4 coarse | 6–10 core | 14–18 Tier-1 | 20–24 T1 + 2–4 T2 | 24 T1 + 6–9 T2 + Ref Exprs | T5 + 4 Multi-View + Extreme Plates |
 | **Stage 3: Compile, `l2d inspect` & PSD** | Basic split | Grouped PSD + `inspect` | 300-DPI RLE + 4K Lift + `inspect` | + Extended ears/neck + `zorder-audit` | Full 10-folder PSD + `inspect` + `zorder-audit` | + Max mesh/strip density (350–500L) |
 | **Stage 4: WebGL2 Studio** | Minimal viewer | Viewer + Chroma | Standard Studio | Full Studio | Full 4K Studio + Sheen + Dev Inspector | Full 4K Studio + All Toggles |
 | **Stage 5: 3D Rig Solver** | 2D shifts | Depth + basic springs | 2×2 eyes + AEIOU | Global fabric + 5-chain | Full 6 pillars + Cubism-5 primitives + 2.5D + VB | + V3 optical-flow + full `projectShadow` |

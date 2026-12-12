@@ -1,6 +1,12 @@
 <main class="guide-page manual" id="main">
   <h1>{{安装与使用|Getting started}}</h1>
-  <p>{{准备一张立绘和能运行命令、编辑图片的 AI 助手。首次使用可以先做半身预览。|Start with an illustration and an assistant that can run commands and edit images. For a first test, try a bust preview.}}</p>
+  <h2 class="requirement">{{制模需要 Nano Banana 3|Creating a model requires Nano Banana 3}}</h2>
+  <p>{{从一张立绘自动拆件、补画被遮挡的部分，需要以下两种方式之一。|Choose one way to access Nano Banana 3 for automatic layer separation and inpainting.}}</p>
+  <ul class="access-options">
+    <li><strong>Antigravity</strong> · {{确认你的账号能用 Nano Banana 3 编辑图片。|Check that your account can edit images with Nano Banana 3.}}</li>
+    <li><strong>API</strong> · {{在 AI 助手里接入支持 Nano Banana 3 图像编辑的 API，确认它能读取并修改立绘。|Connect an API that supports Nano Banana 3 image editing to your AI assistant. Check that it can read and edit your illustration.}}</li>
+  </ul>
+  <p>{{安装 Skill 不会开通模型权限，也不附赠 API 密钥或额度。|Installing the skill does not grant access to the model, API keys or credits.}} <a href="../demo/">{{体验现成模型无需接入|Try the demo without either setup}}</a></p>
   <h2>{{安装 Skill|Install the skill}}</h2>
   <p>{{在项目目录打开终端，运行下面的命令，再选择你用的助手。需要 Node.js、Git 和网络，命令会从 GitHub 获取仓库。|In your project folder, run this command and choose your assistant. You need Node.js, Git and a network connection to fetch the repository from GitHub.}}</p>
   <div class="snippet"><code>npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d</code><button class="copy">{{复制|Copy}}</button></div>
@@ -16,6 +22,6 @@
   <div class="snippet"><p>{{用 img2live2d 阅读 examples/little-devil-kouhai，解释项圈分了几层、转头时如何避免颈部露底，并告诉我怎么复查。|Use img2live2d to study examples/little-devil-kouhai. Explain how the choker layers work, why the neck stays covered during turns and how to check the connection.}}</p><button class="copy">{{复制|Copy}}</button></div></details>
   <h2>{{选合适的制作档位|Pick the right scope}}</h2>
   <p>{{T1、T2 适合先看头部和半身动作。T3、T4 增加表情和身体动作。T5、T6 会做更细的拆件和多轮检查，需要更多时间和图像生成额度。|T1 and T2 cover head and bust previews. T3 and T4 add expressions and body motion. T5 and T6 involve more layers and repeated tests, with additional time and image generation costs.}}</p>
-  <p>{{补画需要可用的图像编辑工具或你提供的素材。ZIP 不含生成服务、额度或 API 密钥。检查和导出建议使用 Node.js 22+ 和 64 位 Python 3.10。|For hidden areas, provide artwork or connect an image editor. The ZIP includes no image service, credits or API keys. For checks and exports we recommend Node.js 22+ and 64-bit Python 3.10.}}</p>
+  <p>{{检查和导出建议使用 Node.js 22+ 和 64 位 Python 3.10。|For checks and exports we recommend Node.js 22+ and 64-bit Python 3.10.}}</p>
   <div class="more-links"><a href="{{repo}}/blob/main/docs/tools.md">{{工具与依赖|Tools and dependencies}}</a><a href="../making-of/">{{制作过程|Making of}}</a><a href="../downloads/">{{全部下载|Downloads}}</a></div>
 </main>

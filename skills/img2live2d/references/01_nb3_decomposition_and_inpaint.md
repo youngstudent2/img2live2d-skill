@@ -20,7 +20,7 @@ For **every** boundary where adjacent parts will shift, swing, or toggle (whethe
 
 ## 2. Why 7-Zone ROI Crop-Zoom Is Mandatory
 
-Image-editing models (Nano Banana 3, Gemini Image Edit, GPT-Image-Edit, etc.) output around `1K–2K` per call. Feeding an entire `2304×3456` vertical full-body illustration directly to extract eyes, mouth, jewelry, or collar ruffles compresses the eyes down to `~70px` wide—destroying catchlights, double-eyelid creases, eyelashes, and metallic hardware.
+Use Nano Banana 3 through Antigravity or an API that supports editing a supplied illustration. With a `1K–2K` output, fitting an entire `2304×3456` full-body illustration into one edit can reduce each eye to roughly `70px` across. Crop the region first to preserve catchlights, eyelid creases, eyelashes and fine metalwork.
 
 Always slice `<master_image>` into **7 overlapping high-resolution ROIs** saved with exact `[x0, y0, x1, y1]` pixel boxes in `<project_dir>/assets/rois/roi_map.json`:
 
@@ -69,7 +69,7 @@ Without Tier-2 deep-clean plates, secondary sub-layers split from a shared Tier-
 
 ## 4. Prompting Rules & Art-Style Faithfulness
 
-When prompting Nano Banana 3 / Gemini Image Edit / GPT-Image-Edit for each plate:
+Use these instructions for each Nano Banana 3 edit.
 1. **Strict Canvas Lock**: *"Keep the EXACT canvas dimensions, camera angle, pose, proportions, lineart weight, color palette, and shading of the reference ROI. Do NOT re-pose, zoom, crop, shift, or beautify the character."*
 2. **Explicit Remove-and-Inpaint List**: Enumerate every foreground item to erase AND describe the exact underlying texture to continue (e.g., *"Erase the pins and crest from the knit flap, and seamlessly continue the dark charcoal cable-knit ribbing across the erased areas"*).
 3. **Clean Background Separation**: Request a pure flat neutral background contrasting cleanly with the extracted subject (or native alpha PNG when supported) so alpha extraction leaves zero halo fringe.

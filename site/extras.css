@@ -4,6 +4,9 @@
 .nav-end .lang,.menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;font-weight:600;font-size:14px}
 .nav-end .lang:hover,.menu-toggle:hover,.menu-toggle[aria-expanded=true]{color:var(--pink)}
 .menu-toggle{display:none}
+.model-access{display:grid;gap:3px;margin-top:22px;line-height:1.5;font-size:clamp(14px,1.08vw,17px);text-wrap:balance}
+.model-access strong{font-size:1.1em;color:var(--pink);font-weight:650}
+.model-access+.actions{margin-top:24px}
 .nav .bar{gap:16px}
 .nav .bar nav{gap:clamp(16px,2.4vw,38px)}
 .nav nav a{white-space:nowrap}
@@ -30,6 +33,7 @@
   .nav-end{margin-right:-10px;gap:0}
 }
 @media(max-width:580px){
+  .model-access,.model-access+.actions{margin-top:15px}
   :lang(en) .intro h1{font-size:clamp(30px,8.4vw,44px)}
   :lang(en) .intro p{font-size:15px;line-height:1.55}
   :lang(en) .actions .button{font-size:14px;padding-inline:10px;gap:6px}

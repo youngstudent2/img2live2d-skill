@@ -6,7 +6,9 @@
 
 **把一张立绘变成会动的 Live2D。**
 
-这个 Skill 教 AI 助手拆分图层、补画被遮住的部分，再让角色转头、眨眼、换表情。
+这个 Skill 教 AI 助手拆图、补画，让角色转头、眨眼、换表情。
+
+**制作新模型需要 Nano Banana 3**，可通过 **Antigravity** 或 **API** 调用。
 
 [![Download img2live2d](https://img.shields.io/badge/Skill-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip)
 [![Download Little Devil Kouhai](https://img.shields.io/badge/VTube_Studio-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip)
@@ -27,6 +29,13 @@
 <a name="中文说明"></a>
 
 ## 快速开始
+
+从一张立绘自动拆件、补画遮挡，需要以下两种方式之一。
+
+- 用 **Antigravity**，确认账号能调用 Nano Banana 3 编辑图片。
+- 用 **API**，把支持 Nano Banana 3 图像编辑的接口接入你的 AI 助手。
+
+Skill 不含模型权限、API 密钥或额度。[在线体验](https://youngstudent2.github.io/img2live2d-skill/demo/)和使用现成的 VTube Studio 模型都无需接入。
 
 装好 Node.js 和 Git 后，在项目目录运行下面的命令，按提示选择你的 AI 助手。
 

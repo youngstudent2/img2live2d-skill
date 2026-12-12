@@ -26,6 +26,10 @@ try {
     await page.setViewportSize({width:1440,height:900});
     await page.goto(new URL(path,root).href,{waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('html').getAttribute('lang'),lang);
+    if(['home','docs','downloads'].includes(slug)){
+      const intro=await page.locator(slug==='home'?'.model-access':slug==='downloads'?'#skill':'.manual').innerText();
+      for(const word of ['Nano Banana 3','Antigravity','API']) assert.ok(intro.includes(word),name+' needs '+word);
+    }
     const count=await page.locator('nav a[aria-current]').count();
     assert.equal(count,1);
     if(await page.locator('canvas').count()){

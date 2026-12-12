@@ -18,9 +18,7 @@ DETAILS = {
 }
 LEGACY = {
     "把一张立绘变成会动的 Live2D":"From one illustration to Live2D",
-    "给 AI 助手一张立绘，用 img2live2d 拆分图层、补画遮挡、绑定动作。试试小恶魔学妹的 16 种表情。":"Give your AI assistant a single illustration. Use img2live2d to separate the layers, fill in gaps and rig the character.",
     '把一张立绘<br>变成会动的 <em lang="en">Live2D</em>':'One illustration.<br>A moving <em lang="en">Live2D</em><br>character.',
-    "这个 Skill 会教 AI 助手拆图、补画和绑定动作。做好的模型可以在网页和 VTube Studio 里用。":"Give your AI assistant an illustration. This skill guides it through separating layers, painting hidden areas and rigging a model for the web and VTube Studio.",
     "体验模型":"Try the demo", "下载 Skill":"Get the skill", "怎么安装和使用":"Installation guide",
     "移动鼠标或在画面上滑动，切换 16 种表情，查看 Live2D 模型的网格和拆件。":"Move the pointer, try 16 expressions and inspect the mesh and layers.",
     "移动鼠标或在画面上滑动，让她跟着你转头。":"Move the pointer or drag to turn her head.",

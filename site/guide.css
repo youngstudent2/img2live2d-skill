@@ -53,6 +53,10 @@
 .more-links a:hover,.guide-page p a:hover{color:white}
 .manual{max-width:810px}
 .manual h2{margin-top:42px}
+.guide-page .requirement{color:var(--pink)}
+.access-options{padding-left:1.3em;line-height:1.75}
+.access-options li+li{margin-top:8px}
+.access-options li::marker{color:var(--pink)}
 .manual summary{padding:15px 0;cursor:pointer;color:var(--paper)}
 .manual details{border-bottom:1px solid var(--rule)}
 .snippet{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 20px;background:var(--surface);border-radius:11px;margin:14px 0}
