@@ -1,0 +1,29 @@
+<main id="main" class="gallery">
+  <div class="gallery-intro">
+    <h1>表情画廊</h1>
+    <button class="button primary" id="cycle" type="button" aria-pressed="false" disabled>
+      <svg aria-hidden="true"><use href="#play"/></svg><span>播放全部</span>
+    </button>
+  </div>
+  <div class="stage gallery-stage" data-visual>
+    {{backdrop}}
+    <button class="icon-btn" id="still" type="button" aria-label="暂停动作" title="暂停动作">
+      <svg aria-hidden="true"><use href="#pause"/></svg>
+    </button>
+    <div class="gallery-rack">
+      <div class="gallery-caption"><strong id="now-face" aria-live="polite"></strong><span id="counter"></span></div>
+      <div id="angles" class="seg" role="group" aria-label="头部角度">
+        <button data-direction="default" aria-pressed="true">默认</button>
+        <button data-direction="front" aria-pressed="false">正脸</button>
+        <button data-direction="left" aria-pressed="false">左转</button>
+        <button data-direction="right" aria-pressed="false">右转</button>
+        <button data-direction="up" aria-pressed="false">抬头</button>
+        <button data-direction="down" aria-pressed="false">低头</button>
+      </div>
+    </div>
+  </div>
+  <div class="gallery-panel">
+    <div class="gallery-grid" role="group" aria-label="切换表情"></div>
+    <script id="portraits" type="application/json">{{portraits}}</script>
+  </div>
+</main>

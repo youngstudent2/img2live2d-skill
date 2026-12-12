@@ -1,0 +1,22 @@
+**把一张立绘变成会动的 Live2D。** [在线体验](https://youngstudent2.github.io/img2live2d-skill/demo/) · [观看 18 秒演示](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4) · [安装步骤](https://github.com/youngstudent2/img2live2d-skill/tree/{{tag}}#快速开始)
+
+只想给 AI 助手安装 Skill，下载第一项就够了。其余五项是「小恶魔学妹」的示例文件。
+
+| 下载 | 内容 |
+| --- | --- |
+| [Skill](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/img2live2d-skill.zip) | 解压后把 `img2live2d` 文件夹放进助手的技能目录。 |
+| [VTube Studio](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-vts.zip) | 将 `kouhai_v3` 放进 `Live2DModels`。内含 16 种表情、按键说明和备用鼠标配置。 |
+| [Web Studio](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-web.zip) | 在 `kouhai-web` 目录运行 `node server.mjs`，需要 Node.js 22+ 和 WebGL 2。 |
+| [分层 PSD](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-psd.zip) | 原画和 265 层分组 PSD。 |
+| [制作素材](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-materials.zip) | 原画、拆件、补画、遮罩、表情参考与定位数据。 |
+| [完整工程](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-full-project.zip) | 该版本的全部源码、示例、素材、复建脚本与检查记录。 |
+
+Skill、代码和文档采用 [MIT 许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/LICENSE)。[角色素材许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/LICENSE-ARTWORK.md)允许个人直播变现，**禁止转售模型**。原生模型为运行时 `.moc3`，不含 Cubism Editor 的 `.cmo3` 工程。
+
+### English
+
+[Install the skill](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/README.en.md#quick-start) using `img2live2d-skill.zip`. The other downloads contain the Little Devil Kouhai example. Use `kouhai-vts.zip` for VTube Studio, `kouhai-web.zip` for local playback, `kouhai-psd.zip` for the layered illustration or `kouhai-materials.zip` for individual parts and source images. The full project includes all tracked files and the rebuild scripts.
+
+The native model ships as `.moc3`. No editable `.cmo3` is included. The [artwork terms](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/LICENSE-ARTWORK.md) allow monetized personal livestreams and **prohibit model resale**.
+
+[SHA-256 校验值 / Checksums](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/SHA256SUMS.txt) · [制作与署名 / Credits](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/CREDITS.md)

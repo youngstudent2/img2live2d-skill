@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import zipfile
+from pages import DETAILS, render
 
 SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
@@ -25,11 +26,33 @@ def copy(src, dst):
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
 
+def workshop():
+    """Build the tutorial from actual, aligned source layers."""
+    copy(MODEL / "assets/rois/roi_eyes.png", OUT / "art/eyes.png")
+    copy(REPO / "docs/media/mesh.webp", OUT / "art/mesh.webp")
+    index = json.loads((MODEL / "layers/index.json").read_bytes())
+    layers = {}
+    for entry in index:
+        key = entry["id"]
+        if key.startswith(("neck_cylinder_", "neck_collarbone_", "choker_", "chest_bow_")):
+            copy(MODEL / "layers" / (key+".png"), OUT / "pieces" / (key+".png"))
+            layers[key] = entry["bbox"]
+    assert len(layers)==13
+    (OUT / "pieces.js").write_text("export default "+json.dumps(layers)+";\n", encoding="utf-8")
+
 def build():
     OUT.mkdir(exist_ok=True)
-    for file in ("main.css", "stage.js", "app.js", "mark.svg"):
+    workshop()
+    for file in ("main.css", "stage.js", "app.js", "mark.svg","nav.js","extras.css",
+                 "expressions.css","expressions.js","explorer.css","explorer.js","guide.css","guide.js"):
         copy(SITE / file, OUT / file)
     copy(SITE / "art/kouhai.webp", OUT / "art/kouhai.webp")
+    copy(MODEL / "assets/master_4k.png", OUT / "art/original.png")
+    for clip in ("motion-details.mp4","seams-before-after.mp4","puff-poses.jpg","vowelA-poses.jpg",
+                 "puff-to-vowelA.jpg","native-expressions.png"):
+        copy(MODEL / "qa" / clip, OUT / "qa" / clip)
+    for key in expressions:
+        copy(SITE / "loops" / (key + ".webp"), OUT / "loops" / (key + ".webp"))
     # Keep the face picker independent of individual thumbnail network requests.
     faces = {}
     for key in expressions:
@@ -38,17 +61,12 @@ def build():
             faces[key] = "data:image/webp;base64," + b64encode(image.read_bytes()).decode("ascii")
     if set(faces) != set(expressions):
         raise ValueError("Missing thumbnail, check the Studio preset names and run site/render-art.mjs")
-    for page, base in [("index.html", "./"), ("demo/index.html", "../")]:
-        src = (SITE / page).read_text(encoding="utf-8")
-        for fragment in ("header", "backdrop", "symbols"):
-            src = src.replace("{{" + fragment + "}}", (SITE / (fragment + ".html")).read_text(encoding="utf-8"))
-        target = OUT / page
-        target.parent.mkdir(exist_ok=True)
-        src = src.replace("{{base}}", base).replace("{{repo}}", GITHUB).replace("{{url}}", URL)
-        src = src.replace("{{home}}", 'aria-current="page"' if base == "./" else "")
-        src = src.replace("{{demo}}", 'aria-current="page"' if base == "../" else "")
-        src = src.replace("{{portraits}}", json.dumps(faces))
-        target.write_text(src, encoding="utf-8")
+    for slug in ("", "demo", *DETAILS):
+        for en in (False, True):
+            page, src = render(slug, en, json.dumps(faces), URL, GITHUB)
+            target = OUT / page
+            target.parent.mkdir(exist_ok=True)
+            target.write_text(src, encoding="utf-8")
     rig = json.loads((MODEL / "assets/rig_v3.json").read_bytes())
     for atlas in rig["atlases"]:
         assert Path(atlas).parent == Path("assets") and Path(atlas).suffix == ".png"
@@ -70,7 +88,7 @@ def build():
                 raise ValueError(source)
             z.write(source, source.relative_to(skill.parent).as_posix())
         z.write(REPO / "LICENSE", "img2live2d/LICENSE")
-    print("Built two pages and", len(rig["atlases"]), "atlases in", OUT)
+    print("Built",2+len(DETAILS),"bilingual pages and",len(rig["atlases"]),"atlases in",OUT)
 
 if __name__ == "__main__":
     build()

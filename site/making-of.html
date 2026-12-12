@@ -1,0 +1,78 @@
+<main id="main" class="guide-page workshop">
+  <div class="work-title"><h1>{{从立绘到 Live2D|From illustration to Live2D}}</h1>
+    <a href="../quality/" class="go">{{动态检查|Motion checks}} <svg><use href="#arrow"/></svg></a>
+  </div>
+  <section class="work-body">
+    <div class="steps" aria-label="{{制作步骤|Production steps}}" role="group">
+      <button data-step="1" aria-pressed="true" aria-controls="step-1"><span>01</span>{{原始立绘|Illustration}}</button>
+      <button data-step="2" aria-pressed="false" aria-controls="step-2"><span>02</span>{{拆件规划|Planning}}</button>
+      <button data-step="3" aria-pressed="false" aria-controls="step-3"><span>03</span>{{遮挡补全|Painting behind layers}}</button>
+      <button data-step="4" aria-pressed="false" aria-controls="step-4"><span>04</span>{{分层与 PSD|PSD layers}}</button>
+      <button data-step="5" aria-pressed="false" aria-controls="step-5"><span>05</span>{{网格与绑定|Mesh and rigging}}</button>
+      <button data-step="6" aria-pressed="false" aria-controls="step-6"><span>06</span>{{物理与表情|Physics and expressions}}</button>
+      <button data-step="7" aria-pressed="false" aria-controls="step-7"><span>07</span>{{动态检查与导出|Testing and export}}</button>
+    </div>
+    <div class="viewing">
+      <article id="step-1" class="example">
+        <div class="visual visual-1"><img src="../art/original.png" alt="{{小恶魔学妹原画|Original illustration of Little Devil Kouhai}}" fetchpriority="high"></div>
+        <div class="story">
+          <h2>{{从一张图开始|Start with the artwork}}</h2>
+          <p>{{小恶魔学妹的原画是 2304 × 3456 像素。先记住发丝、领口和腰线的位置，拆件后还要拼回这里。|The illustration measures 2304 × 3456 pixels. Keep the hair, collar and waistline in view. The layers need to line up here again.}}</p>
+          <a class="go" href="../explorer/?mode=compare">{{拖动对比原画|Compare the original}}<svg><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+      <article id="step-2" hidden class="example">
+        <div class="visual visual-2"><img loading="lazy" class="wide" src="../art/eyes.png" alt="{{原画眼部裁切|Eye region from the original}}"></div>
+        <div class="story">
+          <h2>{{先看眼睛怎么动|Plan a blink}}</h2>
+          <p>{{眨眼时上眼皮向下合，眼珠还能左右看。把眼白、虹膜、睫毛和高光分开，就能分别控制。|The lid closes while the pupil looks around. Separate the sclera, iris, lashes and highlights so each can move independently.}}</p>
+          <a class="go" href="../explorer/?view=face">{{放大看眼部|Inspect the eyes}}<svg><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+      <article id="step-3" hidden class="example">
+        <div class="visual visual-3"><div class="paper"><div class="cutout" data-piece="neck"></div></div>
+<div class="piece-picker"><button data-layer="choker_" aria-pressed="true">{{项圈|Choker}}</button></div></div>
+        <div class="story">
+          <h2>{{取下项圈看颈部|Under the choker}}</h2>
+          <p>{{项圈会随转头移动。先补齐被挡住的颈部，再叠上皮带、心形环和吊坠。点下方的项圈开关，看看它挡住了哪里。|When the head turns, the choker shifts. Fill in the neck first, then add the band, ring and pendant. Toggle the choker to see what it covers.}}</p>
+          <a class="go" href="../explorer/?hide=choker&amp;view=face">{{转头看接缝|Check the join}}<svg><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+      <article id="step-4" hidden class="example">
+        <div class="visual visual-4"><div class="paper"><div class="cutout" data-piece="bow"></div></div>
+<div class="piece-picker">
+<button data-layer="chest_bow_tail" aria-pressed="true">{{垂带|Tails}}</button><button data-layer="chest_bow_loop" aria-pressed="true">{{结环|Loops}}</button><button data-layer="chest_bow_knot" aria-pressed="true">{{中心结|Knot}}</button><button data-layer="chest_bow_brooch,chest_bow_highlight" aria-pressed="true">{{胸针|Brooch}}</button></div></div>
+        <div class="story">
+          <h2>{{把蝴蝶结拆开|Take apart the bow}}</h2>
+          <p>{{两边的结环、垂带和胸针各占一层。试着关掉其中一组。这里每一块都来自分层工程，位置按原画坐标还原。|The loops, tails and brooch sit on separate layers. Toggle a group to inspect the pieces at their original coordinates.}}</p>
+          <a class="go" href="../downloads/#psd">{{下载分层 PSD|Get the PSD}}<svg><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+      <article id="step-5" hidden class="example">
+        <div class="visual visual-5"><img class="wide" loading="lazy" src="../art/mesh.webp" alt="{{真实模型的变形网格|Live mesh from the model}}"></div>
+        <div class="story">
+          <h2>{{给图层加上网格|Bend the layers}}</h2>
+          <p>{{给每个部件铺上三角网格，再把顶点的位置和转头、眨眼等参数关联起来。转头时，脸和刘海的移动幅度各不相同。|Each layer gets a triangular mesh. Its vertices move with controls like head angle and eye opening. Watch how the bangs and face travel different distances.}}</p>
+          <a class="go" href="../explorer/?mode=mesh">{{打开实时网格|Explore the mesh}}<svg><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+      <article id="step-6" hidden class="example">
+        <div class="visual visual-6"><video class="wide" preload="none" poster="../art/kouhai.webp" muted playsinline controls loop src="../showcase.mp4"></video></div>
+        <div class="story">
+          <h2>{{转头以后，头发还在动|Follow the hair}}</h2>
+          <p>{{头停下来时，鬓发还会轻轻回摆。连续换几个表情，再留意嘴角从鼓嘴到大笑的过渡。|The side locks swing back after the head stops. Switch expressions and watch the mouth ease from puffed cheeks into a laugh.}}</p>
+          <a class="go" href="../expressions/?pose=puff">{{播放全部表情|Try all expressions}}<svg><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+      <article id="step-7" hidden class="example">
+        <div class="visual visual-7"><a href="../qa/native-expressions.png" class="sheet"><img loading="lazy" src="../qa/native-expressions.png" alt="{{16 种原生表情对照|16 native expressions}}"></a></div>
+        <div class="story">
+          <h2>{{在转动中检查细节|Check the rig in motion}}</h2>
+          <p>{{把 16 种表情放到不同角度，检查脸型、衣领和发丝。下图是从原生模型离线渲染的表情，下载 VTS 包即可在客户端试用。|Check all 16 expressions from different angles. Look for changes in the jawline, collar or hair. This sheet was rendered offline from the native model. Try the VTS package in the app.}}</p>
+          <a class="go" href="../quality/">{{逐帧看检查记录|Step through the tests}}<svg><use href="#arrow"/></svg></a>
+        </div>
+      </article>
+    </div>
+    <div class="turn"><button id="prev-step" aria-label="{{上一步|Previous step}}"><svg><use href="#arrow"/></svg></button><output id="step-num">01 / 07</output><button id="next-step" aria-label="{{下一步|Next step}}"><svg><use href="#arrow"/></svg></button></div>
+  </section>
+</main>

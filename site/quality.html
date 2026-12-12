@@ -1,0 +1,40 @@
+<main class="guide-page quality-view" id="main">
+  <div class="work-title"><h1>{{动态检查|Motion checks}}</h1><a class="go" href="../making-of/#step-7">{{制作过程|Making of}} <svg><use href="#arrow"/></svg></a></div>
+  <section class="qa-section">
+    <div class="screening">
+      <div class="film">
+        <video id="sample" muted playsinline preload="auto"></video>
+        <span id="clip-state" role="status" hidden></span>
+        <a hidden id="still-link" href="../qa/puff-to-vowelA.jpg"><img id="still-image" alt="{{表情采样帧，点击放大|Expression frames. Open full size}}"></a>
+      </div>
+      <div class="transport">
+        <input type="range" id="scrub" value="0" min="0" max="119" step="1" aria-label="{{选择帧|Seek by frame}}">
+        <div>
+          <button id="back" aria-label="{{上一帧|Previous frame}}" title="{{上一帧|Previous frame}}">−1</button>
+          <button id="play-video" aria-label="{{播放|Play}}"><svg><use href="#play"/></svg></button>
+          <button id="ahead" aria-label="{{下一帧|Next frame}}" title="{{下一帧|Next frame}}">+1</button>
+          <output id="frame-no">1 / 120</output>
+          <select aria-label="{{播放速度|Speed}}" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="checks">
+      <div role="group" aria-label="{{检查项目|Select a test}}">
+        <button data-test="seams-before-after.mp4" aria-pressed="true">{{接缝对照|Seams}}</button>
+        <button data-test="motion-details.mp4" aria-pressed="false">{{局部动作|Motion}}</button>
+        <button data-test="puff-to-vowelA.jpg" aria-pressed="false">{{表情过渡|Transition}}</button>
+        <button data-test="puff-poses.jpg" aria-pressed="false">{{鼓嘴|Puff}}</button>
+        <button data-test="vowelA-poses.jpg" aria-pressed="false">{{大笑|Laugh}}</button>
+      </div>
+      <div class="explain" aria-live="polite">
+        <p>{{左边是原工程，右边是仓库示例。两边同时回放相同的动作，用来核对发布后耳边发丝、腰线和尾巴有没有变化。|The original project is on the left and the published example on the right. The same motion runs in sync to compare the hair, waistline and tail.}}</p>
+        <p hidden>{{放慢速度，看局部轮廓有没有突然跳动。视频选自 16 种表情的测试片段，完整检查覆盖两个镜头，共 3,520 帧。|Slow down and check for sudden jumps along the edges. These excerpts come from a 3,520-frame run across 16 expressions and two camera views.}}</p>
+        <p hidden>{{从左上开始逐行看。鼓嘴时嘴角收拢，切到大笑时再张开。观察交接的几帧里有没有重影或断线。|Read left to right, top to bottom. Look for doubled or missing outlines as the mouth opens into a laugh.}}</p>
+        <p hidden>{{对照正脸和侧脸，检查嘴巴在鼻尖与下巴之间的位置。点击图片可以放大。|Compare front and side views. Check where the mouth sits between the nose and chin. Open the sheet to zoom.}}</p>
+        <p hidden>{{注意下巴和衣领的距离。转头和抬头时，张嘴不应把整张脸拉长。点击图片可以放大。|Watch the gap between the chin and collar. Opening the mouth should not stretch the whole face. Open the sheet to zoom.}}</p>
+      </div>
+      <a class="go" href="../expressions/?pose=puff&amp;direction=front">{{在模型上试表情|Try the expressions}} <svg><use href="#arrow"/></svg></a>
+      <a class="go" href="{{repo}}/tree/main/examples/little-devil-kouhai/qa">{{完整检查记录|Test records}} <svg><use href="#external"/></svg></a>
+    </div>
+  </section>
+</main>

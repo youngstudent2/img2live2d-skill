@@ -1,0 +1,99 @@
+.xlab{--item:clamp(42px,5.35svh,55px);overflow:clip}
+.xlab .wrap{grid-template-columns:minmax(0,1fr) clamp(346px,31vw,488px);column-gap:clamp(20px,4vw,86px)}
+.xlab .stage{margin-left:calc(-1 * var(--edge));position:sticky;height:calc(100svh - var(--header));top:0}
+.xlab .tools,#x-camera{top:22px}
+.xlab .tools{left:max(18px,2.6vw)}
+#x-camera{position:absolute;right:1.4vw;height:44px;width:auto;min-width:62px;padding-inline:14px;font-size:14px;border-radius:12px}
+.xlab .dock{bottom:clamp(14px,3svh,34px);max-width:96%}
+.xlab .seg{max-width:100%}
+.xlab .seg button{min-width:clamp(54px,5vw,84px);padding:0 12px}
+.xlab .status{top:50%;transform:translate(-50%,-50%);z-index:3}
+.xlab .status button{color:var(--pink)}
+.xlab .stage:has(#x-isolation:not([hidden])) .viewport{background:conic-gradient(#807785 25%,#736b78 0 50%,#807785 0 75%,#736b78 0) 0 0/28px 28px}
+#x-original{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#eceff6}
+#x-original img{position:absolute;transform:translateX(-50%);left:50%;max-width:none;width:auto}
+#x-split{position:absolute;inset:0;pointer-events:none}
+#x-split:before{content:"";position:absolute;left:var(--divide);inset-block:0;width:2px;background:#fff}
+#x-split span{position:absolute;top:50%;left:clamp(22px,var(--divide),100% - 22px);transform:translate(-50%,-50%);border-radius:50%;background:var(--paper);color:var(--ground);width:44px;height:44px;text-align:center;font:600 25px/42px system-ui}
+#x-split:focus-within span{outline:3px solid var(--pink);outline-offset:2px}
+#x-split input{pointer-events:auto;touch-action:none;cursor:ew-resize;appearance:none;opacity:0;position:absolute;top:calc(50% - 32px);left:0;height:64px;width:100%;margin:0}
+#x-isolation{display:flex;align-items:center;gap:18px;padding:12px 16px;max-width:100%;background:var(--surface);border:1px solid var(--rule);border-radius:14px}
+#x-isolation>div{min-width:0}
+#x-isolation strong,#x-isolation small{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#x-isolation small{margin-top:4px;color:var(--quiet);font-size:12px}
+#x-exit{color:var(--pink);min-height:40px;font-size:14px;font-weight:600;flex:none}
+#x-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--paper);font-size:15px}
+.x-panel{align-self:center;padding-block:clamp(20px,4svh,48px)}
+.x-panel h1{font-size:clamp(30px,2.65vw,44px);font-weight:650;white-space:normal}
+.x-panel p{color:var(--quiet);font-size:15px;line-height:1.7;margin-top:9px}
+.x-spread,.x-line,.x-row,.x-toggle,.x-line button{display:flex;align-items:center}
+.x-spread{gap:16px;margin:18px 0 10px;font-size:15px}
+.x-spread label{font-weight:550}
+#x-depth{flex:1;min-width:0;accent-color:var(--pink);margin:0;height:42px;cursor:ew-resize}
+.x-spread output,#x-count{font:14px ui-monospace,monospace;color:var(--pink)}
+.x-spread output{min-width:4ch;text-align:right}
+.x-line{min-height:44px;gap:9px;margin-bottom:5px}
+.x-line h2,#x-group{font-size:16px;font-weight:650}
+.x-line button{font-size:14px;min-height:44px;color:var(--pink)}
+#x-all{margin-left:auto;white-space:nowrap}
+#x-all:disabled{color:var(--quiet);opacity:1}
+#x-back svg{transform:rotate(180deg);height:16px;width:16px;margin-right:4px}
+.x-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(16px,2vw,30px)}
+.x-row{border-top:1px solid var(--rule);min-height:var(--item);font-size:14px}
+.x-row button{min-height:calc(var(--item) - 1px)}
+.x-toggle{flex:1;min-width:0;gap:10px;text-align:left;align-self:stretch}
+.x-toggle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x-toggle svg{width:18px;height:18px;color:var(--pink)}
+.x-toggle[aria-pressed=false],.x-toggle[aria-pressed=false] svg{color:#ab9fab}
+.x-toggle[aria-pressed=mixed] svg{color:var(--quiet)}
+.x-open{display:grid;place-items:center;min-width:42px;margin-right:-7px;color:var(--quiet)}
+.x-open svg{width:16px;height:16px}
+.x-open:hover,.x-toggle:hover,.x-row[data-solo] button,.x-open[aria-pressed=true]{color:var(--pink)}
+#x-layers{height:calc(10 * var(--item));overflow-y:auto;scrollbar-width:thin;scrollbar-color:#725b70 transparent;padding-right:12px}
+#x-layers .x-row{gap:5px}
+#x-layers .x-open{font-size:13px;min-width:52px;margin-right:0}
+#x-layers .x-row[data-solo]{background:#ff8eb313}
+.xlab button:focus-visible{outline-offset:-2px}
+@media(max-width:900px) and (orientation:portrait),(max-width:710px){
+ .xlab .stage{height:clamp(255px,52svh,610px);z-index:2;overflow:hidden;background:var(--ground);margin-inline:calc(-1 * var(--edge))}
+ .xlab .wrap{display:flex}
+ .xlab .tools,#x-camera{top:12px}
+ .xlab .tools{left:var(--edge);gap:5px;flex-direction:column}
+ #x-camera{right:var(--edge);min-width:54px;padding-inline:9px;font-size:13px}
+ .xlab .dock{bottom:10px;width:max-content;max-width:96vw}
+ .xlab .seg button{font-size:13px;padding:0 clamp(5px,2.4vw,17px);min-width:min(14vw,64px);height:40px}
+ .xlab:lang(en) .seg button{min-width:0;padding:0 clamp(5px,2.15vw,14px);font-size:clamp(11px,3.25vw,14px)}
+ .x-panel{width:100%;max-width:580px;padding:20px 0 28px}
+ .x-panel h1{font-size:26px}
+ .x-panel p{font-size:14px;margin-top:4px}
+ .x-spread{margin:8px 0 0}
+ .x-panel .x-line{position:sticky;top:clamp(255px,52svh,610px);z-index:1;background:var(--ground)}
+ .x-row{scroll-margin-top:calc(clamp(255px,52svh,610px) + 50px)}
+ .x-toggle{gap:7px}
+ #x-layers{height:auto;overflow:visible;padding:0}
+ #x-isolation{padding:5px 12px}
+ .xlab .stage:has(#x-isolation:not([hidden])) .tools{flex-direction:row}
+}
+@media(max-width:355px){
+ .x-row{font-size:13px}
+ .x-toggle{gap:5px}
+ .x-groups{column-gap:12px}
+ .x-open{min-width:36px}
+ .x-line{gap:6px}
+ .x-line button,.x-line #x-count{font-size:12px}
+ .x-line #x-group{font-size:13px}
+}
+@media(max-height:460px) and (max-width:710px){
+ .xlab .stage{height:54svh}
+ .x-panel .x-line{top:54svh}
+ .x-row{scroll-margin-top:calc(54svh + 45px)}
+ .xlab .tools{flex-direction:row}
+ .xlab .seg button{height:34px}
+}
+@media(min-width:711px) and (max-width:900px) and (orientation:landscape){
+ .xlab .wrap{display:grid;grid-template-columns:minmax(0,1fr) 306px;column-gap:12px}
+ .xlab .seg button{min-width:auto;padding:0 7px;font-size:12px}
+ .xlab .dock{bottom:12px}
+ .xlab .tools{flex-direction:row;top:12px;left:12px}
+ #x-camera{top:12px}
+}

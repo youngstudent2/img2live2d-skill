@@ -8,8 +8,8 @@
 
 这个 Skill 教 AI 助手拆分图层、补画被遮住的部分，再让角色转头、眨眼、换表情。
 
-[![Download img2live2d](https://img.shields.io/badge/Skill-ZIP-b73567)](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip)
-[![Download Little Devil Kouhai](https://img.shields.io/badge/VTube_Studio-ZIP-b73567)](https://youngstudent2.github.io/img2live2d-skill/kouhai-vts.zip)
+[![Download img2live2d](https://img.shields.io/badge/Skill-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip)
+[![Download Little Devil Kouhai](https://img.shields.io/badge/VTube_Studio-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip)
 [![Code license](https://img.shields.io/badge/Code-MIT-665666)](LICENSE)
 
 <a name="english"></a>
@@ -28,9 +28,27 @@
 
 ## 快速开始
 
-1. [下载 Skill](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip) 并解压，把整个 `img2live2d` 文件夹放进下表对应的目录。
-2. 用能编辑图片、运行本地命令的 AI 助手，在立绘所在的文件夹里新开一个会话。
-3. 把下方的 `立绘.png` 换成你的文件名，发给助手。
+装好 Node.js 和 Git 后，在项目目录运行下面的命令，按提示选择你的 AI 助手。
+
+```sh
+npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
+```
+
+<details>
+<summary>手动安装 ZIP 包</summary>
+
+[下载 Skill](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip) 并解压，把整个 `img2live2d` 文件夹放进对应目录。安装后应能在该目录中找到 `img2live2d/SKILL.md`。
+
+| 助手 | 项目内的技能目录 |
+| :--- | :--- |
+| Codex · Antigravity · Cursor | `.agents/skills` |
+| Claude Code | `.claude/skills` |
+
+已验证命令行安装后四款助手对应目录中的文件，尚未在每款客户端里跑完整个制模过程。
+
+</details>
+
+用能编辑图片、运行命令的助手新开一个会话。把下方的 `立绘.png` 换成你的文件名，发给助手。
 
 ```text
 用 img2live2d 把「立绘.png」做成 Live2D。
@@ -39,19 +57,11 @@
 确认后再导出 VTube Studio 模型包。
 ```
 
-| 助手 | 技能目录 |
-| :--- | :--- |
-| Codex | `~/.codex/skills` |
-| Antigravity | `~/.gemini/config/skills` |
-| Claude Code | `~/.claude/skills` |
-
-安装后应能在技能目录中找到 `img2live2d/SKILL.md`。
-
-开工前，助手会和你确认[制作档位](skills/img2live2d/references/00_presets_and_spec_matrix.md)。想先看效果可以选 T1 或 T2，准备用于 VTube Studio 直播，建议从 T3 起步。需要多轮检查和精修时，可以配合 `cook` 使用。
+想先看效果可以选 T1 或 T2，准备用于 VTube Studio 直播，建议从 T3 起步。安装和环境要求见[使用手册](https://youngstudent2.github.io/img2live2d-skill/docs/)，多轮精修可参考[制作档位与 `cook` 设置](skills/img2live2d/references/00_presets_and_spec_matrix.md)。
 
 ## 演示截图
 
-[小恶魔学妹](https://youngstudent2.github.io/img2live2d-skill/demo/)有 16 种表情。移动鼠标或用手指拖动，就能让她转头。切换到「网格」，还能看到每块图层是怎么跟着动的。
+移动鼠标或用手指拖动，让[小恶魔学妹](https://youngstudent2.github.io/img2live2d-skill/demo/)跟着你转头。打开[表情画廊](https://youngstudent2.github.io/img2live2d-skill/expressions/)，可以轮播 16 种表情，也可以固定角度，看看微笑和大笑有什么不同。
 
 | 大笑 | 鼓嘴 |
 | :---: | :---: |
@@ -68,18 +78,22 @@
 
 ## 立绘是怎么动起来的？
 
-- **拆分图层。** 眨眼时眼皮要合上，眼珠还要能左右看。把这些部件拆到不同图层里，叠起来仍然是原来的立绘。
-- **补画遮挡。** 刘海一摆，原先被挡住的额头就露出来了。绑定前先把这块补齐，头发移开时才不会露底。
-- **绑定后连起来看。** 让角色一边转头一边换表情，检查大笑时下巴有没有拉长、鼓嘴时嘴巴有没有偏、低头时领口有没有裂开。
+- **拆分图层。** 在[拆解实验室](https://youngstudent2.github.io/img2live2d-skill/explorer/)里隐藏刘海，看看额头原来被挡住了多少。
+- **补画遮挡。** 绑定前把额头补齐，头发移开时才不会露底。[制作过程](https://youngstudent2.github.io/img2live2d-skill/making-of/)用七步展示了从原画到模型的变化。
+- **连起来看动作。** 大笑时下巴有没有拉长？鼓嘴时嘴巴有没有偏？打开[动态检查](https://youngstudent2.github.io/img2live2d-skill/quality/)，还可以逐帧对照转头时的发丝、腰线和尾巴。
 
 ## 示例文件
 
 | 想做什么 | 小恶魔学妹 |
 | :--- | :--- |
-| 查看原画和分层 | [原画 PNG](examples/little-devil-kouhai/assets/master_4k.png) · [265 层 PSD](https://raw.githubusercontent.com/youngstudent2/img2live2d-skill/main/examples/little-devil-kouhai/assets/kouhai_commercial_200layers_4k.psd) · [拆件](examples/little-devil-kouhai/layers/) · [补画素材](examples/little-devil-kouhai/assets/plates/) |
-| 在浏览器里试动作 | [互动演示](https://youngstudent2.github.io/img2live2d-skill/demo/) · [本地 Web Studio](examples/little-devil-kouhai/#web-studio) · [动态检查记录](examples/little-devil-kouhai/qa/README.md) |
-| 导入 VTube Studio | [下载模型包](https://youngstudent2.github.io/img2live2d-skill/kouhai-vts.zip) · [安装和快捷键](examples/little-devil-kouhai/#vtube-studio) |
-| 了解制作过程 | [SKILL.md](skills/img2live2d/SKILL.md) · [工具命令和制作手册](docs/tools.md) |
+| 查看原画和分层 | [原画 PNG](examples/little-devil-kouhai/assets/master_4k.png) · [265 层 PSD](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-psd.zip) · [拆件与补画素材](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-materials.zip) |
+| 在本地试动作 | [Web Studio](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-web.zip) · [启动方法](examples/little-devil-kouhai/#web-studio) · [动态检查记录](examples/little-devil-kouhai/qa/README.md) |
+| 导入 VTube Studio | [下载模型包](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip) · [安装和快捷键](examples/little-devil-kouhai/#vtube-studio) |
+| 复现制作过程 | [完整工程](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-full-project.zip) · [SKILL.md](skills/img2live2d/SKILL.md) · [工具和手册](docs/tools.md) |
+
+[全部下载](https://youngstudent2.github.io/img2live2d-skill/downloads/) · [GitHub Releases](https://github.com/youngstudent2/img2live2d-skill/releases/latest) · [SHA-256 校验值](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/SHA256SUMS.txt)
+
+VTube Studio 包内是可直接使用的 `.moc3` 模型，不含 Cubism Editor 的 `.cmo3` 工程。
 
 ## 制作与许可
 

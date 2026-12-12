@@ -1,0 +1,59 @@
+<main id="main" class="xlab">
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="x-eye" viewBox="0 0 24 24">
+      <path d="M2 12q4-7 10-7t10 7q-4 7-10 7T2 12z"/><circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="x-hide" viewBox="0 0 24 24">
+      <path d="M2 10q4 6 10 6t10-6M5 14l-2 3m9-1v4m7-6 2 3"/>
+    </symbol>
+    <symbol id="x-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+  <div class="wrap">
+    <section class="stage" data-visual>
+      {{backdrop}}
+      <div id="x-original" hidden><img alt=""></div>
+      <div id="x-split" hidden>
+        <span aria-hidden="true">↔</span>
+        <input type="range" min="0" max="100" value="50">
+      </div>
+      <div class="tools">
+        <button class="icon-btn" id="x-reset"><svg><use href="#icon-reset"/></svg></button>
+        <button class="icon-btn" id="x-pause"><svg><use href="#pause"/></svg></button>
+      </div>
+      <button id="x-camera" class="icon-btn"></button>
+      <div class="dock">
+        <div class="seg" id="x-mode" role="group">
+          <button data-mode="original">{{原画|Art}}</button>
+          <button data-mode="flat">{{合成|Flat}}</button>
+          <button data-mode="compare">{{对比|Compare}}</button>
+          <button data-mode="live">{{实时|Live}}</button>
+          <button data-mode="mesh">{{网格|Mesh}}</button>
+          <button data-mode="parts">{{拆解|Split}}</button>
+        </div>
+        <div id="x-isolation" hidden>
+          <div><strong></strong><small></small></div>
+          <button id="x-exit">{{回到模型|Back to model}}</button>
+        </div>
+      </div>
+      <div id="x-empty" role="status" hidden></div>
+    </section>
+    <section class="x-panel">
+      <h1>{{拆解实验室|Layer explorer}}</h1>
+      <p>{{点眼睛隐藏部件，展开分组查看单层。|Toggle a part to see what’s underneath. Open a group to inspect each layer.}}</p>
+      <div class="x-spread">
+        <label for="x-depth">{{分离程度|Spacing}}</label>
+        <input id="x-depth" type="range" min="0" max="100" value="0">
+        <output for="x-depth">0%</output>
+      </div>
+      <div class="x-line">
+        <h2 id="x-title">{{图层|Layers}}</h2>
+        <button id="x-back" hidden><svg><use href="#x-next"/></svg><span>{{全部分组|Groups}}</span></button>
+        <strong id="x-group"></strong>
+        <span id="x-count"></span>
+        <button id="x-all">{{全部显示|Show all}}</button>
+      </div>
+      <div class="x-groups" id="x-groups"></div>
+      <div id="x-layers" hidden></div>
+    </section>
+  </div>
+</main>

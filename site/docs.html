@@ -1,0 +1,21 @@
+<main class="guide-page manual" id="main">
+  <h1>{{安装与使用|Getting started}}</h1>
+  <p>{{准备一张立绘和能运行命令、编辑图片的 AI 助手。首次使用可以先做半身预览。|Start with an illustration and an assistant that can run commands and edit images. For a first test, try a bust preview.}}</p>
+  <h2>{{安装 Skill|Install the skill}}</h2>
+  <p>{{在项目目录打开终端，运行下面的命令，再选择你用的助手。需要 Node.js、Git 和网络，命令会从 GitHub 获取仓库。|In your project folder, run this command and choose your assistant. You need Node.js, Git and a network connection to fetch the repository from GitHub.}}</p>
+  <div class="snippet"><code>npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d</code><button class="copy">{{复制|Copy}}</button></div>
+  <p>{{只想下载 Skill？解压|Prefer a small download? Extract the}} <a href="../img2live2d.zip" download>img2live2d.zip</a>{{，把整个 img2live2d 文件夹放到项目的技能目录中。| file and put its img2live2d folder into your project’s skills directory.}}</p>
+  <dl><dt>Codex · Antigravity · Cursor</dt><dd><code>.agents/skills/</code></dd><dt>Claude Code</dt><dd><code>.claude/skills/</code></dd></dl>
+  <p>{{已用 Skills CLI 1.10.1 在空项目核对以上安装目录和文件。各客户端内的制模效果还需分别验证。|We checked the installed files in a clean project with Skills CLI 1.10.1. End-to-end model production in each client still needs separate testing.}}</p>
+  <h2>{{在新会话里试一试|Start a new session}}</h2>
+  <p>{{把立绘放进项目目录，换成你的文件名。|Place your illustration in the project and substitute its filename.}}</p>
+  <div class="snippet"><p>{{用 img2live2d 把「立绘.png」做成会动的 Live2D。保留画风，先让我看看半身转头和眨眼的效果，再做表情和 VTube Studio 模型。|Use img2live2d to rig character.png for Live2D. Keep the art style. Show a bust preview with head turns and blinks before adding expressions and exporting the VTube Studio model.}}</p><button class="copy">{{复制|Copy}}</button></div>
+  <details><summary>{{检查已有模型|Check an existing model}}</summary>
+  <div class="snippet"><p>{{用 img2live2d 检查这个模型的所有表情。让角色边转头边换表情，逐帧查领口接缝和嘴型偏移，保留出问题的帧和触发动作。|Use img2live2d to test every expression while turning the head. Check collar seams and mouth alignment frame by frame. Save any failing frames and the motion that triggered them.}}</p><button class="copy">{{复制|Copy}}</button></div></details>
+  <details><summary>{{研究小恶魔学妹|Study the example}}</summary>
+  <div class="snippet"><p>{{用 img2live2d 阅读 examples/little-devil-kouhai，解释项圈分了几层、转头时如何避免颈部露底，并告诉我怎么复查。|Use img2live2d to study examples/little-devil-kouhai. Explain how the choker layers work, why the neck stays covered during turns and how to check the connection.}}</p><button class="copy">{{复制|Copy}}</button></div></details>
+  <h2>{{选合适的制作档位|Pick the right scope}}</h2>
+  <p>{{T1、T2 适合先看头部和半身动作。T3、T4 增加表情和身体动作。T5、T6 会做更细的拆件和多轮检查，需要更多时间和图像生成额度。|T1 and T2 cover head and bust previews. T3 and T4 add expressions and body motion. T5 and T6 involve more layers and repeated tests, with additional time and image generation costs.}}</p>
+  <p>{{补画需要可用的图像编辑工具或你提供的素材。ZIP 不含生成服务、额度或 API 密钥。检查和导出建议使用 Node.js 22+ 和 64 位 Python 3.10。|For hidden areas, provide artwork or connect an image editor. The ZIP includes no image service, credits or API keys. For checks and exports we recommend Node.js 22+ and 64-bit Python 3.10.}}</p>
+  <div class="more-links"><a href="{{repo}}/blob/main/docs/tools.md">{{工具与依赖|Tools and dependencies}}</a><a href="../making-of/">{{制作过程|Making of}}</a><a href="../downloads/">{{全部下载|Downloads}}</a></div>
+</main>

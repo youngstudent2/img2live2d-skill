@@ -1,0 +1,62 @@
+name: Publish versioned downloads
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build and verify the six ZIPs from the tagged commit
+        run: |
+          python3 scripts/package_release.py --tag "$GITHUB_REF_NAME" --output "$RUNNER_TEMP/packages"
+          cd "$RUNNER_TEMP/packages"
+          sha256sum --check SHA256SUMS.txt
+      - name: Stage assets, verify remote checksums and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          title="img2live2d $tag · 小恶魔学妹"
+          sed "s|{{tag}}|$tag|g" scripts/release-notes.md > "$RUNNER_TEMP/notes.md"
+          gh release list --limit 100 --json tagName --jq '.[].tagName' > "$RUNNER_TEMP/tags"
+          if grep -Fxq "$tag" "$RUNNER_TEMP/tags"; then
+            # Retry only a draft created for this exact version and commit.
+            gh release view "$tag" --json isDraft,body |
+              jq -e --arg marker "<!-- img2live2d $GITHUB_SHA -->" '.isDraft and (.body | contains($marker))'
+          else
+            printf '\n<!-- img2live2d %s -->\n' "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" --verify-tag --draft --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          cd "$RUNNER_TEMP/packages"
+          gh release upload "$tag" --clobber *.zip SHA256SUMS.txt
+          id=$(gh release view "$tag" --json databaseId --jq '.databaseId')
+          gh api "repos/$GH_REPO/releases/$id" > ../draft.json
+          jq -e '.draft and (.assets | length == 7) and all(.assets[]; .state == "uploaded")' ../draft.json
+          sha256sum *.zip SHA256SUMS.txt | sort > ../expected
+          if jq -e 'all(.assets[]; .digest != null)' ../draft.json; then
+            jq -r '.assets[] | (.digest | sub("^sha256:"; "")) + "  " + .name' ../draft.json | sort > ../remote
+          else
+            gh release download "$tag" --dir ../downloaded
+            (cd ../downloaded && sha256sum *) | sort > ../remote
+          fi
+          diff -u ../expected ../remote
+          gh release edit "$tag" --draft=false --latest

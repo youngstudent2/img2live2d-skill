@@ -8,15 +8,15 @@
 
 This skill guides your AI assistant through separating layers, painting in hidden details and rigging head turns, blinks and expressions.
 
-[![Download img2live2d](https://img.shields.io/badge/Skill-ZIP-b73567)](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip)
-[![Download Little Devil Kouhai](https://img.shields.io/badge/VTube_Studio-ZIP-b73567)](https://youngstudent2.github.io/img2live2d-skill/kouhai-vts.zip)
+[![Download img2live2d](https://img.shields.io/badge/Skill-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip)
+[![Download Little Devil Kouhai](https://img.shields.io/badge/VTube_Studio-ZIP-b73567)](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip)
 [![Code license](https://img.shields.io/badge/Code-MIT-665666)](LICENSE)
 
 [Start](#quick-start) · [Screenshots](#screenshots) · [Files](#example-files) · [Tools](docs/tools.md) · [中文](README.md)
 
 <a href="https://youngstudent2.github.io/img2live2d-skill/showcase.mp4"><img src="docs/media/preview.webp" width="990" alt="Little Devil Kouhai. The original illustration stays still on the left as the rig turns, blinks and pouts on the right. Open the full video." /></a>
 
-**[Try it](https://youngstudent2.github.io/img2live2d-skill/demo/)** · **[▶︎ 18s video](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)** · [Project site](https://youngstudent2.github.io/img2live2d-skill/)
+**[Try it](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html)** · **[▶︎ 18s video](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)** · [Project site](https://youngstudent2.github.io/img2live2d-skill/index.en.html)
 
 </div>
 
@@ -24,9 +24,27 @@ This skill guides your AI assistant through separating layers, painting in hidde
 
 ## Quick start
 
-1. [Download the skill](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip). Extract the `img2live2d` folder into the skills directory for your assistant. The example model is a separate download.
-2. Open a new session in the folder that contains your illustration. Use an assistant that can edit images and run local commands.
-3. Replace `character.png` with your filename and try this prompt.
+With Node.js and Git installed, run this command in your project folder and select your AI assistant.
+
+```sh
+npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
+```
+
+<details>
+<summary>Install from a ZIP instead</summary>
+
+[Download the skill](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip), then extract the `img2live2d` folder into your assistant’s skills directory. Check that `img2live2d/SKILL.md` is inside it.
+
+| Assistant | Project directory |
+| :--- | :--- |
+| Codex · Antigravity · Cursor | `.agents/skills` |
+| Claude Code | `.claude/skills` |
+
+We checked that the CLI installed the files in these project folders. End-to-end model production has not been tested in every client.
+
+</details>
+
+Open a new session with an assistant that can edit images and run commands. Replace `character.png` with the name of your illustration.
 
 ```text
 Use img2live2d to rig character.png.
@@ -36,19 +54,11 @@ blinks and a smile. Once I approve it,
 export the model for VTube Studio.
 ```
 
-| Assistant | Skills directory |
-| :--- | :--- |
-| Codex | `~/.codex/skills` |
-| Antigravity | `~/.gemini/config/skills` |
-| Claude Code | `~/.claude/skills` |
-
-Check that `img2live2d/SKILL.md` exists inside that directory.
-
-Choose the [level of detail](skills/img2live2d/references/00_presets_and_spec_matrix.md) with your assistant. For a quick preview, start with T1 or T2. For live tracking in VTube Studio, we recommend T3 or higher. The optional `cook` skill adds more review passes.
+For a quick preview, choose T1 or T2. For live tracking in VTube Studio, start with T3 or higher. The [setup guide](https://youngstudent2.github.io/img2live2d-skill/docs/index.en.html) covers installation and requirements. See the [production tiers](skills/img2live2d/references/00_presets_and_spec_matrix.md) for the optional `cook` review passes.
 
 ## Screenshots
 
-[Little Devil Kouhai](https://youngstudent2.github.io/img2live2d-skill/demo/) has 16 expressions. Move the pointer or drag on the stage to turn her head. Switch to the mesh view to see how the layers bend.
+Move the pointer or drag on the stage to make [Little Devil Kouhai](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html) turn her head. In the [expression gallery](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html), play all 16 expressions or hold one angle and compare smiles.
 
 | Laugh | Pout |
 | :---: | :---: |
@@ -65,18 +75,22 @@ Choose the [level of detail](skills/img2live2d/references/00_presets_and_spec_ma
 
 ## How it works
 
-- **Separate the artwork.** Eyelids, pupils, bangs and clothes need to move independently. The layered PSD keeps them aligned with the illustration.
-- **Paint behind the layers.** When the bangs swing aside, they reveal part of the forehead the artist never had to draw. The assistant fills that area before rigging.
-- **Check the motion.** Turn the head while switching expressions. Watch the jawline as the character laughs, the mouth as she pouts and the join between the neck and collar.
+- **Separate the artwork.** Hide the bangs in the [layer explorer](https://youngstudent2.github.io/img2live2d-skill/explorer/index.en.html) and see which parts of the forehead they cover.
+- **Paint behind the layers.** Fill the missing areas before rigging so the hair can swing aside. Follow the [seven steps](https://youngstudent2.github.io/img2live2d-skill/making-of/index.en.html) from the original drawing to the exported model.
+- **Check the motion.** Watch the jawline as the character laughs and the mouth as she pouts. [Step through the tests](https://youngstudent2.github.io/img2live2d-skill/quality/index.en.html) to catch gaps that appear for a single frame.
 
 ## Example files
 
 | Goal | Little Devil Kouhai |
 | :--- | :--- |
-| Inspect the artwork | [Illustration PNG](examples/little-devil-kouhai/assets/master_4k.png) · [265-layer PSD](https://raw.githubusercontent.com/youngstudent2/img2live2d-skill/main/examples/little-devil-kouhai/assets/kouhai_commercial_200layers_4k.psd) · [Layers](examples/little-devil-kouhai/layers/) · [Source plates](examples/little-devil-kouhai/assets/plates/) |
-| Test the rig | [Web demo](https://youngstudent2.github.io/img2live2d-skill/demo/) · [Local Web Studio](examples/little-devil-kouhai/#web-studio) · [Motion checks](examples/little-devil-kouhai/qa/README.md) |
-| Use VTube Studio | [Download ZIP](https://youngstudent2.github.io/img2live2d-skill/kouhai-vts.zip) · [Setup and hotkeys](examples/little-devil-kouhai/#vtube-studio) |
-| Explore the workflow | [SKILL.md](skills/img2live2d/SKILL.md) · [Commands and guides](docs/tools.md) |
+| Inspect the artwork | [Illustration PNG](examples/little-devil-kouhai/assets/master_4k.png) · [265-layer PSD](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-psd.zip) · [Layers and source images](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-materials.zip) |
+| Run the model locally | [Web Studio](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-web.zip) · [Setup](examples/little-devil-kouhai/#web-studio) · [Motion tests](examples/little-devil-kouhai/qa/README.md) |
+| Stream with VTube Studio | [Model ZIP](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip) · [Setup and hotkeys](examples/little-devil-kouhai/#vtube-studio) |
+| Rebuild the model | [Full project](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-full-project.zip) · [Skill](skills/img2live2d/SKILL.md) · [Tools and guides](docs/tools.md) |
+
+[All downloads](https://youngstudent2.github.io/img2live2d-skill/downloads/index.en.html) · [GitHub Releases](https://github.com/youngstudent2/img2live2d-skill/releases/latest) · [SHA-256 checksums](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/SHA256SUMS.txt)
+
+The VTube Studio package includes a runtime `.moc3` model. An editable Cubism Editor `.cmo3` file is not included.
 
 ## Credits and license
 

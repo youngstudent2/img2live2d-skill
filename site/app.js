@@ -4,7 +4,11 @@ const $=selector=>document.querySelector(selector);
 const stage=$('.stage'),canvas=$('canvas'),status=$('.status'),pause=$('#freeze');
 const demo=document.body.classList.contains('demo');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const poseLabels={smug:'常态',joy:'开心',vowelA:'大笑',wink:'眨眼',angry:'生气',sad:'委屈',shy:'害羞',shock:'惊讶',
+const en=document.documentElement.lang==='en';
+const tr=(zh,english)=>en?english:zh;
+const poseLabels=en?{smug:'Default',joy:'Joy',vowelA:'Laugh',wink:'Wink',angry:'Angry',sad:'Sad',shy:'Shy',shock:'Surprise',
+  puff:'Puff',blep:'Tongue',lean:'Lean in',blink:'Closed',grin:'Grin',pout:'Pout',vowelI:'Vowel I',vowelUO:'Vowel U'}
+  :{smug:'常态',joy:'开心',vowelA:'大笑',wink:'眨眼',angry:'生气',sad:'委屈',shy:'害羞',shock:'惊讶',
   puff:'鼓嘴',blep:'吐舌',lean:'贴近',blink:'闭眼',grin:'呲牙',pout:'嘟嘴',vowelI:'发音 I',vowelUO:'发音 U'};
 if (demo) {
   const portraits=JSON.parse($('#portraits').textContent);
@@ -27,7 +31,7 @@ function paintUI(){
       b.disabled = type==='view' && opts.mode==='parts';
     });
   }
-  const label=opts.paused?'继续动作':'暂停动作';
+  const label=opts.paused?tr('继续动作','Resume motion'):tr('暂停动作','Pause motion');
   pause.title=label;
   pause.setAttribute('aria-label',label);
   pause.querySelector('use').setAttribute('href',opts.paused?'#play':'#pause');
@@ -65,7 +69,7 @@ if (demo) {
   };
   document.onfullscreenchange=()=>{
     const open=Boolean(document.fullscreenElement);
-    expand.setAttribute('aria-label',expand.title=open?'退出全屏':'全屏查看');
+    expand.setAttribute('aria-label',expand.title=open?tr('退出全屏','Exit full screen'):tr('全屏查看','Full screen'));
     expand.querySelector('use').setAttribute('href',open?'#cross':'#icon-expand');
   };
 }
@@ -87,11 +91,11 @@ function error(message) {
   for (const b of document.querySelectorAll('[data-pose],[data-view],[data-mode],#freeze,#reset')) b.disabled=true;
 }
 const timer=setTimeout(()=>{status.hidden=false;},1100);
-status.querySelector('span').textContent='正在加载模型…';
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();error('图形连接中断，请重新加载。')});
+status.querySelector('span').textContent=tr('正在加载模型…','Loading model…');
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();error(tr('图形连接中断，请重新加载。','Graphics connection lost. Please reload.'))});
 try{
   stageAPI=await createStage(canvas,(n,total)=>{
-    status.querySelector('span').textContent='正在加载模型 '+n+' / '+total;
+    status.querySelector('span').textContent=tr('正在加载模型 ','Loading model ')+n+' / '+total;
   });
   clearTimeout(timer);
   status.hidden=true;
@@ -102,7 +106,7 @@ try{
   loop=requestAnimationFrame(tick);
 } catch(err) {
   console.error(err);
-  error(String(err).includes('WebGL2')?'请使用支持 WebGL 2 的浏览器。':'模型加载失败，请检查网络。');
+  error(String(err).includes('WebGL2')?tr('请使用支持 WebGL 2 的浏览器。','Please use a browser with WebGL 2.'):tr('模型加载失败，请检查网络。','Could not load model. Check your connection.'));
 }
 new ResizeObserver(()=>dirty=true).observe(canvas);
 const limit=v=>Math.min(1,Math.max(-1,v));

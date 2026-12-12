@@ -1,0 +1,40 @@
+/* Shared navigation for the showcase and guides */
+.nav.top{z-index:20}
+.nav-end{justify-self:end;display:flex;align-items:center;gap:18px}
+.nav-end .lang,.menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;font-weight:600;font-size:14px}
+.nav-end .lang:hover,.menu-toggle:hover,.menu-toggle[aria-expanded=true]{color:var(--pink)}
+.menu-toggle{display:none}
+.nav .bar{gap:16px}
+.nav .bar nav{gap:clamp(16px,2.4vw,38px)}
+.nav nav a{white-space:nowrap}
+:lang(en) .intro h1{font-size:clamp(42px,4vw,66px)}
+:lang(en) .demo .panel h1{font-size:clamp(26px,2.5vw,40px)}
+:lang(en) .demo .panel p{font-size:15px}
+:lang(en) .panel .button{padding:0 10px}
+@media(max-width:1190px){
+  .nav .bar{width:calc(100% - 64px)}
+  .nav .github span,.nav .github svg:last-child{display:none}
+  .nav .github{width:44px;justify-content:center}
+  .nav-end{gap:6px}
+  .nav .bar nav{gap:16px}
+  html:lang(en) .nav .bar{grid-template-columns:1fr auto min-content}
+}
+@media(max-width:1020px){
+  .nav .bar,html:lang(en) .nav .bar{display:flex;justify-content:space-between;width:calc(100% - 2 * var(--edge));gap:4px}
+  .nav .bar nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--ground);border-block:1px solid var(--rule);padding:14px var(--edge) 26px;box-shadow:0 25px 32px #09070b66}
+  .nav .bar nav.is-open{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .nav nav a{justify-content:start;min-height:48px;padding-left:14px;border-radius:9px}
+  .nav nav a[aria-current]{color:var(--pink);background:#ff8eb30f}
+  .nav nav a::after{display:none}
+  .menu-toggle{display:inline-flex}
+  .nav-end{margin-right:-10px;gap:0}
+}
+@media(max-width:580px){
+  :lang(en) .intro h1{font-size:clamp(30px,8.4vw,44px)}
+  :lang(en) .intro p{font-size:15px;line-height:1.55}
+  :lang(en) .actions .button{font-size:14px;padding-inline:10px;gap:6px}
+  :lang(en) .demo .seg button{min-width:43px;padding-inline:6px;font-size:12px}
+  :lang(en) .demo #faces button{font-size:11px}
+}
+@media(max-width:370px){.nav .identity{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;transition-duration:.001ms!important}}

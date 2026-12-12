@@ -6,6 +6,7 @@ import expressions from './presets.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t*t*(3-2*t);
 const fast = new Set(['eyeOpenL','eyeOpenR','eyeBallX','eyeBallY','mouthOpen','laughWeight','jawDamping']);
+const angles={front:[0,0],left:[-30,0],right:[30,0],up:[0,22],down:[0,-22]};
 function preset(name) {
   const p = expressions[name];
   return {...p, eyeSmileL:p.eyeSmileL ?? p.eyeSmile, eyeSmileR:p.eyeSmileR ?? p.eyeSmile,
@@ -80,6 +81,18 @@ export async function createStage(canvas, progress) {
       bodyAngleX:clamp(pose.bodyAngleX+24*x,-28,28), bodyAngleY:clamp(pose.bodyAngleY+16*y,-22,22),
       bodyAngleZ:clamp(pose.bodyAngleZ-16*x,-24,24),eyeBallX:.95*x,eyeBallY:.85*y,
       browLY:clamp(pose.browLY+.20*y,-1,1),browRY:clamp(pose.browRY+.20*y,-1,1)};
+    const direction=angles[state.direction];
+    if (direction) {
+      // Compare expressions at the same angle, including when animation is paused.
+      const [angleX,angleY]=direction;
+      const fixed={angleX,angleY,angleZ:0,bodyAngleX:angleX*.36,bodyAngleY:angleY*.32,
+        bodyAngleZ:0,eyeBallX:angleX/50,eyeBallY:angleY/44,browLY:pose.browLY,browRY:pose.browRY};
+      Object.assign(target,fixed);
+      if(stopped) Object.assign(params,fixed);
+    } else if(stopped && state.fixed) {
+      params={...pose};
+    }
+    state.fixed=Boolean(direction);
     const rate=.12+.88*ease(Math.min(1,age/.20));
     for (const [k,v] of Object.entries(target)) {
       if(typeof v==='number') params[k]+=(v-params[k])*(1-Math.exp(-time*rate*(fast.has(k)?20:11.5)));
