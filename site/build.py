@@ -59,6 +59,7 @@ def build():
         copy(MODEL / f"src/engine/{engine}.js", OUT / f"engine/{engine}.js")
     (OUT / "presets.js").write_text("export default " + json.dumps(expressions) + ";\n", encoding="utf-8")
     copy(MODEL / "vts/kouhai_v3_VTS_share.zip", OUT / "kouhai-vts.zip")
+    copy(REPO / "docs/media/showcase.mp4", OUT / "showcase.mp4")
     copy(MODEL / "LICENSE-ARTWORK.md", OUT / "artwork-license.txt")
     skill = REPO / "skills/img2live2d"
     with zipfile.ZipFile(OUT / "img2live2d.zip", "w", compression=zipfile.ZIP_DEFLATED) as z:

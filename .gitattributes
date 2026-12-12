@@ -1,4 +1,6 @@
 * text=auto
 *.md text eol=lf
+docs/media/*.webp binary
+docs/media/*.mp4 binary
 .gitattributes text eol=lf
 .gitignore text eol=lf
