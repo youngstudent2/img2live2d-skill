@@ -37,9 +37,9 @@ node skills/img2live2d/scripts/l2d.mjs check-access --project ./my_rig
 
 Antigravity handoff is the default. Replace the sample task before generating. For a Gemini-compatible API, add `--route api` to `init`. Keep keys in environment variables. Use `--probe` only to request model metadata. Only `--execute` submits API edits and may incur charges.
 
-准备好透明图层后，在 `layers.json` 里填写文件、位置和动作绑定。没有驱动的图层保持静止。下面的命令使用同一份清单导出 PSD 与 Web 预览。启动后打开终端打印的地址。
+准备好透明图层后，在 `layers.json` 里填写文件、位置和动作绑定。眼白、虹膜、上睫、嘴等用 `role` 和 `side` 标明。下面的命令使用同一份清单导出 PSD 与 Web 预览。启动后打开终端打印的地址。
 
-Once the cutouts are ready, set the layer paths, offsets and drives in `layers.json`. Layers without drives stay still. Open the local server address printed by the last command.
+Once the cutouts are ready, set the layer paths, offsets and drives in `layers.json`. Mark the role and side of each facial layer. Open the local server address printed by the last command.
 
 ```sh
 node skills/img2live2d/scripts/l2d.mjs psd --project ./my_rig
@@ -47,6 +47,33 @@ node skills/img2live2d/scripts/l2d.mjs validate-psd --file ./my_rig/export/model
 node skills/img2live2d/scripts/l2d.mjs build-web --project ./my_rig
 python -m http.server 0 --bind 127.0.0.1 --directory ./my_rig/web
 ```
+
+<a name="studio"></a>
+
+## 原版工作台与新角色 / Studio
+
+要在独立目录里运行 Antigravity 制作的原版「小恶魔学妹」，使用下面两条命令。Skill 自带原版运行代码。角色图片、PSD 和 VTS 包从完整仓库的示例目录读取，沿用[素材许可](../examples/little-devil-kouhai/LICENSE-ARTWORK.md)。
+
+Run the original character with its V3 solver and artwork from the full repository. Choose an empty output directory outside the source example.
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs studio-original --source examples/little-devil-kouhai --out ./kouhai-studio
+python -m http.server 0 --bind 127.0.0.1 --directory ./kouhai-studio
+```
+
+其他角色运行前面的 `build-web`，共用 Studio 界面和 WebGL 引擎。按角色的图层生成网格、眼睛遮罩和表情参数。若构建前已有 `export/model.psd` 和 `assets/master.png`，工作台会带上副本。分享前核对这些文件的授权。只有主动开启面捕时才会向外部获取 MediaPipe 依赖，详情见[软件说明](../examples/little-devil-kouhai/CREDITS.md)。
+
+For a new character, annotate the [layer roles](../skills/img2live2d/references/10_project_and_studio.md), regenerate the project and mark both camera views in `qa_profile.json`. Check the rights to included PSD and master files before sharing. Camera tracking loads MediaPipe on demand.
+
+```sh
+npm install --no-save --package-lock=false playwright-core
+node skills/img2live2d/scripts/l2d.mjs verify-studio --project ./my_rig --out ./qa/take01
+node skills/img2live2d/scripts/l2d.mjs delivery-gate --project ./my_rig --qa ./qa/take01 --prepare-review
+```
+
+浏览器验收需要 Chrome 或 Chromium。可用 `CHROMIUM_PATH` 指定浏览器。第一条检查命令在临时本机端口依次运行 `studio-parity`、`rig-audit`、`motion-audit`。可加 `--reference-url` 比较其他 Studio。相同角色还可单独运行 `studio-parity --same-model` 核对固定界面。检查结果和首个错误保留在对应目录。
+
+Open `qa/take01/motion-audit/review.html` and examine both cameras at 1× and 0.25×. Record observations and the actual reviewer in the [review draft](../skills/img2live2d/references/11_studio_delivery.md). Rerun the last command without `--prepare-review` to verify the evidence. Use a fresh take after each build change. This gate covers Web output only.
 
 ## 单独预览规格 / Preview a plan
 

@@ -89,6 +89,16 @@ def make_plan(args, project):
         warnings.append('Only one preset. There are no directed pairs to test.')
     cameras = ['close-up', 'full-body'] if video else []
     pairs = n * (n - 1) if video else 0
+    # Real input and facial motion are part of every Studio build. The optional
+    # high-tier video suite above remains independent of this browser gate.
+    studio = None
+    if web:
+        studio = {
+            'commands': ['studio-parity', 'rig-audit', 'motion-audit', 'delivery-gate'],
+            'cameras': ['close-up', 'full-body'], 'minimumSecondsPerCamera': 15,
+            'minimumFps': 24, 'transitionsPerCamera': n * (n - 1),
+            'visualReviewSpeeds': [1, 0.25],
+        }
     installed = detect_cook(project, args.cook_dir)
     requested = args.cook == 'on' or (args.cook == 'auto' and cook['auto'])
     enabled = dynamic and installed and requested
@@ -128,6 +138,9 @@ def make_plan(args, project):
                            (q['critics'], 'blind_review'), (video, 'dual_camera_presets_and_pairs')]:
             if flag:
                 tasks[6].append(task)
+        if studio:
+            tasks[6].extend(['studio-parity', 'rig-audit', 'motion-audit',
+                             'review_motion_at_both_speeds', 'delivery-gate'])
     if vts:
         tasks[7] = ['export_vts', 'check_native_motion_and_expressions']
     yaw, pitch, roll = tier['degrees']
@@ -158,6 +171,7 @@ def make_plan(args, project):
             'videoRegression': video,
         },
         'qaGate': {
+            'studioChecks': studio,
             'preRigInspect': inspect, 'zOrderAudit': order, 'l2dSweep': dynamic and q['sweep'],
             'mathGates': q['math'] if dynamic else 0, 'alphaHaloCi': dynamic and q['alphaHalo'],
             'boundarySweep12': dynamic and q['corners'] == 12, 'boundaryCorners': q['corners'] if dynamic else 0,

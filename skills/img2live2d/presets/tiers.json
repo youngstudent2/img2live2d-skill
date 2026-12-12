@@ -6,7 +6,7 @@
     "motion": "head_only", "degrees": [15, 12, 12], "bodyDeg": 0, "lean": 0,
     "expressions": 3, "features": [], "chains": 0,
     "deliverable": "psd_and_studio", "atlas": 2048,
-    "qa": {"inspect": false, "sweep": false, "zorder": false, "math": 0, "corners": 0, "alphaHalo": false, "plates": 0, "critics": 0, "video": false},
+    "qa": {"inspect": true, "sweep": false, "zorder": false, "math": 0, "corners": 0, "alphaHalo": false, "plates": 0, "critics": 0, "video": false},
     "cook": {"auto": false, "profile": "manual", "maxRounds": null}
   },
   "T2": {

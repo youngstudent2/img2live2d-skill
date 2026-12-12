@@ -2,12 +2,12 @@
 
 **制作新模型需要 Nano Banana 3。** 自动拆件、补画时，请使用 Antigravity 或自行接入支持该模型的图像编辑 API。Skill 不含模型权限、密钥或额度。
 
-**这版可以从自己的立绘新建工程。** [上手指南](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/docs/tools.md) · [补图与断点续做](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/08_plate_generation.md)
+**原版 Studio 随 Skill 一起安装。** [使用指南](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/docs/tools.md#studio) · [动态验收](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/11_studio_delivery.md)
 
-- 补图可以分件验收、复用和重试。图像 API 默认只预览任务，显式执行才提交。
-- 同一份图层清单可以导出分层 PSD 和 WebGL2 预览。导入后要为部件设置动作。
-- 录下转头和表情切换，逐帧检查接缝。导出 VTS 时会检查求解器、表情和混合姿态。
-- 独立安装包附带离线练习工程。发布前自动测试安装、素材缓存、PSD、浏览器回放和 VTS 导出。
+- 直接运行「小恶魔学妹」的原版工作台。新角色也能跟随鼠标、自动眨眼、录制演示视频，按住 Alt 点击可定位图层。
+- 基础绑定加入左右眼遮罩、眼睑、口腔和头部局部网格。实际效果取决于分层与补画质量。
+- `verify-studio` 依次检查真实鼠标操作、眼口形变和双镜头连续运动。可以慢放或跳转到出错帧。
+- `delivery-gate` 核对构建文件和复核记录。缺项保留预览状态，PSD 与原生模型单独验收。
 
 安装 Skill 下载第一项。其余五项是「小恶魔学妹」的示例文件，体验现成模型无需 API。此版保留原有示例模型。
 

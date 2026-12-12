@@ -13,6 +13,12 @@ l2d validate-plate --project DIR [--id ID] [--accept | --reject]
 l2d psd --project DIR [--out FILE]
 l2d validate-psd --file FILE [--project DIR]
 l2d build-web --project DIR
+l2d verify-studio --project DIR --out NEW_DIR [--reference-url URL]
+l2d studio-original --source DIR --out DIR
+l2d delivery-gate --project DIR --qa DIR [--review FILE] [--prepare-review]
+l2d studio-parity --studio-url URL --out NEW_DIR [--reference-url URL [--same-model]]
+l2d rig-audit --studio-url URL --out NEW_DIR
+l2d motion-audit --studio-url URL --out NEW_DIR [--spec FILE] [--profile FILE]
 l2d inspect (--rig FILE | --layers-dir DIR) [--master PNG] (--serve | --pixel X,Y | --outliers | --ownership --profile FILE)
 l2d sweep --rig FILE --profile FILE --out DIR [--trajectory FILE] [--baseline DIR] [--mode seams|boundary|transitions] [--renderer cpu|webgl --studio-url URL]
 l2d selftest [--keep-temp]
@@ -25,7 +31,14 @@ l2d coverage --summary FILE [--summary FILE ...] --spec rig_spec.json [--out FIL
 Use l2d <command> --help for options. Exit 0 = pass, 1 = findings, 2 = invalid/unavailable.`;
 
 async function run() {
+  if(command==='verify-studio')return (await import('./verify_studio.mjs')).verify(args);
+  if (command==='studio-parity'||command==='rig-audit'||
+      command==='motion-audit'&&args.some(a=>a==='--studio-url'||a.startsWith('--studio-url='))&&
+      !args.some(a=>a==='--trajectory'||a.startsWith('--trajectory='))) {
+    return (await import('./studio_audit.mjs')).run(command,args);
+  }
   const handlers = new Map([
+    ['studio-original','studio_original.py'],['delivery-gate','delivery_gate.py'],
     ['doctor','doctor.py'],['plan','plan.py'],['selftest','../fixtures/mini-rig/inject_faults.py'],
     ['init','project.py'],['build-web','project.py'],
     ['psd','psd.py'],['validate-psd','psd.py'],

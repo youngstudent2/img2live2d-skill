@@ -1,5 +1,7 @@
 # Record and replay the motion that exposed a defect
 
+The commands here operate on an existing trajectory. For [Studio delivery](11_studio_delivery.md), run a separate browser `motion-audit --studio-url …` without `--trajectory` to exercise the live controls and capture both cameras. Offline playback alone omits the input path.
+
 Run commands from the installed skill directory. The bundled test requires only the Python QA dependencies and Node.js. Use a fresh output folder on every run.
 
 ```sh

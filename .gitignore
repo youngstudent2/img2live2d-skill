@@ -8,8 +8,7 @@ __pycache__/
 node_modules/
 .venv/
 /export/
-/cook/expressions/
-/cook/details/
+/cook/
 /_site/
 /.taste-skill/
 /site/.taste-skill/

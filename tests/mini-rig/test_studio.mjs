@@ -61,51 +61,91 @@ try{
   });
   await page.goto(origin);
   await page.waitForFunction(()=>document.body.dataset.ready==='true').catch(async err=>{
-    throw Error([await page.innerText('#status'),...errors,err.message].join('\n'));
+    throw Error([await page.innerText('#loading-text'),...errors,err.message].join('\n'));
   });
-  const canvas=page.locator('#preview');
+  const canvas=page.locator('#gl-canvas');
   const proof=async name=>{
     if(process.argv.includes('--keep-temp'))
       await page.screenshot({path:path.join(temp,name+'.png'),fullPage:true});
   };
   await proof('desktop');
-  const shot=()=>canvas.screenshot();
+  // Pixels inside the WebGL buffer only. FPS, slider text and pointer dots cannot pass this test.
+  const shot=()=>canvas.evaluate(c=>c.toDataURL());
   const neutral=await shot();
   const {x,y,width,height}=await canvas.boundingBox();
-  await page.mouse.move(x+width/2,y+height/2);
+  const move=(x0,y0=.45)=>page.mouse.move(x+width*x0,y+height*y0);
+  const camera=()=>page.evaluate(()=>L2DStudio.getCamera());
+  await move(.21);
+  await page.waitForFunction(()=>L2DStudio.getPose().angleX<-.42);
+  const left=await shot();
+  await move(.71);
+  await page.waitForFunction(()=>L2DStudio.getPose().angleX>.37);
+  assert.notEqual(await shot(),left,'The rendered character must follow without a mouse button');
+  const startCam=await camera();
   await page.mouse.down();
-  await page.mouse.move(x+width*.78,y+height*.38,{steps:4});
+  await move(.29,.3);
   await page.mouse.up();
-  assert.ok(+await page.inputValue('#angleX')>.5);
-  assert.ok(+await page.inputValue('#angleY')>.2);
-  assert.ok(!(await shot()).equals(neutral),'Dragging must move visible pixels');
-  await page.click('#reset');
-  await page.click('[data-preset=smile]');
-  assert.equal(await page.getAttribute('[data-preset=smile]','aria-pressed'),'true');
-  await page.click('[data-preset=blink]');
-  assert.ok(+await page.inputValue('#blink')>0);
-  await page.click('#layers');
-  const checks=page.locator('#list input[data-layer]');
+  assert.ok(+await page.inputValue('#angleX')>.35,'dragging should not steal gaze');
+  assert.notEqual((await camera()).panX,startCam.panX);
+  await page.mouse.wheel(0,-150);
+  await page.waitForFunction(z=>L2DStudio.getCamera().zoom>z,startCam.zoom);
+  await page.mouse.dblclick(x+width*.4,y+height*.4);
+  assert.deepEqual(await camera(),startCam);
+  await page.click('[data-mode=manual]');
+  await page.click('#btn-reset-params');
+  await move(.21);
+  assert.equal(+await page.inputValue('#angleX'),0);
+  // The square mini-rig has no face. Unbound presets must not look actionable.
+  for(const name of ['smile','blink']){
+    const button=page.locator('[data-preset='+name+']');
+    if (await button.isEnabled()) {
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+    } else assert.ok(await button.getAttribute('title'));
+  }
+  await page.click('[data-preset=neutral]');
+  const numberOfHits=await page.evaluate(()=>{
+    const {rig,project}=L2DStudio;
+    const [x,y,w,h]=rig.layers[0].bbox;
+    const [sx,sy]=project(x+w*.5,y+h*.5);
+    const c=L2DStudio.canvas;
+    c.dispatchEvent(new PointerEvent('pointerdown',{clientX:sx,clientY:sy,altKey:true}));
+    return document.querySelectorAll('#pixel-result button').length;
+  });
+  assert.ok(numberOfHits>0,'pixel attribution should identify a layer');
+  await page.click('[data-tab=tab-layers]');
+  const checks=page.locator('#layer-tree input[data-layer]');
   assert.equal(await checks.count(),model.layers.length);
   const hidden=await page.evaluate(id=>window.l2dSolveFrame({hiddenLayers:[id]}),model.layers.at(-1).id);
   assert.equal(hidden.order[0],model.layers.at(-1).id);
   assert.equal(hidden.layers[hidden.order[0]].visible,false);
-  await page.fill('#filter','no-such-layer-503');
+  await page.fill('#layer-search','no-such-layer-503');
   assert.ok(await page.isVisible('#empty'));
-  await page.fill('#filter','');
+  await page.fill('#layer-search','');
+  for(const button of await page.locator('.group-title-wrap').all()) await button.click();
   for(const check of await checks.all())await check.uncheck();
   const empty=await shot();
-  assert.ok(!empty.equals(neutral),'No model was drawn');
-  await page.click('#show-all');
-  await page.click('#reset');
-  assert.ok((await shot()).equals(neutral));
-  await page.click('#grid');
-  assert.ok(!(await shot()).equals(neutral));
-  await page.click('#reset');
+  assert.notEqual(empty,neutral,'No model was drawn');
+  await page.click('#btn-all-on');
+  assert.equal(await shot(),neutral);
+  await page.click('#btn-wire-quick');
+  assert.notEqual(await shot(),neutral);
+  await page.click('#btn-wire-quick');
+  await page.click('#btn-explode-quick');
+  assert.notEqual(await shot(),neutral);
+  await page.click('#btn-reset-cam');
+  await page.click('[data-tab=tab-stage]');
+  await page.click('[data-bg=bg-checker]');
+  assert.ok(await page.locator('body.bg-checker').count());
+  const png=page.waitForEvent('download');
+  await page.click('#btn-snapshot');
+  assert.ok((await png).suggestedFilename().endsWith('.png'));
   await page.click('#record');
+  await page.click('[data-tab=tab-drive]');
   await page.fill('#angleX','0.35');
-  const start=parseInt(await page.innerText('#count'));
+  const start=parseInt(await page.locator('#count').textContent());
   await page.waitForFunction(n=>parseInt(document.querySelector('#count').value)>=n,Math.max(4,start+1));
+  await page.click('[data-tab=tab-stage]');
   await page.click('#record');
   const download=page.waitForEvent('download');
   await page.click('#save');
@@ -122,14 +162,16 @@ try{
   assert.deepEqual(solved.layers,clip.frames.at(-1).layers);
   for(const width of [390,320]){
     await page.setViewportSize({width,height:720});
+    await page.waitForTimeout(320);
     await proof('mobile-'+width);
-    const toolbar=await page.locator('.toolbar').boundingBox();
-    const zoom=await page.locator('.zoom').boundingBox();
-    assert.ok(toolbar.x+toolbar.width<=zoom.x,'Mobile toolbar overlap');
-    const preview=await canvas.boundingBox();
-    assert.ok(preview.y+preview.height<=toolbar.y,'Mobile controls obscure model');
+    const toolbar=await page.locator('.hud-top-right').boundingBox();
+    const badge=await page.locator('.hud-top-left').boundingBox();
+    assert.ok(badge.y+badge.height<=toolbar.y,'Mobile toolbar overlap');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow at '+width);
+    await page.click('#btn-panel-toggle');
+    await page.click('#close-sheet');
   }
+
   assert.equal(await canvas.evaluate(el=>el.getContext('webgl2').getError()),0);
   await page.route('**/rig.json',route=>route.fulfill({json:{
     ...model,layers:model.layers.map(layer=>({...layer,drive:{}}))
@@ -154,7 +196,7 @@ try{
   }
   const recorded=await record('export',traj);
   assert.deepEqual(await record('live',poses,'--studio-url',origin),recorded);
-  console.log('WebGL Studio OK: drag, presets, layers, reset, mesh, mobile, export + live solver,',clip.frameCount,'ticks');
+  console.log('WebGL Studio OK: hover, pan, pixel inspector, download, presets, layers, reset, mesh, mobile, export + live solver,',clip.frameCount,'ticks');
 }finally{
   await browser?.close();
   server.close();

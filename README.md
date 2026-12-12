@@ -72,6 +72,12 @@ npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 
 想先看效果可以选 T1 或 T2，准备用于 VTube Studio 直播，建议从 T3 起步。安装和环境要求见[使用手册](https://youngstudent2.github.io/img2live2d-skill/docs/)，多轮精修可参考[制作档位与 `cook` 设置](skills/img2live2d/references/00_presets_and_spec_matrix.md)。
 
+## 在 Studio 里检查动作
+
+新角色从 T1 起就使用[原版 Studio](skills/img2live2d/templates/studio-v3) 的画布、面板和渲染器。鼠标移过画面，眼睛先看过去，头再跟上。按住拖动画布，双击复位。想看接缝，选「眼嘴特写」，按住 Alt 点击可疑位置，就能找到参与合成的图层。
+
+低成本档保留小角度转头、眨眼和口型。要让眼球能转、嘴能张开，需要拆出对应的素材。用 [`verify-studio`](docs/tools.md#studio) 录下近景和全身动作，检查每次表情切换，再用慢放查看断层。缺少绑定或回放时，结果标为预览。
+
 ## 演示截图
 
 移动鼠标或用手指拖动，让[小恶魔学妹](https://youngstudent2.github.io/img2live2d-skill/demo/)跟着你转头。打开[表情画廊](https://youngstudent2.github.io/img2live2d-skill/expressions/)，可以轮播 16 种表情，也可以固定角度，看看微笑和大笑有什么不同。

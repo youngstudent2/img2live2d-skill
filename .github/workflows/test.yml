@@ -49,6 +49,7 @@ jobs:
           node tests/mini-rig/verify_web.mjs --webgl
           node tests/mini-rig/test_motion_web.mjs
           node tests/mini-rig/test_studio.mjs
+          node tests/test_studio_audit.mjs
       - name: Check offline VTS export and reject faulty solvers and expressions
         run: node tests/mini-rig/test_vts_export.mjs
       - name: Verify the archived example and existing VTS download

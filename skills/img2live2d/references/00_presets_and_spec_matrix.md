@@ -28,7 +28,7 @@ The standalone equivalent is `python <skill>/scripts/plan.py` with the same opti
 
 | Tier | Typical use | Layers / folders | Crops | Core + deep-clean plates | Head yaw / pitch / roll | Body / lean | Default presets |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Head preview, blink and mouth | 18–35 / 4–5 | 1–2 | 0–4 + 0 | ±15° / 12° / 12° | Breath only | 3 |
+| T1 | Head turns, gaze, blink and mouth | 18–35 / 4–5 | 1–2 | 0–4 + 0 | ±15° / 12° / 12° | Breath only | 3 |
 | T2 | Bust, gaze and hair motion | 45–80 / 6–7 | 3–4 | 6–10 + 0 | ±22° / 18° / 18° | ±6° / 0 | 4 |
 | T3 | Half-body streaming, independent eyes and lip sync | 90–140 / 8 | 5–7 | 14–18 + 0 | ±30° / 25° / 25° | ±10° / 0.4 | 6 |
 | T4 | Full body, detailed costume, limb and hair motion | 150–210 / 9–10 | 7 | 20–24 + 2–4 | ±35° / 30° / 30° | ±14° / 0.7 | 10 |
@@ -37,9 +37,11 @@ The standalone equivalent is `python <skill>/scripts/plan.py` with the same opti
 
 T5 and T6 also budget for reference expressions. T6 includes four alternate head views and dedicated extreme mouth references. `generation.plannedImages` counts core and clean plates, alternate head views and reference images. Actual API charges depend on reuse, retries and the provider. `roiRange`, `coreRange` and `cleanRange` record the adaptable limits. Initial plans use the upper ROI and folder counts and the lower plate counts. Adjust these to the actual visible regions. T1 can reach zero edits when its small motion reveals no missing surfaces.
 
-| Tier | Checks for a moving model | Review boards / critics | Cook in auto mode if installed |
+**Every Studio delivery** includes [the browser checks](11_studio_delivery.md) in `qaGate.studioChecks`. Keep these checks when resuming an older spec. T1 includes normal pointer following, eye and mouth motion, 15 seconds per camera with at least 24 samples per second, directional switches and a visual review. The `videoRegression` field controls the additional high-tier regression suite. PSD-only plans omit Studio checks.
+
+| Tier | Additional checks for a moving model | Review boards / critics | Cook in auto mode if installed |
 | --- | --- | --- | --- |
-| T1 | Syntax and rest alignment | 0 / 0 | Off |
+| T1 | Syntax, aligned-layer inspection and rest alignment | 0 / 0 | Off |
 | T2 | Rest drift, aligned-layer inspection and four corners | 0 / 0 | Off |
 | T3 | T2, sweep and basic math checks | 6 / 1 | Off, optional |
 | T4 | Inspection, static order audit, sweep, ten math checks and 12 corners | 8 / 1 | Bounded, 3–5 rounds |

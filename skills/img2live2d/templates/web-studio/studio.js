@@ -1,382 +1,605 @@
-/* A small local previewer for atlas-backed meshes. The UI and QA adapter share one solver. */
-(() => {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const canvas = $('preview');
-  const clamp = (n, low, high) => Math.max(low, Math.min(high, Number(n)));
-  const controls = {angleX:'左右', angleY:'抬低头', angleZ:'歪头', blink:'闭眼', mouth:'张嘴'};
-  const limits = {angleX:'yawDeg', angleY:'pitchDeg', angleZ:'rollDeg'};
-  const names = {neutral:'常态',smile:'微笑',blink:'闭眼'};
-  const state = {expression:'neutral',hidden:new Set(),pose:{},grid:false,zoom:1};
-  const fps = 24;
+// Antigravity Studio V3, adapted for project-specific layer manifests.
+// The V3 example keeps its full solver under templates/studio-v3.
+import { WebGLArtMeshRenderer } from './artmesh.js';
 
-  function status(message){
-    $('status').textContent = message;
-    $('status').hidden = !message;
+import { PixelAttributionInspector, screenToCanvas4K } from './pixel-inspector.js';
+
+const $ = id => document.getElementById(id);
+const all = selector => [...document.querySelectorAll(selector)];
+const clamp = (x, lo = -1, hi = 1) => Math.max(lo, Math.min(x, hi));
+const make = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+function pressed(button, on) {
+  button.setAttribute('aria-pressed', String(on));
+  button.classList.toggle('active', on);
+}
+let notice;
+function toast(message) {
+  clearTimeout(notice);
+  $('toast').hidden = false;
+  $('toast').textContent = message;
+  notice = setTimeout(() => $('toast').hidden = true, 3400);
+}
+const canvas = $('gl-canvas');
+const small = matchMedia('(max-width: 800px)');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const has = (obj, key) => Object.hasOwn(obj, key);
+
+async function start() {
+  const response = await fetch('./rig.json', {cache:'no-cache'});
+  if (!response.ok) throw Error('缺少 rig.json，请重新构建工作台。');
+  const rig = await response.json();
+  const [w,h] = rig.canvasSize;
+  const renderer = new WebGLArtMeshRenderer(canvas, w, h);
+  if (!renderer.gl.getContextAttributes().stencil) throw Error('显卡未启用 WebGL 模板缓冲。');
+  rig.layers.forEach((d,i) => d.zExplode ??= 2*i / Math.max(1,rig.layers.length-1) - 1);
+  await renderer.loadRig(rig, (n,m) => $('loading-text').textContent = '正在加载图集 '+n+' / '+m);
+  // Runtime visibility is a separate mask, so initially hidden art remains switchable.
+  const solver = window.L2DBinding.create({...rig,layers:rig.layers.map(l=>({...l,visible:true}))});
+  const presets = {neutral:{}, ...rig.presets};
+  const limits = {angleX:rig.motionRange?.yawDeg ?? 15, angleY:rig.motionRange?.pitchDeg ?? 12,
+    angleZ:rig.motionRange?.rollDeg ?? 12};
+  const eye = Object.values(rig.binding?.eyes || {}).some(v => v?.iris);
+  const lips = !!rig.binding?.mouth?.line;
+  const authored = k => rig.layers.some(l => {
+    const v = l.drive?.[k];
+    return Array.isArray(v) ? v.some(Boolean) : !!v;
+  });
+  const anyHead = !!rig.binding?.head;
+  const controls = [
+    ['angleX','头部左右转',anyHead || authored('angleX')],
+    ['angleY','头部上下抬',anyHead || authored('angleY')],
+    ['angleZ','头部歪头',anyHead || authored('angleZ')],
+    ['gazeX','视线左右',eye], ['gazeY','视线上下',eye],
+    ['blink','双眼闭合',eye && anyHead], ['mouth','张嘴程度',lips && anyHead],
+    ['smile','微笑',lips]
+  ];
+  if (eye) controls.push(['blinkL','左眼闭合',true],['blinkR','右眼闭合',true]);
+  if (anyHead && rig.motionRange?.bodyDeg>0) {
+    limits.bodyX=limits.bodyY=rig.motionRange.bodyDeg;
+    controls.push(['bodyX','身体转向',true],['bodyY','身体俯仰',true]);
   }
-
-  function program(gl){
-    const result=gl.createProgram();
-    function attach(type,source){
-      const s=gl.createShader(type);
-      gl.shaderSource(s,'#version 300 es\n'+source);
-      gl.compileShader(s);
-      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
-      gl.attachShader(result,s);
-      gl.deleteShader(s);
+  const defaults = Object.fromEntries(controls.map(([k])=>[k,0]));
+  delete defaults.blinkL; delete defaults.blinkR;
+  Object.assign(defaults,{bodyX:0,bodyY:0,breath:0,lagX:0,lagY:0,time:0});
+  const unit = k => ['blink','blinkL','blinkR','mouth','smile'].includes(k);
+  function normalize(input = {}) {
+    const name = input.expression ?? 'neutral';
+    if (!has(presets,name)) throw Error('未知表情 '+name);
+    const pose = {...defaults,...presets[name],...input,...input.normalized};
+    for (const k of [...Object.keys(defaults),'blinkL','blinkR']) {
+      if (!has(pose,k)) continue;
+      if (!Number.isFinite(pose[k])) throw Error('无效参数 '+k);
+      if (k !== 'time') pose[k] = clamp(pose[k],unit(k)?0:-1);
     }
-    attach(gl.VERTEX_SHADER,[
-      'layout(location=0) in vec2 pos;',
-      'layout(location=1) in vec2 uv;',
-      'uniform vec2 center,scale; out vec2 texCoord;',
-      'void main(){texCoord=uv;gl_Position=vec4((pos-center)*scale,0.,1.);}'
-    ].join('\n'));
-    attach(gl.FRAGMENT_SHADER,[
-      'precision highp float;in vec2 texCoord;out vec4 color;',
-      'uniform sampler2D atlas;uniform float opacity;uniform int pass;',
-      'void main(){vec4 t=texture(atlas,texCoord);float a=t.a*opacity;',
-      'if(pass==1 && t.a<0.16) discard;',
-      'if(pass==2) color=vec4(0.1,0.75,0.68,0.8);',
-      'else if(pass==3)color=vec4(mix(vec3(1.),t.rgb,a),1.);',
-      'else color=vec4(t.rgb*a,a);}'
-    ].join('\n'));
-    gl.linkProgram(result);
-    if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(result));
-    gl.useProgram(result);
-    return Object.fromEntries(['center','scale','pass','opacity'].map(k=>[k,gl.getUniformLocation(result,k)]));
+    delete pose.normalized;
+    delete pose.hiddenLayers;
+    delete pose.expression;
+    return pose;
   }
-
-  async function texture(gl,entry){
-    const url=new URL(typeof entry==='string'?entry:entry.file,location.href);
-    if(url.origin!==location.origin)throw Error('图集应放在本地项目内。');
-    const image=new Image();
-    image.src=url.href;
-    try{await image.decode()}catch{throw Error('无法读取图集 '+url.pathname)}
-    if(Math.max(image.naturalWidth,image.naturalHeight)>gl.getParameter(gl.MAX_TEXTURE_SIZE))
-      throw Error('图集尺寸超过设备上限，请使用较小的图集。');
-    const tex=gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D,tex);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
-    for(const dim of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
-      gl.texParameteri(gl.TEXTURE_2D,dim,gl.CLAMP_TO_EDGE);
-    for(const filter of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
-      gl.texParameteri(gl.TEXTURE_2D,filter,gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-    return tex;
+  const initialHidden = rig.layers.filter(l=>l.visible===false).map(l=>l.id);
+  const hidden = new Set(initialHidden);
+  // Keep the public replay function stateless, including visibility and inertia.
+  function solve(input = {}) {
+    const raw = solver.solve(normalize(input)).layers;
+    const layers = Object.create(null), inactive = [], active = [];
+    const omit = new Set(input.hiddenLayers ?? initialHidden);
+    for (const d of rig.layers) {
+      const part = raw[d.id];
+      if (omit.has(d.id) || (d.generated && omit.has(d.owner)) || part.visible===false || part.opacity<=0.004 ||
+          (d.clipBy && (omit.has(d.clipBy) || raw[d.clipBy]?.visible===false))) {
+        inactive.push(d.id);
+        layers[d.id]={visible:false};
+      } else {
+        active.push(d.id);
+        layers[d.id]={verts:Array.from(new Float32Array(part.verts)),opacity:part.opacity??1,visible:true};
+      }
+    }
+    return {order:[...inactive,...active],layers};
   }
-
-  function mesh(gl,def){
-    const {verts,uvs}=def.mesh,indices=def.mesh.tris??def.mesh.indices;
-    const vao=gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    function attr(slot,values,usage){
-      const buf=gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-      gl.bufferData(gl.ARRAY_BUFFER,values,usage);
-      gl.enableVertexAttribArray(slot);
-      gl.vertexAttribPointer(slot,2,gl.FLOAT,false,0,0);
-      return buf;
-    }
-    const curPos=new Float32Array(verts);
-    const pos=attr(0,curPos,gl.DYNAMIC_DRAW);
-    attr(1,new Float32Array(uvs),gl.STATIC_DRAW);
-    // Triangles first, then line indices in the same element buffer.
-    const data=new Uint32Array(indices.length*3);
-    data.set(indices);
-    for(let i=0;i<indices.length;i+=3){
-      const a=indices[i],b=indices[i+1],c=indices[i+2];
-      data.set([a,b,b,c,c,a],indices.length+i*2);
-    }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data,gl.STATIC_DRAW);
-    const [x,y,w,h]=def.bbox;
-    const drive=def.drive||{};
-    return {def,curPos,pos,vao,count:indices.length,drive,
-      pivot:drive.pivot??[x+w/2,y+h/2]};
+  const title = rig.name && rig.name!=='Live2D' ? rig.name : 'Live2D Studio';
+  document.title = title;
+  document.querySelector('.brand-title').textContent = title;
+  $('resolution').textContent = (rig.tier ? rig.tier+' · ' : '')+w+' × '+h;
+  $('meta-layer-count').textContent = rig.layers.length+' 图层';
+  $('meta-tri-count').textContent = rig.layers.reduce((sum,d)=>sum+d.mesh.tris.length/3,0).toLocaleString('en-US')+' 三角面';
+  document.querySelector('[data-tab="tab-layers"]').textContent=rig.layers.length+' 图层';
+  const files = window.studioFiles || [];
+  if (files.includes('master.png')) {
+    const master=new Image();
+    master.alt='原画';
+    master.src='./master.png';
+    $('original').append(master);
+    $('resources').hidden=$('original').hidden=false;
   }
+  if (files.includes('model.psd')) $('resources').hidden = $('btn-download-psd').hidden = false;
 
-  function deform(layer,pose,vertices){
-    const {def,drive,pivot:[cx,cy]}=layer;
-    const [xx,xy]=drive.angleX??[0,0], [yx,yy]=drive.angleY??[0,0];
-    const x=cx+xx*pose.angleX+yx*pose.angleY, y=cy+xy*pose.angleX+yy*pose.angleY;
-    const angle=(drive.angleZ||0)*pose.angleZ*Math.PI/180;
-    const c=Math.cos(angle), s=Math.sin(angle);
-    const stretch=(drive.blink?1-.94*pose.blink:1)*(drive.mouth?1+pose.mouth:1);
-    const source=def.mesh.verts;
-    for(let i=0;i<source.length;i+=2){
-      const dx=source[i]-cx,dy=(source[i+1]-cy)*stretch;
-      vertices[i]=x+dx*c-dy*s;
-      vertices[i+1]=y+dx*s+dy*c;
-    }
+  let mode='cursor', expression='neutral', pose={...defaults}, base={...defaults};
+  let elapsed=0, lagX=0, lagY=0, physics=1, frame, drawList, features;
+  let explode=0, wire=false, frozen=false, raf, last=performance.now();
+  let camera={zoom:.94,panX:0,panY:0,orbitYaw:0,orbitPitch:0}, view='full', effective;
+  const pointer={x:0,y:0,drag:null};
+  const getPose=()=>({...pose,expression});
+  const sliders = new Map();
+
+  function setMode(next) {
+    if (!['manual','cursor','idle'].includes(next)) throw Error('未知驱动模式');
+    if (next==='manual' && mode!=='manual') {
+      base={...pose,time:0,lagX:0,lagY:0,breath:0};
+      delete base.blinkL; delete base.blinkR;
+    } else if (next!=='manual' && next!==mode) base=normalize({expression});
+    mode=next;
+    for(const b of all('[data-mode]')) pressed(b,b.dataset.mode===mode);
   }
+  function highlight(name) {
+    expression=name;
+    for (const b of all('[data-expr]')) pressed(b,b.dataset.expr===name);
+  }
+  function setPose(input={}) {
+    setMode('manual');
+    const next=normalize(input);
+    highlight(input.expression??'neutral');
+    base={...next}; pose=next; lagX=next.angleX; lagY=next.angleY;
+    render();
+  }
+  function applyExpression(name) {
+    const next=normalize({expression:name});
+    highlight(name);
+    base=next;
+    if(mode==='manual' || reduced.matches) { pose={...base}; render(); }
+  }
+  for(const b of all('[data-mode]')) b.onclick=()=>setMode(b.dataset.mode);
+  for(const [key,label,enabled] of controls) {
+    const item=make('label','slider-item'), head=make('span','slider-head');
+    const text=label+(limits[key]?' (±'+limits[key]+'°)':'');
+    const value=make('span','num');
+    head.append(make('span','',text),value);
+    const input=make('input');
+    Object.assign(input,{type:'range',id:key,min:unit(key)?0:-1,max:1,step:.001,value:0,disabled:!enabled});
+    input.dataset.param=key;
+    input.setAttribute('aria-label',label);
+    if(!enabled) item.title='未绑定'+label;
+    input.oninput=()=>{
+      setMode('manual');
+      if(key==='blink'){delete base.blinkL;delete base.blinkR}
+      base[key]=Number(input.value);
+      pose={...base};
+      render();
+    };
+    item.append(head,input); $('param-sliders').append(item); sliders.set(key,{input,value});
+  }
+  if(!controls.some(([, ,ok])=>ok)) {
+    const node=make('p','status-banner','仅有静态图层。请完成眼、口和头部绑定。');
+    node.id='unbound'; $('param-sliders').before(node);
+  }
+  const exprNames={neutral:'常态',smile:'微笑',blink:'闭眼',laugh:'大笑',angry:'生气',sad:'伤心',wink:'眨眼',pout:'鼓嘴'};
+  for(const [key,preset] of Object.entries(presets)) {
+    const btn=make('button','expr-btn',exprNames[key]??key);
+    btn.dataset.expr=btn.dataset.preset=key;
+    btn.disabled=key!=='neutral' && !controls.some(([k,,enabled])=>enabled && preset[k]) && !((preset.blinkL||preset.blinkR)&&eye);
+    if(btn.disabled) btn.title='该表情需要的部件尚未绑定';
+    btn.onclick=()=>applyExpression(key);
+    $('expressions').append(btn);
+  }
+  $('chk-autoblink').disabled=!controls[5][2];
+  $('chk-autoblink').checked=controls[5][2]&&!reduced.matches;
+  $('chk-synergy').disabled=!eye&&!lips;
+  $('btn-reset-params').onclick=()=>{
+    pointer.x=pointer.y=lagX=lagY=0;
+    base=normalize(); pose={...base}; highlight('neutral'); render();
+  };
 
-  async function start(){
-    if(location.protocol==='file:')throw Error('请在 web 目录启动本地 HTTP 服务，再用浏览器访问。');
-    const response=await fetch('./rig.json',{cache:'no-store'});
-    if(!response.ok)throw Error('找不到 rig.json，请重新构建网页。');
-    const rig=await response.json();
-    const [w,h]=rig.canvasSize;
-    const gl=canvas.getContext('webgl2',{alpha:true,stencil:true,antialias:true,premultipliedAlpha:true});
-    if(!gl||!gl.getContextAttributes().stencil)throw Error('浏览器需要支持 WebGL 2 和模板缓冲。');
-    const uniforms=program(gl);
-    const textures=await Promise.all(rig.atlases.map(x=>texture(gl,x)));
-    const layers=new Map(rig.layers.map(def=>[def.id,mesh(gl,def)]));
-    const presets={neutral:{},...rig.presets};
-    const range=rig.motionRange||{};
-    const bound=Object.keys(controls).filter(key=>rig.layers.some(({drive})=>{
-      const value=drive?.[key];
-      return Array.isArray(value)?value.some(Boolean):Boolean(value);
-    }));
-    const visible=def=>def.visible??def.defaultVisible??true;
-    const initialHidden=rig.layers.filter(l=>!visible(l)).map(l=>l.id);
+  const groups=new Map(), rows=new Map(), cards=[];
+  for(const d of [...rig.layers].reverse()) {
+    const name=d.group || '图层';
+    if(!groups.has(name)) groups.set(name,[]);
+    groups.get(name).push(d);
+  }
+  function showLayer(id,on) { if(on) hidden.delete(id); else hidden.add(id); }
+  function updateTree() {
+    for (const [id,row] of rows) {
+      row.input.checked=!hidden.has(id);
+      row.node.classList.toggle('off',!row.input.checked);
+    }
+    for(const {items,check} of cards) {
+      const n=items.filter(d=>!hidden.has(d.id)).length;
+      check.checked=n===items.length;
+      check.indeterminate=n>0 && n<items.length;
+    }
+    const hideAcc=accessories.length>0 && accessories.every(d=>hidden.has(d.id));
+    $('btn-toggle-acc').textContent=hideAcc?'显示饰品':'隐藏饰品';
+    pressed($('btn-toggle-acc'),hideAcc);
+    if(frame) render();
+  }
+  for (const [name,items] of groups) {
+    const node=make('div','group-card'), head=make('div','group-head'), check=make('input');
+    const button=make('button','group-title-wrap',name), list=make('div','group-body');
+    const count=make('span','group-count',items.length);
+    button.append(count);
+    button.setAttribute('aria-expanded','false');
+    button.onclick=()=>button.setAttribute('aria-expanded',String(node.classList.toggle('open')));
+    check.type='checkbox'; check.setAttribute('aria-label','显示分组 '+name);
+    check.onchange=()=>{ for(const d of items) showLayer(d.id,check.checked); updateTree(); };
+    head.append(button,check); node.append(head,list);
+    for (const d of items) {
+      const line=make('label','layer-row'), input=make('input');
+      input.type='checkbox'; input.dataset.layer=d.id;
+      input.onchange=()=>{showLayer(d.id,input.checked);updateTree()};
+      line.append(input,make('span','layer-name',d.label || d.id),make('span','layer-z',d.mesh.tris.length/3+' △'));
+      line.title=d.id;
+      rows.set(d.id,{input,node:line});
+      list.append(line);
+    }
+    cards.push({node,items,check,button,count});
+    $('layer-tree').append(node);
+  }
+  const empty=make('p','hint-text','没有匹配的图层。请更换关键词。');
+  empty.id='empty'; empty.hidden=true; $('layer-tree').append(empty);
+  $('layer-search').oninput=e=>{
+    const q=e.target.value.trim().toLowerCase();
+    let total=0;
+    for(const {node,items,count,button} of cards) {
+      let n=0;
+      for(const d of items) {
+        const match=[d.id,d.label,d.group,d.role].join(' ').toLowerCase().includes(q);
+        rows.get(d.id).node.hidden=!match;
+        if(match) n++;
+      }
+      node.hidden=!n;
+      node.classList.toggle('open',!!q);
+      button.setAttribute('aria-expanded',String(!!q));
+      count.textContent=n;
+      total+=n;
+    }
+    empty.hidden=!!total;
+  };
+  const accessories=rig.layers.filter(d=>d.role==='accessory'||/accessor|ornament|发饰|饰品/i.test(d.id+' '+d.label));
+  $('btn-toggle-acc').disabled=!accessories.length;
+  if(!accessories.length) $('btn-toggle-acc').title='未拆分饰品图层';
+  $('btn-toggle-acc').onclick=()=>{
+    const on=accessories.every(d=>hidden.has(d.id));
+    for(const d of accessories) showLayer(d.id,on);
+    updateTree();
+  };
+  function isolate(test) {
+    for(const d of rig.layers) showLayer(d.id,test(d));
+    updateTree();
+  }
+  const isBody=d=>/^(body|tail|neck)$/.test(d.role) || /body|tail|dress|clothes|身体|服饰/i.test(d.group+' '+d.id);
+  $('btn-all-on').onclick=()=>isolate(()=>true);
+  $('btn-body-only').onclick=()=>isolate(isBody);
+  $('btn-head-only').onclick=()=>isolate(d=>!isBody(d));
+  $('btn-body-only').disabled=!rig.layers.some(isBody);
+  $('btn-head-only').disabled=rig.layers.every(isBody);
+  updateTree();
 
-    function parameters(input){
-      const key=input.expression??'neutral';
-      if(!Object.hasOwn(presets,key))throw Error('未知表情 '+key);
-      const values={...presets[key],...input,...input.normalized};
-      const pose={};
-      for(const k of Object.keys(controls)){
-        pose[k]=clamp(values[k]??0,limits[k]?-1:0,1);
-        if(!Number.isFinite(pose[k]))throw Error('无效参数 '+k);
-      }
-      return pose;
+  function focus(kind='full') {
+    view=kind;
+    const [x,y,width,height]=rig.binding?.head || [w*.25,h*.12,w*.5,h*.36];
+    const space=innerWidth-(centered()?0:336);
+    const fit=(width,height)=>clamp(Math.min(innerHeight/height,space/width)*h/innerHeight,.25,4.2);
+    const hud=!document.body.classList.contains('hud-hidden');
+    const top=hud ? (innerWidth>1110?55:innerHeight<=570?50:innerWidth<=800?116:155) : 0;
+    const bottom=hud ? document.querySelector('.hud-bottom').offsetHeight + 28 : 0;
+    const visibleHeight=Math.max(.44,1-(top+bottom)/innerHeight);
+    let zoom=fit(w*1.04,h/Math.min(.96,visibleHeight*1.045)), panY=(bottom-top)/(innerHeight*zoom), panX=0;
+    if(kind==='face') {
+      zoom=fit(width*1.5,height*1.45);
+      panX=(w-2*x-width)/h; panY=(2*y+height-h)/h;
+    } else if(kind==='body') {
+      zoom=fit(w*.92,h*.67); panY=.39;
     }
-    // Fixed-clock pose queries never depend on pointer state, zoom or the browser clock.
-    function solve(input={}){
-      const pose=parameters(input);
-      const hidden=new Set(input.hiddenLayers??initialHidden);
-      const result=Object.create(null),inactive=[],active=[];
-      for(const [id,layer] of layers){
-        if(hidden.has(id)||layer.def.opacity===0){
-          result[id]={visible:false};
-          inactive.push(id);
-          continue;
-        }
-        const vertices=new Float32Array(layer.curPos.length);
-        deform(layer,pose,vertices);
-        result[id]={verts:Array.from(vertices),opacity:layer.def.opacity??1,visible:true};
-        active.push(id);
-      }
-      return {order:inactive.concat(active),layers:result};
+    setCamera({zoom,panX,panY,orbitYaw:0,orbitPitch:0});
+    view=kind;
+  }
+  function setCamera(opts) {
+    view='custom';
+    for(const k of Object.keys(camera)) if(Number.isFinite(opts[k])) camera[k]=opts[k];
+    camera.zoom=clamp(camera.zoom,.25,4.2);
+    $('rng-zoom').value=Math.round(camera.zoom*100);
+    $('val-zoom').textContent=$('rng-zoom').value+'%';
+  }
+  function centered() {
+    return small.matches || ['panel-collapsed','hud-hidden','demo-model-focus'].some(c=>document.body.classList.contains(c));
+  }
+  function setView(opts) {
+    if(opts.focus) focus(opts.focus);
+    if(Number.isFinite(opts.zoom)) setCamera(opts);
+    render();
+  }
+  function resize() {
+    renderer.resize(innerWidth,innerHeight,Math.min(2,devicePixelRatio || 1));
+    if(view!=='custom') focus(view);
+  }
+  function project(x,y) {
+    const m=renderer.buildMvp(effective,explode);
+    const q=m[3]*x+m[7]*y+m[15];
+    return [(1+(m[0]*x+m[4]*y+m[12])/q)*canvas.width*.5,
+            (1-(m[1]*x+m[5]*y+m[13])/q)*canvas.height*.5];
+  }
+  function showPanel(open) {
+    document.body.classList.toggle('panel-collapsed',!open);
+    $('studio-panel').inert=!open;
+    pressed($('btn-panel-toggle'),open);
+    $('btn-panel-toggle').setAttribute('aria-expanded',String(open));
+    if(frame) resize();
+  }
+  function toggleHud() {
+    const clean=document.body.classList.toggle('hud-hidden');
+    for(const el of all('.hud-el')) el.inert=clean || (el.id==='studio-panel' && document.body.classList.contains('panel-collapsed'));
+    $('btn-hud-restore').inert=!clean;
+    if(clean) canvas.focus();
+    resize();
+  }
+  for(const tab of all('[data-tab]')) tab.onclick=()=>{
+    for(const other of all('[data-tab]')) pressed(other,other===tab);
+    for(const pane of all('.tab-pane')) pane.classList.toggle('active',tab.dataset.tab===pane.id);
+  };
+  $('btn-panel-toggle').onclick=()=>showPanel(document.body.classList.contains('panel-collapsed'));
+  $('close-sheet').onclick=()=>showPanel(false);
+  $('btn-hud-hide').onclick=$('btn-hud-restore').onclick=toggleHud;
+  $('btn-hud-restore').inert=true;
+  small.addEventListener('change',()=>showPanel(!small.matches));
+  window.addEventListener('resize',resize);
+  window.addEventListener('keydown',e=>{
+    if(e.target.matches('input,textarea,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey ||
+        document.querySelector('.demo-modal-backdrop:not(.hidden)')) return;
+    if(e.key.toLowerCase()==='h') toggleHud();
+    if(e.key==='Escape') {
+      if(document.body.classList.contains('hud-hidden')) toggleHud();
+      else if(small.matches) showPanel(false);
     }
-    function pass(layer,mode,opacity=1){
-      gl.bindVertexArray(layer.vao);
-      gl.bindTexture(gl.TEXTURE_2D,textures[layer.def.atlas??0]);
-      gl.uniform1i(uniforms.pass,mode);
-      gl.uniform1f(uniforms.opacity,opacity);
-      if(mode===2)gl.drawElements(gl.LINES,layer.count*2,gl.UNSIGNED_INT,layer.count*4);
-      else gl.drawElements(gl.TRIANGLES,layer.count,gl.UNSIGNED_INT,0);
+  });
+  function setExplode(amount) {
+    explode=clamp(amount,0,1);
+    $('rng-explode').value=Math.round(100*explode);
+    $('val-explode').textContent=$('rng-explode').value+'%';
+    pressed($('btn-explode-quick'),explode>0);
+    camera.orbitYaw=explode ? -.86 : 0;
+    camera.orbitPitch=explode ? .13 : 0;
+  }
+  function setWire(on) {
+    $('chk-wireframe').checked=wire=on;
+    pressed($('btn-wire-quick'),wire);
+  }
+  function resetView() { setExplode(0);focus(); }
+  $('btn-explode-quick').onclick=()=>setExplode(explode?0:.77);
+  $('rng-explode').oninput=e=>setExplode(+e.target.value/100);
+  $('btn-wire-quick').onclick=()=>setWire(!wire);
+  $('chk-wireframe').onchange=e=>setWire(e.target.checked);
+  $('btn-reset-cam').onclick=resetView;
+  $('rng-zoom').oninput=e=>setCamera({zoom:Number(e.target.value)/100});
+  $('rng-physics').oninput=e=>{physics=Number(e.target.value)/100; $('val-physics').textContent=e.target.value+'%'};
+  for(const k of ['full','body','face']) $('btn-focus-'+k).onclick=()=>{focus(k);if(small.matches)showPanel(false)};
+  canvas.ondblclick=resetView;
+  canvas.onwheel=e=>{
+    e.preventDefault();
+    const old=camera.zoom;
+    setCamera({zoom:old*Math.exp(-e.deltaY*.0013)});
+    const dx=2*e.clientX-innerWidth+(centered()?0:336), dy=innerHeight-2*e.clientY;
+    camera.panX+=dx/innerHeight*(1/camera.zoom-1/old);
+    camera.panY+=dy/innerHeight*(1/camera.zoom-1/old);
+  };
+  function aim(e) {
+    const rect=canvas.getBoundingClientRect();
+    pointer.x=clamp((e.clientX-rect.left)*2/rect.width-1);
+    pointer.y=clamp(1-(e.clientY-rect.top)*2/rect.height);
+  }
+  canvas.onpointermove=e=>{
+    if(document.body.classList.contains('demo-recording-active')) return;
+    if(!pointer.drag) { if(!e.buttons && !e.altKey && !picking) aim(e); return; }
+    const p=pointer.drag;
+    if(e.pointerId!==p.id) return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(e.pointerType==='touch' && !explode && !e.shiftKey) {aim(e);return}
+    p.x=e.clientX;p.y=e.clientY;
+    view='custom';
+    if(explode || e.shiftKey) {
+      camera.orbitYaw=clamp(camera.orbitYaw+dx*.0075,-1.25,1.25);
+      camera.orbitPitch=clamp(camera.orbitPitch+dy*.0055,-.55,.55);
+    } else {
+      camera.panX+=2*dx/innerHeight/camera.zoom;
+      camera.panY-=2*dy/innerHeight/camera.zoom;
     }
-    function draw(){
-      const ratio=Math.min(devicePixelRatio||1,2,2048/Math.max(canvas.clientWidth,canvas.clientHeight,1));
-      const width=Math.max(1,Math.round(canvas.clientWidth*ratio));
-      const height=Math.max(1,Math.round(canvas.clientHeight*ratio));
-      if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-      gl.viewport(0,0,width,height);
-      const factor=2*state.zoom*.93*Math.min(width/w,height/h);
-      gl.uniform2f(uniforms.center,w/2,h/2);
-      gl.uniform2f(uniforms.scale,factor/width,-factor/height);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.BLEND);
-      const list=[];
-      for(const layer of layers.values()){
-        deform(layer,state.pose,layer.curPos);
-        gl.bindBuffer(gl.ARRAY_BUFFER,layer.pos);
-        gl.bufferSubData(gl.ARRAY_BUFFER,0,layer.curPos);
-      }
-      for(const [id,layer] of layers){
-        const def=layer.def,opacity=def.opacity??1;
-        const show=!state.hidden.has(id);
-        list.push({id,opacity,visible:show});
-        if(!show||opacity<=0)continue;
-        const mask=def.clipBy||def.inverseClipBy;
-        if(mask){
-          if(!layers.has(mask))throw Error('找不到遮罩 '+mask);
-          gl.enable(gl.STENCIL_TEST);
-          gl.clear(gl.STENCIL_BUFFER_BIT);
-          gl.stencilFunc(gl.ALWAYS,1,255);
-          gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
-          gl.colorMask(false,false,false,false);
-          pass(layers.get(mask),1);
-          gl.colorMask(true,true,true,true);
-          gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
-          gl.stencilFunc(def.inverseClipBy?gl.NOTEQUAL:gl.EQUAL,1,255);
-        }
-        if(def.blend==='multiply')gl.blendFuncSeparate(gl.DST_COLOR,gl.ZERO,gl.ZERO,gl.ONE);
-        else if(def.blend==='add')gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
-        else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-        pass(layer,def.blend==='multiply'?3:0,opacity);
-        if(state.grid){
-          gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-          pass(layer,2);
-        }
-        gl.disable(gl.STENCIL_TEST);
-      }
-      return list;
+  };
+  let inspector, picking=false;
+  function pick(e) {
+    if(explode || camera.orbitYaw || camera.orbitPitch) {
+      toast('请先退出 3D 视角，再点选图层。'); return;
     }
-
-    const inputs={},buttons=new Map(),checks=new Map();
-    const title=rig.name||rig.title||'模型工作室';
-    $('name').textContent=title;
-    document.title=title+' · img2live2d';
-    $('meta').textContent=w+' × '+h+'　·　'+layers.size+' 层';
-    $('unbound').hidden=bound.length>0;
-    function refresh(){
-      for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(key===state.expression));
-      for(const [key,el] of Object.entries(inputs)){
-        el.value=state.pose[key];
-        const deg=range[limits[key]];
-        el.nextElementSibling.value=deg?Math.round(deg*state.pose[key])+'°':Math.round(state.pose[key]*100)+'%';
-      }
-      draw();
+    if(!inspector) {
+      const surface=make('canvas'), ctx=surface.getContext('2d',{willReadFrequently:true});
+      inspector=new PixelAttributionInspector(rig,renderer.atlasImages.map(img=>{
+        surface.width=img.width;surface.height=img.height;ctx.drawImage(img,0,0);
+        return ctx.getImageData(0,0,img.width,img.height);
+      }));
+      surface.width=surface.height=0;
     }
-    function choose(key){
-      state.expression=key;
-      state.pose=parameters({expression:key});
-      refresh();
-    }
-    for(const [key,label] of Object.entries(controls)){
-      const row=document.createElement('label'),input=document.createElement('input');
-      input.type='range';input.min=limits[key]?-1:0;input.max=1;input.step=.01;
-      input.id=key;
-      input.disabled=!bound.includes(key);
-      if(input.disabled)input.title='尚未绑定图层';
-      input.setAttribute('aria-label',label);
-      input.oninput=()=>{state.pose[key]=Number(input.value);refresh()};
-      row.append(label,input,document.createElement('output'));
-      $('sliders').append(row);inputs[key]=input;
-    }
-    for(const [key,preset] of Object.entries(presets)){
-      const b=document.createElement('button');
-      b.textContent=preset.label??(Object.hasOwn(names,key)?names[key]:key);
-      b.dataset.preset=key;
-      const unbound=key!=='neutral'&&!Object.keys(preset).length;
-      if(unbound)b.textContent+=' · 待绑定';
-      b.disabled=!bound.length||unbound;
-      b.onclick=()=>choose(key);
-      $('presets').append(b);
-      buttons.set(key,b);
-    }
-    for(const def of [...rig.layers].reverse()){
-      const row=document.createElement('label'),check=document.createElement('input');
-      const name=document.createElement('span'),group=document.createElement('small');
-      name.textContent=def.label||def.name||def.id;
-      group.textContent=def.group||'';
-      check.type='checkbox';check.dataset.layer=def.id;
-      check.onchange=()=>{
-        if(check.checked) state.hidden.delete(def.id);
-        else state.hidden.add(def.id);
-        draw();
+    inspector.prepareFrame(renderer.layers);
+    const {x,y}=screenToCanvas4K(e.clientX,e.clientY,innerWidth,innerHeight,w,h,effective);
+    const hit=inspector.inspectPoint(x,y,renderer.layers,drawList);
+    const result=$('pixel-result');
+    result.hidden=false;
+    result.replaceChildren(make('p','hint-text','原图坐标 '+Math.floor(x)+', '+Math.floor(y)+' · '+hit.totalLayersHit+' 层'));
+    for(const {id} of hit.topContributors) {
+      const button=make('button','ghost-btn',renderer.layers.get(id).def.label||id);
+      button.title=id;
+      button.onclick=()=>{
+        document.querySelector('[data-tab="tab-layers"]').click();
+        const field=$('layer-search');
+        field.value=id;field.dispatchEvent(new Event('input'));
+        rows.get(id).input.focus();
       };
-      row.append(check,name,group);
-      row.dataset.search=(row.textContent+' '+def.id).toLowerCase();
-      $('list').append(row);checks.set(def.id,check);
+      result.append(button);
     }
-    function filter(){
-      const term=$('filter').value.trim().toLowerCase();
-      let found=0;
-      for(const row of $('list').children){
-        row.hidden=!row.dataset.search.includes(term);
-        if(!row.hidden) found++;
-      }
-      $('empty').hidden=found>0;
-    }
-    function tab(active){
-      $('poses').hidden=active!=='motion';
-      $('parts').hidden=active!=='layers';
-      for(const id of ['motion','layers'])$(id).setAttribute('aria-pressed',String(active===id));
-    }
-    function showLayers(hidden){
-      state.hidden=new Set(hidden);
-      for(const [id,el] of checks)el.checked=!state.hidden.has(id);
-    }
-    $('filter').oninput=filter;
-    $('show-all').onclick=()=>{showLayers([]);draw()};
-    $('motion').onclick=()=>tab('motion');
-    $('layers').onclick=()=>tab('layers');
-    function zoom(level){
-      state.zoom=clamp(level,.5,3);
-      $('fit').textContent=Math.round(state.zoom*100)+'%';
-      $('smaller').disabled=state.zoom<=.5;
-      $('larger').disabled=state.zoom>=3;
-      draw();
-    }
-    $('smaller').onclick=()=>zoom(state.zoom-.25);
-    $('larger').onclick=()=>zoom(state.zoom+.25);
-    $('fit').onclick=()=>zoom(1);
-    $('grid').onclick=()=>{state.grid=!state.grid;$('grid').setAttribute('aria-pressed',String(state.grid));draw()};
-    $('light').onclick=()=>$('light').setAttribute('aria-pressed',String($('stage').classList.toggle('light')));
-    function reset(){
-      $('stage').classList.remove('light');
-      $('light').setAttribute('aria-pressed','false');
-      $('grid').setAttribute('aria-pressed','false');
-      state.grid=false;
-      $('filter').value='';filter();
-      showLayers(initialHidden);
-      tab('motion');choose('neutral');zoom(1);
-    }
-    $('reset').disabled=false;
-    $('reset').onclick=reset;
-    canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag(e)};
-    function drag(e){
-      if(!canvas.hasPointerCapture(e.pointerId))return;
-      const rect=canvas.getBoundingClientRect();
-      state.pose.angleX=clamp((e.clientX-rect.left)*2/rect.width-1,-1,1);
-      state.pose.angleY=clamp(1-(e.clientY-rect.top)*2/rect.height,-1,1);
-      refresh();
-    }
-    canvas.onpointermove=drag;
-    canvas.onkeydown=e=>{
-      if(e.key==='Home'){e.preventDefault();reset();return}
-      const moves={ArrowRight:['angleX',.1],ArrowLeft:['angleX',-.1],ArrowUp:['angleY',.1],ArrowDown:['angleY',-.1]};
-      if(!Object.hasOwn(moves,e.key))return;
-      e.preventDefault();
-      const [key,delta]=moves[e.key];
-      state.pose[key]=clamp(state.pose[key]+delta,-1,1);refresh();
-    };
-    // Fixed-rate samples of the current controls. Keep a finite, local in-memory clip.
-    const limit=Math.max(2,Math.min(240,Math.floor(8000000/Math.max(1,[...layers.values()].reduce((n,l)=>n+l.curPos.length,0)))));
-    $('hint').textContent='拖动画面转头。录制时每秒采样 '+fps+' 帧，最多 '+limit+' 帧。再次录制会替换上次轨迹。';
-    $('hint').hidden=!bound.length;
-    const recorder=L2DMotion.create({layers},{fps,maxFrames:limit});
-    let timer;
-    function stop(){
-      clearInterval(timer);timer=undefined;
-      $('record').setAttribute('aria-pressed','false');
-      $('record').querySelector('span').textContent='录制';
-      $('save').disabled=!recorder.length;
-    }
-    function tick(){
-      const {angleX,angleY,angleZ,blink,mouth}=state.pose;
-      const input={expression:state.expression,blink,mouth,normalized:{angleX,angleY,angleZ},
-        hiddenLayers:[...state.hidden]};
-      for(const [key,axis] of Object.entries(limits)){
-        if(Number.isFinite(range[axis]))input[key]=state.pose[key]*range[axis];
-      }
-      recorder.push(draw(),input);
-      $('count').value=recorder.length+' 帧';
-      if(recorder.length>=limit)stop();
-    }
-    $('record').disabled=false;
-    $('record').onclick=()=>{
-      if(timer!==undefined){stop();return}
-      recorder.reset({camera:{zoom:state.zoom}});
-      $('save').disabled=true;
-      $('record').setAttribute('aria-pressed','true');
-      $('record').querySelector('span').textContent='停止';
-      timer=setInterval(tick,1000/fps);
-      tick();
-    };
-    $('save').onclick=()=>recorder.save();
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-    canvas.addEventListener('webglcontextlost',()=>{stop();status('图形连接中断，请刷新页面。')});
-    new ResizeObserver(()=>draw()).observe(canvas);
-    reset();
-    status('');
-    document.body.dataset.ready='true';
-    return solve;
+    if(!hit.totalLayersHit) result.append(make('p','hint-text','这里是透明区域。'));
+    pressed($('btn-pick'),picking=false);
+    canvas.style.cursor='';
+    showPanel(true);
+    document.querySelector('[data-tab="tab-drive"]').click();
+    result.scrollIntoView({block:'nearest'});
   }
-  const ready=start();
-  window.l2dSolveFrame=async input=>(await ready)(input);
-  ready.catch(error=>status(error.message));
-})();
+  $('btn-pick').onclick=()=>{
+    if(!picking && small.matches) showPanel(false);
+    pressed($('btn-pick'),picking=!picking);
+    canvas.style.cursor=picking?'crosshair':'';
+  };
+  for(const btn of all('[data-focus]')) btn.onclick=()=>{
+    focus(btn.dataset.focus); if(small.matches) showPanel(false);
+  };
+  canvas.onpointerdown=e=>{
+    if(e.altKey || picking) { pick(e); return; }
+    if(!e.isPrimary || e.button!==0) return;
+    canvas.setPointerCapture(e.pointerId);
+    pointer.drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(e.pointerType==='touch') aim(e);
+  };
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(pointer.drag?.id===e.pointerId) pointer.drag=null;
+  };
+  canvas.onkeydown=e=>{
+    if(!e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    setMode('cursor');
+    pointer.x=clamp(pointer.x+({ArrowLeft:-.12,ArrowRight:.12}[e.key]??0));
+    pointer.y=clamp(pointer.y+({ArrowUp:.12,ArrowDown:-.12}[e.key]??0));
+  };
+
+  function render() {
+    effective={...camera};
+    if(!centered()) effective.panX-=336/(innerHeight*camera.zoom);
+    frame=solve({...pose,hiddenLayers:[...hidden]});
+    drawList=[];
+    for(const [id,mesh] of renderer.layers) {
+      const part=frame.layers[id];
+      if(!part.visible) continue;
+      mesh.curPos.set(part.verts);
+      mesh.uploadPositions();
+      drawList.push({id,visible:true,opacity:part.opacity});
+    }
+    renderer.render(drawList,effective,{wireframe:wire,explode});
+    for(const [k,{input,value}] of sliders) {
+      const v=pose[k] ?? (k.startsWith('blink')?pose.blink:0);
+      const text=input.disabled?'未绑定':limits[k]?(v*limits[k]).toFixed(1)+'°':v.toFixed(2);
+      if(value.textContent!==text) {value.textContent=text;input.setAttribute('aria-valuetext',text)}
+      if(!input.disabled && Math.abs(+input.value-v)>.00049) input.value=v;
+    }
+  }
+  const recorder=L2DMotion.create(renderer,{fps:24,maxFrames:240});
+  let recording=false, sampleTime=0;
+  function stopRecording() {
+    recording=false;
+    $('record').textContent='录制动作'; pressed($('record'),false); $('save').disabled=recorder.length===0;
+  }
+  function sample() {
+    const input={expression,normalized:{...pose},blink:pose.blink,mouth:pose.mouth,hiddenLayers:[...hidden]};
+    for(const k of Object.keys(limits)) input[k]=limits[k]*pose[k];
+    recorder.push(drawList,input);
+    $('count').value=recorder.length+' 帧';
+    if(recorder.length>=240) stopRecording();
+  }
+  $('record').onclick=()=>{
+    if(recording) return stopRecording();
+    recorder.reset({camera:{...camera},mode});
+    recording=true;sampleTime=0;
+    $('record').textContent='停止录制';pressed($('record'),true);$('save').disabled=true;
+    sample();
+  };
+  $('save').onclick=()=>recorder.save();
+
+  function advance(dt,now) {
+    elapsed+=dt;
+    const override=features?.beforeFrame(now,dt);
+    if(mode==='manual') pose={...base};
+    else {
+      const t=elapsed, idle=mode==='idle';
+      const x=idle ? .68*Math.sin(t*1.23)*Math.cos(.38*t):pointer.x;
+      const y=idle ? .44*Math.sin(.91*t+.2):pointer.y;
+      const target={...base,angleX:clamp(x*.955+base.angleX*(1-.35*Math.abs(x))),
+        angleY:clamp(y*.895+base.angleY*(1-.4*Math.abs(y))),
+        angleZ:clamp(base.angleZ-x*.46+x*y*.18),
+        gazeX:clamp(x*.95+base.gazeX),gazeY:clamp(y*.85+base.gazeY),
+        bodyX:clamp(.54*x),bodyY:clamp(.5*y)};
+      if($('chk-synergy').checked) {
+        target.blink=clamp(target.blink+target.smile*.09,0,1);
+        target.smile=clamp(target.smile+target.mouth*.06,0,1);
+      }
+      for(const k of Object.keys(defaults)) {
+        const speed=k.startsWith('gaze')?34:k.startsWith('body')?7:k==='blink'?30:13;
+        const v=pose[k]+(target[k]-pose[k])*(reduced.matches?1:1-Math.exp(-speed*dt));
+        pose[k]=Math.abs(v-target[k])<.0005?target[k]:v;
+      }
+      for(const key of ['blinkL','blinkR']) {
+        if(has(base,key)) pose[key]=base[key];
+        else delete pose[key];
+      }
+      pose.time=t;
+      pose.breath=reduced.matches?0:Math.sin(t*1.82)*.87+.13*Math.sin(t*3.64);
+      const phase=(t+.85)%3.92;
+      if($('chk-autoblink').checked && phase<.235) {
+        const close=phase<.074?phase/.074:phase<.106?1:1-(phase-.106)/.129;
+        pose.blink=Math.max(pose.blink,close*close*(3-2*close));
+      }
+    }
+    if(override) pose=normalize({...pose,...override});
+    if(mode!=='manual' || override) {
+      lagX+=(pose.angleX-lagX)*(1-Math.exp(-7*dt));
+      lagY+=(pose.angleY-lagY)*(1-Math.exp(-7*dt));
+      pose.lagX=reduced.matches?0:clamp((pose.angleX-lagX)*physics);
+      pose.lagY=reduced.matches?0:clamp((pose.angleY-lagY)*physics);
+    }
+    render();
+    features?.afterRender(now,dt);
+    if(recording) {
+      sampleTime+=dt;
+      while(sampleTime>=1/24 && recording) {sample();sampleTime-=1/24}
+    }
+  }
+  let fpsN=0, t0=last;
+  function loop(now) {
+    if(frozen) return;
+    const dt=clamp((now-last)/1000,.001,.10);
+    last=now;advance(dt,now);
+    if(++fpsN && now-t0>=600) {
+      $('meta-fps').textContent=Math.round(fpsN*1000/(now-t0))+' FPS';
+      fpsN=0; t0=now;
+    }
+    raf=requestAnimationFrame(loop);
+  }
+  const api={rig,renderer,canvas,getPose,setPose,getMode:()=>mode,setMode,getExpression:()=>expression,
+    applyExpression,toast,getCamera:()=>({...camera}),setCamera,setView,project,getFrame:()=>frame,
+    tick(dt=1/24) {
+      if(!Number.isFinite(dt) || dt<0 || dt>1) throw Error('时间步长超出范围');
+      frozen=true;cancelAnimationFrame(raf);
+      advance(dt,elapsed*1000);return getPose();
+    },
+    resume() {
+      if(!frozen) return;
+      frozen=false;last=performance.now();raf=requestAnimationFrame(loop);
+    }
+  };
+  for(const node of all('input[type="range"]')) {
+    const label=node.closest('.slider-item')?.querySelector('.slider-head span');
+    if(label && !node.dataset.param) node.setAttribute('aria-label',label.textContent);
+  }
+  showPanel(!small.matches);resize();highlight(expression);setMode(mode);render();
+  features=window.L2DFeatures.install(api);
+  window.l2dSolveFrame=solve;
+  window.L2DStudio=api;
+  $('loading-overlay').classList.add('done');
+  document.body.dataset.ready='true';
+  raf=requestAnimationFrame(loop);
+}
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault(); $('loading-overlay').classList.remove('done');
+  $('loading-text').textContent='图形设备暂时不可用。恢复后请重新加载。';
+});
+start().catch(err=>{
+  console.error(err);
+  $('loading-text').textContent='工作台加载失败。'+err.message;
+  document.body.dataset.ready='error';
+});

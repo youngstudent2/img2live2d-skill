@@ -26,7 +26,12 @@ Start from one character illustration. Depending on scope, deliver a layered Cub
 
 ## Starting a new character
 
-Use [the project walkthrough](./references/10_project_and_studio.md) to start in an empty directory. With the skill installed you can create a project, prepare image editing jobs, bind approved cutouts and export a checked PSD and Web preview without copying the demonstration character. One illustration creates a reference layer. Keep it distinct from an approved separation or finished model.
+**“做最低成本的”或“尽量省额度” → T1。** 目标是做一个能自然看向鼠标、眨眼、微笑和开口的角色。保留画风，减少补图量、转角和表情数量。所有档位共用原版 Studio 的工作台和操作。先读 [工程与绑定](./references/10_project_and_studio.md) 和 [交付检查](./references/11_studio_delivery.md)。
+
+1. Use `init --tier T1 --expressions neutral,smile,blink` for a minimum-cost request. Keep the user's selected scope and use the tier matrix for other projects. Preserve earlier projects, ports and generated files. Start in a new directory and keep a reproducible separation script with the project.
+2. Replace the initial reference layer with real cutouts. Name the character in `layers.json`. Annotate `role` and `side`, inspect isolated layers and check coverage over the master. Separate the clean face, each eye white, iris and lash, the closed mouth line and the backing surfaces. Use eyelid masks and a real opening, never squash an eyeball or stretch a closed line.
+3. **Run `build-web`.** Serve the resulting `web/` over loopback HTTP. Keep the original Studio layout, default hover tracking, layer tree, expressions and export tools. Do not substitute a custom preview page or hand-edit generated files. For the archived character itself use `studio-original` with its matching assets.
+4. **Run `verify-studio --project DIR --out NEW_QA` then `delivery-gate`.** This runs `studio-parity`, `rig-audit` and browser `motion-audit` on a temporary loopback server. Move the pointer with no button down. Check real rendered frames in both views at 1× and 0.25×. Report the local URL, actual edits, failing frames and missing work. A missing test, unreviewed motion, partial binding or failed check means **预览 / preview**. A passed Studio gate covers the Web build only. Check PSD and native deliverables separately.
 
 ## Repairing an existing rig
 
@@ -55,6 +60,7 @@ Load **only** the reference manual needed for your current stage to keep context
 | **Stage 4–5** | [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md) | 6 branchless WebGL2 shaders (`metallic` mid-tone glint + `uEdgeFade`), 6 Pro 3D Pillars, `projectShadow` inverse-projected cast shadows, seamless armpit/garment joints, 2.5D cages & Jacobians, Cubism-5 reusable engine primitives, mid-socket winks, 5-chain synergy, and ARKit 52 / formant lip-sync |
 | **Stage 6** | [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gates.md) | Identify failures and choose inspections |
 | **Stage 6** | [07_motion_recording.md](./references/07_motion_recording.md) | Record, replay and check camera, angle and expression coverage |
+| **All Web projects** | [11_studio_delivery.md](./references/11_studio_delivery.md) | Browser checks, two-speed review and evidence tied to the delivered build |
 | **Stage 7** | [05_cubism_moc3_and_vts_export.md](./references/05_cubism_moc3_and_vts_export.md) | Native Cubism 5.0 (`.moc3` ABI v5) + VTube Studio export, Straight-Alpha color-bleed atlases, `D_Head_Roll` + `D_Body_Roll`, 60-FPS BlendShape pruning, dual `mouse`/`face` presets, 4-layer VTS verification, and **VTS Pitfalls (#49–#60)** |
 
 ---
@@ -117,7 +123,7 @@ Load [02_cubism_layer_architecture.md](./references/02_cubism_layer_architecture
 
 ### Stage 4 — Branchless WebGL2 Studio & Shader Pipeline
 Load [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md).
-1. Set layer drives in `layers.json` and run `node scripts/l2d.mjs build-web --project ../my_rig` for the [starter Studio](./references/10_project_and_studio.md). Serve only `../my_rig/web` over loopback HTTP. The following advanced work depends on the chosen features and custom solver.
+1. Set layer roles and drives in `layers.json` and run `node scripts/l2d.mjs build-web --project ../my_rig` for the [shared Studio](./references/10_project_and_studio.md). Serve only `../my_rig/web` over loopback HTTP. The following advanced work depends on the chosen features and custom solver.
 2. For full custom rendering, compile **6 branchless WebGL2 programs** (`normal` with branchless `uEdgeFade`, `metallic` calibrated to preserve mid-tone bevels with `0.00px` rest drift, `multiply`, `add`, `mask`, `wire`) + orthographic rest / perspective 3D inspector + empty `<= 4×4` bbox filter.
 3. Wire Studio controls for the planned presets, easing, layer inspection, camera framing and selected tracking features. Integrate [fixed-step capture](./references/07_motion_recording.md) after physics and before rendering for repeatable regression.
 
@@ -129,6 +135,8 @@ Load [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md)
 4. Verify `node --check` on all `.js`/`.mjs` and `python -m py_compile` on all `.py`.
 
 ### Stage 6 — Motion regression and visual review
+
+For every generated Web project, including T1, complete the [Studio checks](./references/11_studio_delivery.md). Keep the additional high-tier review and native requirements in `qaGate`. A repeatable CPU recording or a mouse-down drag test alone cannot certify a Studio build.
 
 Load [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gates.md) and [07_motion_recording.md](./references/07_motion_recording.md).
 1. Check mesh limits, physics and stationary alignment with project-specific solver probes. `dynamic_qa_gate.mjs` is an example-project tool. Adapt it to the character if needed.

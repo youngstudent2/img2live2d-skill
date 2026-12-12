@@ -240,75 +240,99 @@ def pack(project, dest, src, edge):
     if (not all(isinstance(i,str) and i.strip() and i not in ("__proto__","constructor","prototype") for i in ids)
             or len(ids)!=len(set(ids))):
         raise ValueError("Expected distinct layer IDs")
+    from layer_binding import prepare, role_for, grid
     rig=[]
-    sizes=[]
+    rows={l["id"]:l for l in layers}
     for row in layers:
         x,y,plate=load_layer(project,row,(width,height))
         w,h=plate.size
-        sizes.append((w,h))
         opacity=row.get("opacity",1)
         visible=row.get("visible",True)
         if type(visible)!=bool or not vector([opacity],1) or not 0<=opacity<=1:
             raise ValueError("Invalid visibility or opacity on "+row["id"])
-        if row.get("blend","normal")!="normal" or row.get("clipBy"):
-            raise ValueError("Starter projects support normal, unclipped RGBA layers")
+        if row.get("blend","normal")!="normal":
+            raise ValueError("Web projects support normal blend mode")
+        if row.get("side") not in (None, "L", "R"):
+            raise ValueError("side should be L or R in image coordinates")
+        if row.get("clipBy") is not None and not isinstance(row["clipBy"],str):
+            raise ValueError("clipBy should be a layer ID")
         rig.append(dict(id=row["id"],label=row.get("name",row["id"]),group=row.get("group",""),
-                        opacity=opacity,visible=visible,defaultVisible=visible,blend="normal",clipBy=None,
+                        opacity=opacity,visible=visible,defaultVisible=visible,blend="normal",clipBy=row.get("clipBy"),
+                        role=role_for(row),side=row.get("side"),
                         bbox=[x,y,w,h],drive=drive_for(row)))
         del plate
+    def source(layer):
+        return load_layer(project,rows[layer["id"]],(width,height))[2]
+    binding,rig,generated=prepare(project,src,rig,source)
+    sizes=[generated[l["id"]].size if l["id"] in generated else l["bbox"][2:] for l in rig]
     textures=[]
     for page in atlas_plan(sizes,edge):
         W,H=page["width"],page["height"]
         texture=Image.new("RGBA",(W,H))
         for i,u,v in page["items"]:
-            x,y,im=load_layer(project,layers[i],(width,height))
-            w,h=im.size
             layer=rig[i]
-            if layer["bbox"]!=[x,y,w,h]:
-                raise ValueError("Layer changed while packing. Rebuild from a stable source.")
+            if layer["id"] in generated:
+                im=generated[layer["id"]]
+            else:
+                x,y,im=load_layer(project,rows[layer["id"]],(width,height))
+                if layer["bbox"]!=[x,y,*im.size]:
+                    raise ValueError("Layer changed while packing. Rebuild from a stable source.")
+            w,h=im.size
             texture.paste(im,(u,v))
             texture.paste(im.crop((0,0,1,h)),(u-1,v))
             texture.paste(im.crop((w-1,0,w,h)),(u+w,v))
             texture.paste(texture.crop((u-1,v,u+w+1,v+1)),(u-1,v-1))
             texture.paste(texture.crop((u-1,v+h-1,u+w+1,v+h)),(u-1,v+h))
-            layer.update(atlas=len(textures), mesh=dict(
-                verts=[x,y,x+w,y,x+w,y+h,x,y+h],
-                uvs=[u/W,v/H,(u+w)/W,v/H,(u+w)/W,(v+h)/H,u/W,(v+h)/H],
-                tris=[0,1,2,0,2,3]))
+            layer.update(atlas=len(textures), mesh=grid(layer,u,v,w,h,W,H,binding["head"]))
         name=f"atlas_{len(textures)}.png"
         texture.save(dest/name)
         textures.append(name)
-    return dict(canvasSize=[width,height],atlases=textures,layers=rig)
+    return dict(canvasSize=[width,height],atlases=textures,layers=rig,binding=binding)
 
 
 def build_web(args):
     project=args.project.resolve(strict=True)
     dest=project/"web"
     src=read(project/"layers.json")
-    presets=src.get("presets",read(TEMPLATES/"rig/controls.json"))
+    defaults=read(TEMPLATES/"rig/controls.json")
+    presets=src.get("presets",defaults)
     if not isinstance(presets,dict) or not presets:
         raise ValueError("Supply a map of named presets")
+    # Migrate only exact v1 factory presets. Keep custom expression values.
+    legacy={
+        "smile":dict(angleX=.28,angleY=.06,angleZ=-.18,blink=.14,mouth=.42),
+        "blink":dict(angleX=-.15,angleY=.12,angleZ=.06,blink=1,mouth=0)
+    }
+    signed={"angleX","angleY","angleZ","gazeX","gazeY","bodyX","bodyY"}
     for name,fields in presets.items():
         if not name.strip() or not isinstance(fields,dict):
             raise ValueError("Invalid preset "+name)
         for key,value in fields.items():
-            if (key not in ("angleX","angleY","angleZ","blink","mouth") or
-                    not vector([value],1) or not (-1 if key.startswith("angle") else 0)<=value<=1):
+            if (key not in signed | {"blink","blinkL","blinkR","mouth","smile"} or
+                    not vector([value],1) or not (-1 if key in signed else 0)<=value<=1):
                 raise ValueError(f"Invalid control {name}.{key}")
+        if name in legacy and fields==legacy[name]:
+            presets[name]=defaults[name]
     spec=read(project/"rig_spec.json") if (project/"rig_spec.json").exists() else {}
     with staged(dest,rebuild=True) as root:
         shutil.copytree(TEMPLATES/"web-studio",root,dirs_exist_ok=True)
-        if not all((root/name).is_file() for name in ("index.html","studio.js","style.css")):
+        from studio_original import install_runtime
+        install_runtime(root,project)
+        if not all((root/name).is_file() for name in ("index.html","studio.js","binding.js","styles.css")):
             raise ValueError("Incomplete Web Studio installation")
         shutil.copyfile(ROOT/"scripts/motion_capture.js",root/"motion_capture.js")
         rig=pack(project,root,src,args.atlas_size)
-        rig.update(presets=presets,motionRange=spec.get("motionRange",{}))
+        rig.update(presets=presets,motionRange=spec.get("motionRange",{}),
+                   name=str(src.get("name") or "Live2D"),tier=spec.get("tier",""))
         save(root/"rig.json",rig)
         save(root/"studio-build.json",dict(format="img2live2d-web/1",files=inventory(root)))
     return dict(project=str(project),directory=str(dest),entry="index.html",layers=len(rig["layers"]),
                 atlases=len(rig["atlases"]),presets=list(presets),
                 unboundPresets=[k for k,v in presets.items() if not v and k!="neutral"],
-                drivenLayers=sum(any(any(v) if isinstance(v,list) else bool(v)
+                bindingWarnings=rig["binding"]["warnings"],
+                generatedLayers=sum(1 for l in rig["layers"] if l.get("generated")),
+                drivenLayers=sum((rig["binding"]["head"] is not None and layer["role"]!="custom")
+                                 or any(any(v) if isinstance(v,list) else bool(v)
                                      for k,v in layer["drive"].items() if k!="pivot") for layer in rig["layers"]))
 
 

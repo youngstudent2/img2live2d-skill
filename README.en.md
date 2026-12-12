@@ -43,6 +43,10 @@ npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 
 [Resume interrupted edits](skills/img2live2d/references/08_plate_generation.md) and reuse approved artwork. One layer manifest feeds the PSD exporter and Web preview. Record turns, blinks and expression changes for [frame-by-frame review](skills/img2live2d/references/07_motion_recording.md).
 
+New characters use the [original Studio](skills/img2live2d/templates/studio-v3) layout and WebGL engine from T1 onward. Move the pointer to direct the eyes and head. Drag to pan, double-click to reset, or Alt-click to find the layers behind a pixel. Separate eye and mouth artwork is required for facial motion.
+
+Use [`verify-studio`](docs/tools.md#studio) to inspect both close-up and full-body transitions. Missing bindings or unreviewed motion leave the build in preview.
+
 <details>
 <summary>Install from a ZIP instead</summary>
 
