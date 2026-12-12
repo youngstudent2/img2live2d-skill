@@ -103,7 +103,7 @@
     "assets/rig_v3.json": "fad0c4a69550710b3b7c1c8e09246cd03e4c065b2de9c4d49b98abc1ff5a9df2",
     "src/ui/studio.js": "860ef4a209e324b554671301fcdc5e45f90ca9cea23ece003d710f459f5ecdba",
     "scripts/check_binding.mjs": "304b461c3956978a2cc372c69f71e717552544786f3487a12bee8f8aa64daea0",
-    "src/engine/rig-solver.js": "f28f37a675b37bd6aa5e294cd2fb9673d694073cba91a920f8c072a48afb7eb5",
+    "src/engine/rig-solver.js": "f58a00fc28c81b643fb4cbeff42dff0cc49c2249460e17ee4ca7665f03ae3388",
     "src/engine/webgl-artmesh.js": "f546dfbe706b8e528a231e60ed87d943c90fc4535eef2ad9db39f902f3f43c79",
     "src/engine/physics.js": "8e2e0ba66e86c79bbe68dea8baa933a99583a8478b4949fd185254e42421dd7d",
     "src/engine/deformer-3d.js": "d4de703ca15d535d577b63cf04adc814a4c8755835ebdffe42cdf63128072c16",
@@ -121,6 +121,6 @@
     "src/engine/strap-refit.mjs": "c8619f39ad686ac0250a3446ce360e5a88699ec6c79c4fed7956f6928517d24e",
     "src/engine/hair-join.mjs": "0042161460145dbd89ca750f6d05a60071e7ba410b8966eb621f6927ba920096",
     "src/engine/jewel-detail.mjs": "eaaa1fd7f82bad50b2fdcc08f6c9c0c5a58f6c37ffecd23f4d0012478cbe3e22",
-    "src/engine/sleeve-detail.mjs": "7c61ec82b41c809eaa6ccedd1f816c467bfa383845ea0ae051dba93769cda18f"
+    "src/engine/sleeve-detail.mjs": "ee32aba1ad29fe1bd41d3202742fd43450ca27500dcc41c1ce9fc0aff9760dee"
   }
 }

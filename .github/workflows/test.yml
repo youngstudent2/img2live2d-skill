@@ -56,6 +56,7 @@ jobs:
           python -B tests/native-studio.py
       - name: Verify example motion and the matching VTS download
         run: |
+          node examples/little-devil-kouhai/scripts/dynamic_qa_gate.mjs
           node examples/little-devil-kouhai/scripts/check_binding.mjs
           python examples/little-devil-kouhai/scripts/verify_example.py
       - name: Exercise the 23 presets, showcase, hair attachments and offline device drivers

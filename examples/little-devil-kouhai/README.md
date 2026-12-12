@@ -1,4 +1,4 @@
-# 小恶魔学妹 · Little Devil Kouhai · v1.4.0
+# 小恶魔学妹 · Little Devil Kouhai · v1.4.1
 
 [原始立绘](assets/master_4k.png) · [265 层 PSD](assets/kouhai_commercial_200layers_4k.psd) · [四款 VTube Studio 模型](#vtube-studio) · [拆件](layers/) · [动态检查](qa/README.md) · [素材许可](LICENSE-ARTWORK.md)
 
@@ -58,7 +58,7 @@ PSD 和 `layers/` 保存绘制阶段的 265 个图层，其中 259 个为非空�
 
 ## 复建与校验
 
-在 v1.4.0 的完整示例目录运行下列命令。第一条用 Python 3.10+ 标准库检查文件清单与预制包，第二条用 Node.js 22+ 复核 Web 网格。单独的 Web 下载包只包含运行页面所需的文件。
+在 v1.4.1 的完整示例目录运行下列命令。第一条用 Python 3.10+ 标准库检查文件清单与预制包，第二条用 Node.js 22+ 复核 Web 网格。单独的 Web 下载包只包含运行页面所需的文件。
 
 ```sh
 python scripts/verify_example.py
@@ -67,7 +67,7 @@ node scripts/check_binding.mjs
 
 ### 复建 v1.3.0 基线
 
-[历史构建脚本及输入](https://github.com/youngstudent2/img2live2d-skill/tree/v1.3.0/examples/little-devil-kouhai)用于研究初始拆件、权重与原生编译。后续对图集、绑定及跟踪配置的调整已包含在 v1.4.0 运行文件中。旧版脚本无法逐字节重建新版 Web 或四个原生包。
+[历史构建脚本及输入](https://github.com/youngstudent2/img2live2d-skill/tree/v1.3.0/examples/little-devil-kouhai)用于研究初始拆件、权重与原生编译。后续对图集、绑定及跟踪配置的调整已包含在 v1.4.1 运行文件中。旧版脚本无法逐字节重建新版 Web 或四个原生包。
 
 从仓库外的新目录运行以下 PowerShell 命令，单独获取 v1.3.0。也可下载[该版完整工程](https://github.com/youngstudent2/img2live2d-skill/releases/download/v1.3.0/kouhai-full-project.zip)，解压后进入 `examples/little-devil-kouhai`。完整构建使用 Node.js 22+、64 位 Python 3.10 和锁定版本的依赖，建议预留 24 GB 可用内存。
 
@@ -99,4 +99,4 @@ Get-FileHash vts/kouhai_v3_VTS_share.zip, export/vts/kouhai_v3_VTS_share.zip
 
 Run `node server.mjs` here and open the printed URL in a WebGL 2 browser. Web Studio loads its face and audio models locally. Choose a [VTube Studio or VBridger package](#vtube-studio), then copy only the model folder named in the table into `Live2DModels`. Each ZIP includes English instructions, 23 expressions, two accessory toggles and a backup mouse profile.
 
-Use `python scripts/verify_example.py` in the full project to verify v1.4.0. The PSD and layer files preserve the original drawing stage. The [v1.3.0 build](https://github.com/youngstudent2/img2live2d-skill/tree/v1.3.0/examples/little-devil-kouhai) predates the final texture and rig adjustments. The [artwork and model terms](LICENSE-ARTWORK.md) allow monetized personal livestreams and prohibit reselling the model.
+Use `python scripts/verify_example.py` in the full project to verify v1.4.1. The PSD and layer files preserve the original drawing stage. The [v1.3.0 build](https://github.com/youngstudent2/img2live2d-skill/tree/v1.3.0/examples/little-devil-kouhai) predates the final texture and rig adjustments. The [artwork and model terms](LICENSE-ARTWORK.md) allow monetized personal livestreams and prohibit reselling the model.

@@ -2660,7 +2660,7 @@ export class CommercialRigSolver extends V3 {
     refitStraps(this.renderer.layers);
     settleHairSlices(this.renderer.layers);
     refitJewels(this.renderer.layers,params,phys,list);
-    refitSleeves(this.renderer.layers,params,phys,list);
+    refitSleeves(this.renderer.layers,stabilizeThinTriangles);
     // Sleeve transfer and the underarm overlap can invert thin perimeter
     // faces after the ordinary seam pass. Project them in the final pose.
     for (const id of ['shirt_torso_base',

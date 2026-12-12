@@ -134,10 +134,19 @@ function seam(layers){
  for(let i=0;i<4;i++)p[1+2*i]-=lift*(p[2*i]-p[56])/Math.max(1,p[2]-p[56]);
  shirt.uploadPositions();
 }
-export function refitSleeves(layers){
+export function refitSleeves(layers, stabilize){
  for(const side of 'LR'){
   const g=layers.get('arm_'+side+'_upper_sleeve');
-  const d=g&&protect(g);
+  if(!g)continue;
+  // Treat hull stabilization as part of the sleeve deformation. Carry its
+  // displacement to every overlapping piece before the final local guard.
+  const start=g.curPos.slice();
+  let d=protect(g);
+  if(stabilize && stabilize(g,true)){
+   for(let j=0;j<start.length;j++)start[j]=g.curPos[j]-start[j];
+   d=start;
+   g.uploadPositions();
+  }
   if(!d)continue;
   for(const role of ['forearm_sleeve','cuff_stripes','shoulder_cap_bleed']){
    const tgt=layers.get('arm_'+side+'_'+role);

@@ -26,9 +26,9 @@ This skill guides your AI assistant through layer separation, inpainting and rig
 
 ---
 
-## What's new in v1.4.0
+## What's new in v1.4.1
 
-[Try the 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html) or [download the release](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.0). Turn the model to see how the braids pass under the ribbons. In the local Web Studio, try speech preview and switch from a tearful expression to the automatic showcase. The same presets drive laughter and puffed cheeks. Camera and microphone processing runs locally.
+[Try the 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html) or [download the release](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.1). Turn the model to see how the braids pass under the ribbons. In the local Web Studio, try speech preview and switch from a tearful expression to the automatic showcase. The same presets drive laughter and puffed cheeks. Camera and microphone processing runs locally.
 
 Two new checks help diagnose [duplicate paint and missing details](skills/img2live2d/references/15_layer_ownership_and_showcase.md) and [seams that come apart in motion](skills/img2live2d/references/14_motion_contacts.md). Both include small synthetic tests.
 

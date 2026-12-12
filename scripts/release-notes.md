@@ -4,6 +4,8 @@
 
 ### 本版更新
 
+v1.4.1 是本轮正式版。v1.4.0 标签仅用于测试。最终版修正了极限扭身时袖口与上臂的相对滑动，并将极限姿势测试加入发布流程。
+
 - [动态图层检查](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/docs/tools.md#动态接缝与图层归属)新增两个工具。用独立图层和遮罩找出多余或缺失的笔画，用动作轨迹定位领口、衣袖和饰品分离最严重的一帧。
 - 小恶魔学妹有 [23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/)。本地 Web Studio 的 SSR 演示沿用手动面板的大笑、鼓嘴等预设，修正转头时的发辫重影、颈带接缝、衣袖和胸针。
 - Web 包内置面捕与笑声识别资源，可以离线使用。摄像头和麦克风分别授权。只看口型时点「说话预览」即可。
@@ -28,6 +30,8 @@
 Skill、代码和文档采用 [MIT 许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/LICENSE)。[角色素材许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/LICENSE-ARTWORK.md)允许个人直播变现，**禁止转售模型**。原生模型为运行时 `.moc3`，不含 Cubism Editor 的 `.cmo3` 工程。
 
 ### English
+
+v1.4.1 is the public release. It also fixes sleeve alignment at extreme torso angles and tests that motion before packaging. The earlier v1.4.0 tag was used for testing.
 
 [Explore 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html). Local Studio shares poses between the expression panel and automatic showcase, keeps braids attached through turns and includes offline camera and laughter detection. Two new checks cover [layer ownership](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/15_layer_ownership_and_showcase.md) and [moving contacts](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/14_motion_contacts.md).
 

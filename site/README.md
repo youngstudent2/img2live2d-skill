@@ -35,4 +35,4 @@ node site/test-showcase.mjs http://127.0.0.1:4277/
 - **网站。** 推送到 `main` 后，[Pages 工作流](../.github/workflows/pages.yml) 校验示例并构建、部署 `_site/`。仓库的 Pages 发布源应设为 GitHub Actions。
 - **下载包。** 在准备发布的提交上创建并推送新的 `v主版本.次版本.修订号` 标签。[发布工作流](../.github/workflows/release.yml) 会在草稿中上传九个 ZIP 和 `SHA256SUMS.txt`，核对远端校验值后发布到 [GitHub Releases](https://github.com/youngstudent2/img2live2d-skill/releases)。
 
-本地试打包前，按照[工具速查](../docs/tools.md)安装 Python 依赖。运行 `python scripts/package_release.py --tag v1.4.0 --output ../img2live2d-packages`。请按实际版本替换标签，输出目录需为空或尚未创建。脚本读取 Git 的 `HEAD`，在独立目录验证 Skill 的自检与回放，不会上传文件。
+本地试打包前，按照[工具速查](../docs/tools.md)安装 Python 依赖。运行 `python scripts/package_release.py --tag v1.4.1 --output ../img2live2d-packages`。请按实际版本替换标签，输出目录需为空或尚未创建。脚本读取 Git 的 `HEAD`，在独立目录验证 Skill 的自检与回放，不会上传文件。

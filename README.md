@@ -30,9 +30,9 @@
 
 <a name="中文说明"></a>
 
-## v1.4.0 更新
+## v1.4.1 更新
 
-[试试 23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/) · [下载新版](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.0)
+[试试 23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/) · [下载新版](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.1)
 
 左右转头，观察发辫和蝴蝶结的交叠。打开本地 Web Studio，从「哀·流泪」切到 SSR 演示，检查大笑、鼓嘴和退出时的表情。说话预览无需开设备，面捕和笑声识别所需资源随 Web 版提供，推理在本地完成。
 

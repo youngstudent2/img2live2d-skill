@@ -1,6 +1,6 @@
 # 小恶魔学妹 · VTube Studio 原生构建与复核
 
-## v1.4.0 运行包
+## v1.4.1 运行包
 
 直接使用时，按跟踪方式和贴图大小选择模型。下载的 ZIP 内附备用鼠标配置、热键说明和[角色素材许可](../LICENSE-ARTWORK.md)。解压后，只把表中对应的整个模型文件夹放入 VTube Studio 的 `Live2DModels`。
 
@@ -15,7 +15,7 @@
 
 ## v1.3.0 历史构建
 
-本目录保留基础编译流程。v1.4.0 发行包还包含对图集、形变和跟踪配置的后续调整。直接运行旧脚本无法重建这四个包。以下构建、离线渲染和测量数据仅对应 [v1.3.0 基线](https://github.com/youngstudent2/img2live2d-skill/tree/v1.3.0/examples/little-devil-kouhai/vts_pipeline)。从仓库外的新目录取出该版本。
+本目录保留基础编译流程。v1.4.1 发行包还包含对图集、形变和跟踪配置的后续调整。直接运行旧脚本无法重建这四个包。以下构建、离线渲染和测量数据仅对应 [v1.3.0 基线](https://github.com/youngstudent2/img2live2d-skill/tree/v1.3.0/examples/little-devil-kouhai/vts_pipeline)。从仓库外的新目录取出该版本。
 
 ```sh
 git clone --depth 1 --branch v1.3.0 https://github.com/youngstudent2/img2live2d-skill.git img2live2d-v130

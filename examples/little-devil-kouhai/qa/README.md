@@ -1,15 +1,17 @@
 # 小恶魔学妹 · 验证记录
 
-## v1.4.0 当前版本
+## v1.4.1 当前版本
 
-在[完整示例目录](../)运行。使用 Python 3.10+ 和 Node.js 22+ 即可执行以下两项检查。
+在[完整示例目录](../)运行。使用 Python 3.10+ 和 Node.js 22+ 即可执行以下三项检查。
 
 ```sh
 python scripts/verify_example.py
 node scripts/check_binding.mjs
+node scripts/dynamic_qa_gate.mjs
 ```
 
 - [文件清单](../manifest.json)与[四个原生包的记录](../vts/verification.json)用于核对交付文件。每包有 23 个表情和两个独立饰品开关，标准 VTS 和 VBridger 各提供 2K、4K。使用方法见[模型选择与安装](../README.md#vtube-studio)。
+- 极限姿势测试覆盖头身反向、扭身和摆动。袖子边缘变形后，前臂和袖口沿同一组重叠点跟随，避免单独校正造成错位。
 - [Web 绑定报告](binding.json)按 60 Hz 采样。600 帧连续动作、23 个表情各 14 个采样和 3 次回正，共 925 帧。另以 0.01° 的步长在两侧各取 61 帧，检查发片是否跳动。报告对同一套求解器分别启用和关闭袖子校正、发束与尾巴链式变形和接缝约束，比较顶点与连接点。网格翻面按三角形和帧累计，计入透明边缘。
 - 安装测试依赖后，运行 `node scripts/check_studio.mjs --showcase`。脚本启动独立的本机服务，点击全部 23 个按钮，用静音样本加载笑声检测器，再检查 SSR 演示从每个表情进入和退出，以及 60 Hz 和 30 Hz 下的两轮动作。结果在 `build/showcase/`。运行 `node scripts/check_braids.mjs . build/braids.json --strict` 可复查 631 组左右转头、俯仰和回摆姿势。
 - 用 `node server.mjs` 打开 Web Studio，按[动作检查](../README.md#动作检查)验证表情切换、SSR 演示和说话预览。摄像头与麦克风需要分别授权。本地 [vision](../assets/vision/) 和 [audio](../assets/audio/) 提供推理所需的运行库和模型。
