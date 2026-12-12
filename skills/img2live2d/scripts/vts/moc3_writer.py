@@ -136,6 +136,14 @@ class Moc3ArtMesh:
     blendshape_constraints: Dict[int, List[BlendShapeConstraint]] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class Moc3Glue:
+    id: str
+    mesh_a: int
+    mesh_b: int
+    pairs: Tuple[Tuple[int, int, float], ...]
+
+
 class Moc3Builder:
     """Assembles high-level Live2D primitives into a Cubism 5.0/5.1 compliant .moc3 binary."""
 
@@ -166,6 +174,9 @@ class Moc3Builder:
 
         self.meshes: List[Moc3ArtMesh] = []
         self._mesh_map: Dict[str, Moc3ArtMesh] = {}
+
+        self.glues: Dict[str, Moc3Glue] = {}
+        self._glued_vertices: set[Tuple[str, int]] = set()
 
     def px_to_disk(self, px: float, py: float) -> Tuple[float, float]:
         return (
@@ -289,6 +300,42 @@ class Moc3Builder:
         self.meshes.append(mesh)
         self._mesh_map[mesh.id] = mesh
         return mesh
+
+    def add_glue(
+        self, id: str, mesh_a: str, mesh_b: str, pairs: Sequence[Tuple[int, int, float]]
+    ) -> Moc3Glue:
+        """Join two registered meshes at full intensity after deformation.
+
+        Each (vertex_a, vertex_b, weight_b) pins both vertices to
+        (1 - weight_b) * A + weight_b * B. A vertex has one partner so
+        applying one seam cannot silently move an earlier seam apart.
+        """
+        if not isinstance(id, str) or not id or "\x00" in id or len(id.encode("utf-8")) > 63:
+            raise ValueError("Glue id must fit a nonempty 63-byte string")
+        if id in self.glues:
+            raise ValueError(f"Duplicate glue id: {id}")
+        if mesh_a == mesh_b or mesh_a not in self._mesh_map or mesh_b not in self._mesh_map:
+            raise ValueError(f"Glue {id} needs two distinct registered meshes")
+        a, b = self._mesh_map[mesh_a], self._mesh_map[mesh_b]
+        used = set()
+        checked = []
+        for ia, ib, w in pairs:
+            for mesh, index in ((a, ia), (b, ib)):
+                if type(index) is not int or not 0 <= index < min(65536, len(mesh.uvs) // 2):
+                    raise ValueError(f"Glue {id}: invalid vertex {mesh.id}[{index}]")
+                vertex = (mesh.id, index)
+                if vertex in used or vertex in self._glued_vertices:
+                    raise ValueError(f"Glue {id}: vertex {mesh.id}[{index}] already has a partner")
+                used.add(vertex)
+            if type(w) not in (float, int) or not 0 <= w <= 1:
+                raise ValueError(f"Glue {id}: weight_b must be in [0, 1]")
+            checked.append((ia, ib, float(w)))
+        if not checked:
+            raise ValueError(f"Glue {id} has no vertex pairs")
+        glue = Moc3Glue(id, a.mesh_index, b.mesh_index, tuple(checked))
+        self.glues[id] = glue
+        self._glued_vertices.update(used)
+        return glue
 
     def build(self) -> bytes:
         # ------------------------------------------------------------------
@@ -711,6 +758,18 @@ class Moc3Builder:
         draw_item_idx = list(range(len(self.meshes)))
         draw_item_self_grp = [-1] * len(self.meshes)
 
+        # Each pair occupies two glue_info entries. Core moves A toward B
+        # by the first weight and B toward A by the second.
+        glues = list(self.glues.values())
+        glue_off: List[int] = []
+        glue_pos: List[int] = []
+        glue_weight: List[float] = []
+        for glue in glues:
+            glue_off.append(len(glue_pos))
+            for ia, ib, w in glue.pairs:
+                glue_pos.extend((ia, ib))
+                glue_weight.extend((w, 1 - w))
+
         n_colors = len(mul_r)
         assert n_colors == len(rot_kf_opacity) + len(am_kf_opacity)
 
@@ -738,9 +797,9 @@ class Moc3Builder:
         counts[17] = len(mask_pool)                 # masks
         counts[18] = 1                              # draw_groups
         counts[19] = len(self.meshes)               # draw_items
-        counts[20] = 0                              # glues
-        counts[21] = 0                              # glue_info
-        counts[22] = 0                              # glue_keyforms
+        counts[20] = len(glues)                     # glues
+        counts[21] = len(glue_pos)                  # glue_info
+        counts[22] = len(glues)                     # glue_keyforms
         counts[23] = n_colors                       # keyform_mul_colors
         counts[24] = n_colors                       # keyform_scr_colors
         counts[25] = len(bkt_keys_off)              # blend_key_tables
@@ -873,7 +932,18 @@ class Moc3Builder:
             pack_i32(draw_item_type),                           # 86: draw_group_obj_src.type
             pack_i32(draw_item_idx),                            # 87: draw_group_obj_src.idx
             pack_i32(draw_item_self_grp),                       # 88: draw_group_obj_src.self_group_idx
-            b"", b"", b"", b"", b"", b"", b"", b"", b"", b"", b"", b"",  # 89..100: glues
+            pack_ptrs(len(glues)),                              # 89: glue_src.id_runtime
+            pack_ids([g.id for g in glues]),                    # 90: glue_src.id
+            pack_i32([0] * len(glues)),                         # 91: static binding
+            pack_i32(range(len(glues))),                        # 92: keyform_off
+            pack_i32([1] * len(glues)),                         # 93: key_len
+            pack_i32([g.mesh_a for g in glues]),                # 94: art_mesh_idx_a
+            pack_i32([g.mesh_b for g in glues]),                # 95: art_mesh_idx_b
+            pack_i32(glue_off),                                 # 96: info_off
+            pack_i32([2 * len(g.pairs) for g in glues]),        # 97: info_len
+            pack_f32(glue_weight),                              # 98: glue_info_src.weight
+            pack_u16(glue_pos),                                 # 99: glue_info_src.pos_idx
+            pack_f32([1.0] * len(glues)),                       # 100: glue_key_src.intensity
             # --- V33 (101) ---
             b"",                                                # 101: warp_src.quad_transform
             # --- V42 (102..136) ---

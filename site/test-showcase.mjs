@@ -87,9 +87,10 @@ try {
       await page.click('#prev-step');
       await page.waitForSelector('#step-6:visible');
     }else if(slug==='quality'){
-      for(const [i,n] of [120,219].entries()){
+      for(const [i,n] of [120,219,514].entries()){
         await page.locator('[data-test]').nth(i).click();
         await page.waitForFunction(total=>document.querySelector('#sample').readyState>=2 && +document.querySelector('#scrub').max===total-1,n);
+        if(i===2) assert.equal(new URL(page.url()).hash,'#skinning');
         await page.click('#ahead');
         await page.waitForFunction(()=>document.querySelector('#scrub').value==='1');
         await page.selectOption('#speed','.5');
@@ -100,10 +101,18 @@ try {
         await page.waitForFunction(()=>+document.querySelector('#scrub').value>56);
         await page.click('#play-video');
       }
-      for(let i=2;i<5;i++){
+      for(let i=3;i<6;i++){
         await page.locator('[data-test]').nth(i).click();
         await page.locator('#still-image').evaluate(el=>el.decode());
+        assert.notEqual(new URL(page.url()).hash,'#skinning');
       }
+      await page.goto(new URL(path.replace('quality/','making-of/')+'#step-5',root).href,{waitUntil:'domcontentloaded'});
+      await page.click('#step-5 a[href$="#skinning"]');
+      await page.waitForFunction(()=>document.querySelector('#sample').readyState>=2 &&
+        document.querySelector('#scrub').max==='513');
+      assert.equal(await page.locator('[data-test="skinning.mp4"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('html').getAttribute('lang'),lang);
+      await snap(name+'-skinning');
     }else if(slug==='downloads'){
       assert.equal(await page.locator('a.file[href$=".zip"]').count(),6);
       assert.equal(await page.locator('a[href$="SHA256SUMS.txt"]').count(),1);

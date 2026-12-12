@@ -264,6 +264,8 @@ def pack(project, dest, src, edge):
     def source(layer):
         return load_layer(project,rows[layer["id"]],(width,height))[2]
     binding,rig,generated=prepare(project,src,rig,source)
+    from skeleton_binding import Attachments
+    attachments = Attachments(src, rig, source, binding['head'])
     sizes=[generated[l["id"]].size if l["id"] in generated else l["bbox"][2:] for l in rig]
     textures=[]
     for page in atlas_plan(sizes,edge):
@@ -283,10 +285,17 @@ def pack(project, dest, src, edge):
             texture.paste(im.crop((w-1,0,w,h)),(u+w,v))
             texture.paste(texture.crop((u-1,v,u+w+1,v+1)),(u-1,v-1))
             texture.paste(texture.crop((u-1,v+h-1,u+w+1,v+h)),(u-1,v+h))
-            layer.update(atlas=len(textures), mesh=grid(layer,u,v,w,h,W,H,binding["head"]))
+            layer.update(atlas=len(textures), mesh=grid(layer,u,v,w,h,W,H,binding["head"],
+                         chain=attachments.wants_chain(layer), pins=attachments.pins.get(layer['id'], ())))
         name=f"atlas_{len(textures)}.png"
         texture.save(dest/name)
         textures.append(name)
+    if attachments.enabled:
+        from auto_rig import build_skeleton
+        skeleton = build_skeleton(rig, source, src, binding['warnings'])
+        skeleton['glues'] = attachments.compile()
+        if skeleton['chains'] or skeleton['glues']:
+            binding['skeleton'] = skeleton
     return dict(canvasSize=[width,height],atlases=textures,layers=rig,binding=binding)
 
 
@@ -303,7 +312,7 @@ def build_web(args):
         "smile":dict(angleX=.28,angleY=.06,angleZ=-.18,blink=.14,mouth=.42),
         "blink":dict(angleX=-.15,angleY=.12,angleZ=.06,blink=1,mouth=0)
     }
-    signed={"angleX","angleY","angleZ","gazeX","gazeY","bodyX","bodyY"}
+    signed={"angleX","angleY","angleZ","gazeX","gazeY","bodyX","bodyY","bodyZ","bodyLeanZ"}
     for name,fields in presets.items():
         if not name.strip() or not isinstance(fields,dict):
             raise ValueError("Invalid preset "+name)
@@ -326,12 +335,15 @@ def build_web(args):
                    name=str(src.get("name") or "Live2D"),tier=spec.get("tier",""))
         save(root/"rig.json",rig)
         save(root/"studio-build.json",dict(format="img2live2d-web/1",files=inventory(root)))
+    skeleton=rig["binding"].get("skeleton", {})
+    chains={c["layer"]:len(c["points"])-1 for c in skeleton.get("chains", [])}
     return dict(project=str(project),directory=str(dest),entry="index.html",layers=len(rig["layers"]),
+                boneSegments=chains,gluePairs=sum(len(g["pairs"]) for g in skeleton.get("glues", [])),
                 atlases=len(rig["atlases"]),presets=list(presets),
                 unboundPresets=[k for k,v in presets.items() if not v and k!="neutral"],
                 bindingWarnings=rig["binding"]["warnings"],
                 generatedLayers=sum(1 for l in rig["layers"] if l.get("generated")),
-                drivenLayers=sum((rig["binding"]["head"] is not None and layer["role"]!="custom")
+                drivenLayers=sum(layer["id"] in chains or (rig["binding"]["head"] is not None and layer["role"]!="custom")
                                  or any(any(v) if isinstance(v,list) else bool(v)
                                      for k,v in layer["drive"].items() if k!="pivot") for layer in rig["layers"]))
 

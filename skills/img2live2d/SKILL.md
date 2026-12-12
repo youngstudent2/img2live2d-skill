@@ -2,11 +2,12 @@
 name: img2live2d
 description: >-
   Build, repair or audit Live2D VTuber models from illustrations. Use for 立绘拆分与补全,
+  自动骨骼绑定、蒙皮、接缝约束, two-link IK and native Cubism Glue,
   Cubism-ready layered PSDs, WebGL2 Studio rigs, facial expressions, physics, ARKit and
   lip-sync, or native Cubism .moc3 and VTube Studio export. Diagnose moving seams,
   wrong layer ownership, hair matte fringes (发丝白边、抠图残底), reversed palms (拇指方向),
   stiff face-framing hair (鬓发僵硬、发梢缺少重力), springy hair in live VTS
-  (VTS 实测、左右晃头、急停回弹),
+  (VTS 实测、左右晃头、急停回弹), live speech problems (麦克风口型、说话状态、摄像头面捕、开口脸变长、表情展示正常但开麦复现旧版大笑),
   nose and mouth misalignment (鼓嘴偏移), jaw stretch (大笑脸长)
   and artifacts during expression changes. Includes tiered production, pixel inspection,
   Nano Banana 3 plate caching, project setup, PSD export, fixed-clock motion regression and optional cook review.
@@ -14,7 +15,7 @@ description: >-
 
 # img2live2d — Commercial Image-to-Live2D Production Pipeline
 
-> **制作新模型需要 Nano Banana 3。** 自动拆件和补画需要通过 Antigravity 或支持该模型的图像编辑 API 调用。使用现成示例无需接入。
+> **原立绘和补图分开处理。** 立绘可来自任意工具。拆件、遮挡补全、侧脸与表情参考只用 Antigravity 内置 `image-generator` 或已配置的 Nano Banana 3 API。原图来源不决定补图工具。禁止改用 OpenAI Image、本机其他生图 CLI 或自行编写替代生图脚本。工具不可用就停在交接处，保留任务并说明原因。
 >
 > **New model production requires Nano Banana 3** through Antigravity or a connected image-editing API. The bundled Gemini adapter needs your own access. Credentials and credits are not included. Check access at Stage 0 for new artwork. Playback, inspection and rebuilding from the archived example do not require model access.
 
@@ -37,6 +38,8 @@ Start from one character illustration. Depending on scope, deliver a layered Cub
 
 Reuse the current spec and reproduce the reported shot before changing artwork. For [expression repairs](./references/04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs), capture the real preset and a neutral face under identical head and body motion. Separate mouth placement, jaw travel and switching artifacts. For [moving seams](./references/04_qa_pitfalls_and_cook_gates.md#c-chroma-green-vs-opaque-bleed-decision-tree), check visible layer ownership as well as transparency. Keep a focused repair distinct from full release certification.
 
+For [live speech and expression mismatches across inputs](./references/12_live_speech.md), compare the corrected preset with the result at the same head angle. Trace how each input selects the expression and applies its mouth shape and jaw settings. Verify natural speech separately from deliberate laughter. Every path that displays a laugh must reproduce the corrected version.
+
 For [stiff or separating sidelocks](./references/03_pro_rigging_and_synergy.md#face-framing-hair), trace each visible curl across the painted layers. Keep the roots and clips attached, share one bend along each continuous lock, and tune gravity separately from spring lag. [Replay a tilt, reversal and hold](./references/04_qa_pitfalls_and_cook_gates.md#e-hair-motion-regression) to check drape, seam slip and settling.
 
 For [live VTS tests and springy hair](./references/06_live_vts_motion.md), identify the running build and tracking profile, reproduce the motion in the client and compare actual parameter readings with rendered frames. Separate baked drape, layer slip and dynamic recoil. Verify Studio and native output independently.
@@ -58,6 +61,7 @@ Load **only** the reference manual needed for your current stage to keep context
 | **Stage 1–2** | [01_nb3_decomposition_and_inpaint.md](./references/01_nb3_decomposition_and_inpaint.md) | Pre-Split Interface & Dual-Z-Order Map, 7-Zone ROI Crop-Zoom, 24 Tier-1 + 6 Tier-2 Deep-Clean plates, art-style anchoring, `1.0x` Sobel alignment, lifted vs. unlifted 4K RGB lift, and interior-filled `master_fg` |
 | **Stage 3** | [02_cubism_layer_architecture.md](./references/02_cubism_layer_architecture.md) | Layer ownership, occlusion, texture packing and PSD structure |
 | **Stage 4–5** | [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md) | 6 branchless WebGL2 shaders (`metallic` mid-tone glint + `uEdgeFade`), 6 Pro 3D Pillars, `projectShadow` inverse-projected cast shadows, seamless armpit/garment joints, 2.5D cages & Jacobians, Cubism-5 reusable engine primitives, mid-socket winks, 5-chain synergy, and ARKit 52 / formant lip-sync |
+| **Stage 4–6** | [12_live_speech.md](./references/12_live_speech.md) | Build and test natural speech, consistent expressions across inputs, microphone gain, camera lip closure, mixed input and recovery |
 | **Stage 6** | [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gates.md) | Identify failures and choose inspections |
 | **Stage 6** | [07_motion_recording.md](./references/07_motion_recording.md) | Record, replay and check camera, angle and expression coverage |
 | **All Web projects** | [11_studio_delivery.md](./references/11_studio_delivery.md) | Browser checks, two-speed review and evidence tied to the delivered build |
@@ -77,7 +81,7 @@ node scripts/l2d.mjs init --image ../portrait.png --tier T5 --project ../my_rig
 node scripts/l2d.mjs check-access --project ../my_rig
 ```
 
-1. `doctor` checks the local QA runtime and reports optional capabilities. Require those you need with `--require assets,psd,studio,webgl,vts,video,cook,generation`. A local project configuration takes priority over an operator declaration. Confirm access to Nano Banana 3 before editing. Default checks stay local. Use `check-access --probe` only for a trusted API host when you intend to request its model metadata. `selftest` uses six bundled synthetic fault cases offline.
+1. `doctor` checks the local QA runtime. Add required capabilities with `--require assets,psd,studio,webgl,vts,video,cook`. After init, `--require handoff` checks local Antigravity configuration and `--require generation` checks API configuration and key presence. Neither proves permission or quota. In Antigravity, confirm the built-in `image-generator` is available to `invoke_subagent`. Use `check-access --probe` only for an intended metadata request to a trusted API host. `selftest` runs six offline fault cases.
 2. Inspect the artwork and agree on scope before making new artwork. For a preview use `plan --image ../portrait.png --tier T5`. The `init` command writes the plan and starter files. Use `--route api` to configure Gemini or keep the default Antigravity handoff. For repairs reuse the project's existing plan. Avoid `--force` unless replacing it deliberately. Use `--expressions neutral,laugh,pout` to name presets explicitly and `--deliverable psd|web|vts|all` to change scope.
 3. [presets/tiers.json](./presets/tiers.json) defines T1–T6. Use the [planning guide](./references/00_presets_and_spec_matrix.md) and generated `rig_spec.json` for layer ranges, ROI counts, generation estimates, tracking limits, enabled stages, deliverables and QA. A plan records intentions only. Run the enabled stages and checks. Larger production examples below apply only where selected.
 4. `--cook auto` uses the companion Cook skill when available and enabled for the tier. Override with `--cook on` or `--cook off`. Follow `cookMode` for review rounds and approval. Keep the planned QA checks when Cook is unavailable, and identify any missing review evidence.
@@ -110,8 +114,9 @@ For an offline smoke test use `node scripts/l2d.mjs init --fixture --project ../
 Load [01_nb3_decomposition_and_inpaint.md](./references/01_nb3_decomposition_and_inpaint.md).
 Follow [08_plate_generation.md](./references/08_plate_generation.md). Replace the starter `plates.json` task with the planned surfaces. Use `generate` for an Antigravity handoff or API dry run. Inspect the host, prompt, artwork and scope before using `--execute`. It submits image edits and may incur charges. Never print credentials or send them in chat.
 1. Prepare the selected core and clean plates, optional head views and expression references from `inpaintDepth`. Preserve the original face shape, line weight, palette and highlights. Reference plates guide expression geometry.
-2. Run `resume` to collect returned images and `validate-plate` for each task. Inspect the actual lines, occlusions, color and registration before accepting. Use `retry` for failed parts. Check the provider first for an interrupted API attempt with unknown outcome.
-3. Use the accepted paths in the reported manifest. Prepare transparent cutouts and enter their original offsets in `layers.json`. Do not include a duplicate flattened master underneath the moving layers.
+2. For `route: antigravity`, call `invoke_subagent` with `TypeName: "image-generator"`. Give it the job prompt and the absolute path to that exact `input.png` as its image reference. Ask for one attempt and the original artifact path. Run `import-plate --id ID --artifact PATH` on each returned image. Never fill `result.png` yourself, switch providers, or bypass a missing receipt. Stop if the tool is unavailable. Count retries against the planned maximum.
+3. Inspect lines, occlusions, color and registration before `validate-plate --id ID --accept`. Use `retry` for failed parts within budget. Check the provider first for an interrupted attempt with unknown outcome.
+4. Use the accepted paths in the reported manifest. Prepare transparent cutouts and enter their original offsets in `layers.json`. Do not include a duplicate flattened master underneath the moving layers.
 
 ### Stage 3 — Alignment, layer inspection, static rig and PSD
 Load [02_cubism_layer_architecture.md](./references/02_cubism_layer_architecture.md).
@@ -128,6 +133,8 @@ Load [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md)
 3. Wire Studio controls for the planned presets, easing, layer inspection, camera framing and selected tracking features. Integrate [fixed-step capture](./references/07_motion_recording.md) after physics and before rendering for repeatable regression.
 
 ### Stage 5 — Solver, facial coordination and selected physics
+
+For generated Studio projects, follow [automatic chains, skinning, IK and seams](./references/13_skeleton.md). Check `boneSegments` and `bindingWarnings` after `build-web`. Place seam pins only inside true overlaps, specify joint points for bent arms and run `skeleton-audit --project DIR` when the rig has chains or pins. Inspect the same turns on both sides and at a sudden stop.
 Load [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md).
 1. Compose the bundled Cubism-5 engine primitives (`deformer-3d.js`, `blendshape-order.js`, `mesh-glue.js`, `chain-physics.js`) with all **6 Pro VTuber 3D Pillars**, `projectShadow` inverse-projected dynamic cast shadows, unified global garment coordinates, cross-domain blended armpits, 3-tier 2.5D surface-perspective accessories, continuous multi-segment chains, split rigid+swinging chokers, and natural behind-head hand foreshortening with opaque wrists and foreground occlusion.
 2. Where planned, wire the **Unified 5-Chain Facial Synergy Bus** + decoupled L/R `eyeSmile` mid-socket winks + coupled Pitch-Down nose/mouth clearance + reference-baked expression crossfades, with exact `0.000` neutral rest identity.
@@ -146,6 +153,8 @@ Load [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gat
 5. Trace suspect pixels in the failing pose and check the active driver. Use the [expression repair workflow](./references/04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs) for facial defects. Repeat the failing motion and show matched stills and a synchronized clip for motion-dependent changes.
 
 ### Stage 7 — Cubism and VTube Studio export
+
+For a generated Studio, use [the Web rig export path](./references/13_skeleton.md) with `--rig web/rig.json`. The exporter samples the shared skinning solver and writes native Glue. Check the reported solver, pin count, lag poses and native seam distance.
 Use [05_cubism_moc3_and_vts_export.md](./references/05_cubism_moc3_and_vts_export.md) for VTS deliverables only. Provide the project's real solver and all preset mappings.
 
 ```sh

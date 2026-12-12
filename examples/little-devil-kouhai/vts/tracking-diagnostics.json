@@ -13,7 +13,7 @@
     }
   },
   "failed": false,
-  "modelSha256": "bceac1550b00235b5271cfe74cb080437b1c9e286b257feddd0e642bdfbcbd68",
+  "modelSha256": "4efd42b4c63ef8009e4ca021a4a8597d20309a1af841f86807de090e5a5eb3f5",
   "samples": 321,
   "interpretation": "Diagnostic vertex distances on the 2304 x 3456 canvas. Only the isolated torso samples have limits. No VTS app test.",
   "torso": "Body yaw only, -28 to +28 degrees every 0.25 degrees.",
@@ -28,7 +28,7 @@
         "wrists": 0.51002,
         "sideLocks": 0.00029
       },
-      "maxVisibleP95Px": 0.39333,
+      "maxVisibleP95Px": 0.40651,
       "peakPose": "Torso 9.75",
       "peakMesh": "wing_L_bone_frame",
       "peakInputs": {
@@ -38,64 +38,64 @@
     "Paired 0.25": {
       "samples": 32,
       "maxVertexErrorPx": {
-        "visible": 2.9991,
+        "visible": 7.71208,
         "face": 0.99235,
-        "armTorso": 2.9991,
+        "armTorso": 7.71208,
         "wrists": 1.45793,
-        "sideLocks": 1.08394
+        "sideLocks": 1.31732
       },
-      "maxVisibleP95Px": 1.18931,
-      "peakPose": "Paired 0.25 8",
-      "peakMesh": "arm_R_forearm_sleeve",
+      "maxVisibleP95Px": 1.15307,
+      "peakPose": "Paired 0.25 5",
+      "peakMesh": "arm_L_upper_sleeve",
       "peakInputs": {
-        "ParamAngleX": 10,
-        "ParamAngleY": -0.77098,
-        "ParamAngleZ": 3.79938,
-        "ParamBodyAngleX": 6,
-        "ParamBodyAngleY": -0.36281,
-        "ParamBodyAngleZ": 2.27963
+        "ParamAngleX": 8.3147,
+        "ParamAngleY": 4.75945,
+        "ParamAngleZ": 4.05151,
+        "ParamBodyAngleX": 4.98882,
+        "ParamBodyAngleY": 2.23974,
+        "ParamBodyAngleZ": 2.4309
       }
     },
     "Paired 0.5": {
       "samples": 32,
       "maxVertexErrorPx": {
-        "visible": 11.30041,
+        "visible": 8.9525,
         "face": 1.73666,
-        "armTorso": 11.30041,
+        "armTorso": 8.47346,
         "wrists": 4.28921,
-        "sideLocks": 2.73794
+        "sideLocks": 3.08698
       },
-      "maxVisibleP95Px": 3.63506,
-      "peakPose": "Paired 0.5 25",
-      "peakMesh": "arm_R_forearm_sleeve",
+      "maxVisibleP95Px": 2.43249,
+      "peakPose": "Paired 0.5 5",
+      "peakMesh": "wing_L_membrane_outer",
       "peakInputs": {
-        "ParamAngleX": -19.61571,
-        "ParamAngleY": -5.61186,
-        "ParamAngleZ": -6.82598,
-        "ParamBodyAngleX": -11.76942,
-        "ParamBodyAngleY": -2.64087,
-        "ParamBodyAngleZ": -4.09559
+        "ParamAngleX": 16.62939,
+        "ParamAngleY": 9.51891,
+        "ParamAngleZ": 8.10301,
+        "ParamBodyAngleX": 9.97764,
+        "ParamBodyAngleY": 4.47949,
+        "ParamBodyAngleZ": 4.86181
       }
     },
     "Paired 0.75": {
       "samples": 32,
       "maxVertexErrorPx": {
-        "visible": 25.69153,
+        "visible": 17.04214,
         "face": 2.86693,
-        "armTorso": 25.69153,
+        "armTorso": 9.7698,
         "wrists": 9.7698,
-        "sideLocks": 5.65872
+        "sideLocks": 5.72677
       },
-      "maxVisibleP95Px": 7.85853,
-      "peakPose": "Paired 0.75 7",
-      "peakMesh": "arm_R_forearm_sleeve",
+      "maxVisibleP95Px": 5.45609,
+      "peakPose": "Paired 0.75 20",
+      "peakMesh": "wing_R_rim_highlight",
       "peakInputs": {
-        "ParamAngleX": 29.42356,
-        "ParamAngleY": 4.14405,
-        "ParamAngleZ": 12.11927,
-        "ParamBodyAngleX": 17.65414,
-        "ParamBodyAngleY": 1.95014,
-        "ParamBodyAngleZ": 7.27156
+        "ParamAngleX": -21.2132,
+        "ParamAngleY": 16.41283,
+        "ParamAngleZ": -11.46728,
+        "ParamBodyAngleX": -12.72792,
+        "ParamBodyAngleY": 7.72368,
+        "ParamBodyAngleZ": -6.88037
       }
     }
   }

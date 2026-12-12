@@ -182,3 +182,6 @@ python skills/img2live2d/scripts/vts_api_client.py verify --model-dir ./my_rig/e
 - [08 · 补图、缓存与续做 / Plate generation and recovery](../skills/img2live2d/references/08_plate_generation.md)
 - [09 · 分层 PSD / Layered PSD](../skills/img2live2d/references/09_psd.md)
 - [10 · 新工程与 Web 预览 / Character project and Studio](../skills/img2live2d/references/10_project_and_studio.md)
+- [11 · 动态交付验收 / Studio delivery](../skills/img2live2d/references/11_studio_delivery.md)
+- [12 · 实时说话与口型 / Live speech](../skills/img2live2d/references/12_live_speech.md)
+- [13 · 自动绑骨、蒙皮与接缝 / Skinning, IK and Glue](../skills/img2live2d/references/13_skeleton.md)

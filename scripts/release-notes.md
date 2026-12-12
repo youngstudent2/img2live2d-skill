@@ -2,14 +2,13 @@
 
 **制作新模型需要 Nano Banana 3。** 自动拆件、补画时，请使用 Antigravity 或自行接入支持该模型的图像编辑 API。Skill 不含模型权限、密钥或额度。
 
-**原版 Studio 随 Skill 一起安装。** [使用指南](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/docs/tools.md#studio) · [动态验收](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/11_studio_delivery.md)
+**[同一段动作，看看改动前后](https://youngstudent2.github.io/img2live2d-skill/quality/#skinning)**
 
-- 直接运行「小恶魔学妹」的原版工作台。新角色也能跟随鼠标、自动眨眼、录制演示视频，按住 Alt 点击可定位图层。
-- 基础绑定加入左右眼遮罩、眼睑、口腔和头部局部网格。实际效果取决于分层与补画质量。
-- `verify-studio` 依次检查真实鼠标操作、眼口形变和双镜头连续运动。可以慢放或跳转到出错帧。
-- `delivery-gate` 核对构建文件和复核记录。缺项保留预览状态，PSD 与原生模型单独验收。
+- 小恶魔学妹转头时，挑染跟着发束走，尾巴沿整条曲线摆动。抬手和侧身时，袖子跟随肘部弯曲，领口和腰带的接缝随身体移动。
+- Studio 加入说话预览，不开摄像头和麦克风也能看口型。
+- 新角色可以[自动绑定发束和尾巴、指定手臂关节与接缝](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/13_skeleton.md)。用 `skeleton-audit` 检查反向、急停、翻面和接缝偏移。
 
-安装 Skill 下载第一项。其余五项是「小恶魔学妹」的示例文件，体验现成模型无需 API。此版保留原有示例模型。
+安装 Skill 下载第一项。其余五项是「小恶魔学妹」的示例文件，体验现成模型无需 API。
 
 | 下载 | 内容 |
 | --- | --- |
@@ -24,7 +23,7 @@ Skill、代码和文档采用 [MIT 许可](https://github.com/youngstudent2/img2
 
 ### English
 
-Start from your own artwork with [project setup](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/10_project_and_studio.md), resumable plate generation, layered PSD and Web previews. Record motion for playback and check mixed poses before VTS export. The example model is unchanged.
+[Compare the same motion side by side](https://youngstudent2.github.io/img2live2d-skill/quality/index.en.html#skinning). Little Devil Kouhai now has weighted hair and tail movement, elbow control and seam anchors at the collar and waist. Try speech in Studio without opening a device. See the [rigging guide](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/13_skeleton.md) to bind a new character and check joint motion.
 
 **Creating a model requires Nano Banana 3 through Antigravity or an API with image editing support.** The skill includes no model access, keys or credits. The ready-made demo works without an API.
 

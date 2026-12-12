@@ -433,3 +433,86 @@ export function bakePresetCorrectives() {
   fs.renameSync(temp, bakedPath);
   console.log('Studio expression correctives:', poses.length, 'authored poses,', correctedMeshes, 'ArtMeshes, selector range 0..'+selector.max);
 }
+
+// When camera yaw drives the head and torso together, the IK elbow does
+// not equal the sum of its single-axis displacements. Sample the coupled
+// response at regular intervals. Suppress it for an isolated axis, for
+// opposite body turns, and for the cursor's counter-roll profile.
+export function fitSleeves(baked,ref,defaults,baseMoc,posPath){
+  const xs=Array.from({length:11},(_,k)=>k/10);
+  const pitch=[-1,-.5,0,.5,1];
+  const roll=[0,.2,.4,.6,.8,1];
+  const indices=baked.meshes.flatMap((m,i)=>/^arm_[LR]_(shoulder_cap_bleed|upper_sleeve|forearm_sleeve|cuff_stripes)$/.test(m.id)?[i]:[]);
+  assert.equal(indices.length,8);
+  let offset=fs.statSync(posPath).size/4;
+  const chunks=[];
+  function put(pos){
+    const posOff=offset;
+    offset+=pos.length;
+    chunks.push(Buffer.from(pos.buffer,pos.byteOffset,pos.byteLength));
+    return {posOff,opacity:0,drawOrder:0};
+  }
+  for(const sign of [-1,1]){
+    const keys=xs.map(x=>40*x*sign).sort((a,b)=>a-b);
+    // Cubism uses the minimum of the participating weight limits. A sum
+    // of products of hat weights would overdrive the elbow between knots.
+    // The cumulative differences below yield simplex interpolation instead.
+    const previous=new Map();
+    const ramp=(paramId,a,b)=>({paramId,keys:a<b?[a,b]:[b,a],weights:a<b?[0,1]:[1,0]});
+    for(const [r,z] of roll.entries()){
+      const planes=new Map();
+      const grid=pitch.flatMap(y=>keys.map(x=>({inputs:{
+        ParamAngleX:x, ParamBodyAngleX:x*.6, ParamAngleY:34*y, ParamBodyAngleY:16*y,
+        ParamAngleZ:30*z*sign, ParamBodyAngleZ:18*z*sign
+      }})));
+      const native=readBaseFrames(baked,grid,baseMoc);
+      const frames=grid.map(({inputs})=>parentFrames(baked,inputs,defaults));
+      const web=grid.map(({inputs})=>ref.sample(inputs));
+      for(const i of indices){
+        const mesh=baked.meshes[i];
+        for(const [j,y] of pitch.entries()){
+          const deltas=keys.map((x,k)=>{
+            const n=j*keys.length+k;
+            const actual=native[n][i].coordinates,target=web[n].get(mesh.id).positions;
+            const parent=frames[n].get(mesh.parentDeformer??null);
+            const a=parent.angle*Math.PI/180,c=Math.cos(a)/parent.scale,s=Math.sin(a)/parent.scale;
+            const pos=new Float32Array(actual.length);
+            if(x)for(let h=0;h<pos.length;h+=2){
+              const dx=(target[h]-CANVAS.originX)/CANVAS.ppu-actual[h];
+              const dy=(target[h+1]-CANVAS.originY)/CANVAS.ppu+actual[h+1];
+              pos[h]=dx*c+dy*s;
+              pos[h+1]=-dx*s+dy*c;
+            }
+            return pos;
+          });
+          // Yaw is a normal parameter. Treat it as a weight limit, and
+          // split the offset across complementary selector blend shapes.
+          const zero=put(deltas[keys.indexOf(0)]);
+          const row=sign<0?[...deltas].reverse():deltas;
+          const dy=planes.get(i);
+          planes.set(i,row);
+          for(const [k,x] of keys.entries()){
+            if(!x)continue;
+            const h=sign<0?keys.length-1-k:k,id=i+'/'+j+'/'+h;
+            const xy=row[h].map((v,l)=>v-row[h-1][l]-(dy?dy[h][l]-dy[h-1][l]:0));
+            const last=previous.get(id);
+            previous.set(id,xy);
+            const offset=last?xy.map((v,l)=>v-last[l]):xy;
+            if(offset.every(v=>Math.abs(v)*CANVAS.ppu<.025))continue;
+            const d=put(offset);
+            const constraints=[
+              ramp('ParamAngleX',xs[h-1]*40*sign,x),
+              ramp('ParamBodyAngleX',0,2.4*sign),
+              ramp('ParamAngleZ',(r?roll[r-1]:-.12)*30*sign,30*z*sign),
+            ];
+            if(j)constraints.push(ramp('ParamAngleY',pitch[j-1]*34,34*y));
+            const pair={paramId:selectorId,keys:[0,1],constraints};
+            mesh.blendshapes.push({...pair,baseKeyIdx:0,deltas:[zero,d]},
+              {...pair,baseKeyIdx:1,deltas:[d,zero]});
+          }
+        }
+      }
+    }
+  }
+  fs.appendFileSync(posPath,Buffer.concat(chunks));
+}

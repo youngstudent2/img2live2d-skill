@@ -3,9 +3,14 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {parseArgs} from 'node:util';
+import {isWebRig,webPresets} from './web_studio.mjs';
 
 export const scripts = path.dirname(fileURLToPath(import.meta.url));
 export const readJSON = file => JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+export function resolveRig(project,file){
+  return path.resolve(project,file??
+    ['assets/rig_v3.json','rig_v3.json','web/rig.json'].find(f=>fs.existsSync(path.join(project,f)))??'rig_v3.json');
+}
 export function componentName(value) {
   if (!value || /[<>:"\/\\|?*\x00-\x1f]|[ .]$/.test(value) || /^\.|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(value))
     throw Error('Invalid portable filename: '+value);
@@ -18,7 +23,7 @@ Build a drop-in Cubism 5.0 (.moc3 ABI v5) + VTube Studio runtime package and opt
 Options:
   --project DIR          Project directory (default: .)
   --model NAME           Output model name (default: manifest.modelName or project folder name)
-  --rig FILE             Path to rig_v3.json (default: assets/rig_v3.json)
+  --rig FILE             Defaults to assets/rig_v3.json, rig_v3.json or build-web's web/rig.json
   --manifest FILE        Optional vts_manifest.json (default: <project>/vts_manifest.json)
   --adapter FILE         Optional custom JS solver adapter module
   --master FILE          Master PNG for icon.png (otherwise composite the rig)
@@ -51,7 +56,7 @@ export function optionsFromCLI(argv=process.argv.slice(2)) {
   const model=componentName(v.model??manifest.modelName??path.basename(project));
   if(['_presets','_vts_build_report.json','alt_face_tracking_preset','alt_mouse_9axis_preset'].includes(model))throw Error('Reserved model name');
   const output=path.resolve(v.out??path.join(project,'export','vts'));
-  const rig=path.resolve(project,v.rig??manifest.solver?.rigPath??(fs.existsSync(path.join(project,'assets','rig_v3.json'))?'assets/rig_v3.json':'rig_v3.json'));
+  const rig=resolveRig(project,v.rig??manifest.solver?.rigPath);
   const mode=v['default-mode']??manifest.defaultMode??'face';
   const backend=v['eval-backend']??'auto';
   if(!['face','mouse'].includes(mode)||!['auto','js'].includes(backend))throw Error('Invalid mode or evaluator');
@@ -74,6 +79,10 @@ export function solverKind(o) {
   }
   if(o.adapter!=null) requireFile(resolved(o.adapter),'--adapter');
   if(o.adapter||c.adapterModule) return 'adapter';
+  if(!c.solverModule && o.rig && isWebRig(readJSON(o.rig))){
+    requireFile(path.join(path.dirname(o.rig),'binding.js'),'Web Studio binding');
+    return 'web_studio';
+  }
   const file=resolved(c.solverModule??'src/engine/rig-solver.js');
   if(fs.existsSync(file)){
     requireFile(file,'Rig solver');
@@ -87,7 +96,7 @@ export function python(script,args,options={}) {
   return execFileSync(process.env.PYTHON??(process.platform==='win32'?'python':'python3'),
     ['-B',path.join(scripts,script),...args],{encoding:'utf8',maxBuffer:32<<20,...options});
 }
-export function metadata(project,manifest,rig) {
+export function metadata(project,manifest,rig,webParameters) {
   const studioFile=path.resolve(project,manifest.solver?.studioModule??'src/ui/studio.js');
   const studio=fs.existsSync(studioFile)?fs.readFileSync(studioFile,'utf8'):'';
   const literal=name=>{
@@ -105,6 +114,7 @@ export function metadata(project,manifest,rig) {
   let poses={};
   if(config.source!=='none') {
     if(config.presets!==undefined || config.source==='manifest')poses=config.presets??{};
+    else if(webParameters)poses=webPresets(rig,webParameters);
     else if(fs.existsSync(file)){const data=readJSON(file);poses=data.presets??data;}
     else {
       const base=literal('BASE_EXPR_ZERO')??{};

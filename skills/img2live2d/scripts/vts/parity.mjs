@@ -71,6 +71,23 @@ function parityCases(reference,baked){
     base.push(pose);
   }
   const expressionPoseCount=poses.length-axisPoseCount;
+  // Exercise the signed lag controls together with a head turn, its reversal,
+  // and the residual swing after recentering. These are Core parameter probes,
+  // not a simulation of VTube Studio's physical clock.
+  const lag=['ParamPhysBangsX','ParamPhysBangsY'].filter(id=>parameters.has(id));
+  if(reference.web && lag.length){
+    for(const sign of [1,-1])for(const [step,turn,tip] of [['swing',.6,.65],['brake',.6,-.4],['settle',0,-.25]]){
+      const inputs={};
+      for(const [i,id] of tracking.entries()){
+        const p=parameters.get(id);
+        if(!p||p.max===p.min)continue;
+        const f=sign*turn*[1,-.65,-.7,.4,-.35,.25][i];
+        inputs[id]=f*(f<0?-p.min:p.max);
+      }
+      for(const id of lag)inputs[id]=sign*tip*(id.endsWith('X')?1:-.6);
+      poses.push({kind:'mixed',step,inputs});
+    }
+  }
   base.push({inputs:{},name:null});
   // Keep the actual expression selector active. Cancel its rotational offsets
   // individually and together, then test both signs of multi-axis tracking.
@@ -102,10 +119,13 @@ export function measureParity(reference, options, baked, moc, backend) {
   const {canvas:cv}=reference, pos=path.join(options.work,options.model+'.pos.bin');
   const {poses,axisPoseCount,expressionPoseCount}=parityCases(reference,baked);
   const native=backend!=='none';
+  const ids=new Map(baked.meshes.map((m,i)=>[m.id,i]));
   const metrics={backend,poseCount:poses.length,axisPoseCount,expressionPoseCount,
     mixedPoseCount:poses.length-axisPoseCount-expressionPoseCount,mixedPx:0,mixedOpacity:0,
     expressionPx:0,expressionOpacity:0,neutralPx:0,neutralOpacity:0,facePx:0,bodyPx:0,axisOpacity:0,
-    nativeJsMaxPx:native&&options.parity?0:null,axisResponse:{},maxMotionPx:0,maxMotionOpacity:0};
+    nativeJsMaxPx:native&&options.parity?0:null,axisResponse:{},maxMotionPx:0,maxMotionOpacity:0,
+    glueGapPx:baked.glues?.length?0:null,
+    lagPoseCount:poses.filter(p=>['swing','brake','settle'].includes(p.step)).length};
   let rest;
   for(let offset=0;offset<poses.length;offset+=24){
     const batch=poses.slice(offset,offset+24);
@@ -114,6 +134,11 @@ export function measureParity(reference, options, baked, moc, backend) {
     rest??=frames[0];
     for(const [j,pose] of batch.entries()){
       const {kind,inputs}=pose;
+      for(const {a,b,pairs} of baked.glues??[]){
+        const A=frames[j][ids.get(a)].coordinates,B=frames[j][ids.get(b)].coordinates;
+        for(const [u,v] of pairs)metrics.glueGapPx=Math.max(metrics.glueGapPx,
+          cv.ppu*Math.hypot(A[2*u]-B[2*v],A[2*u+1]-B[2*v+1]));
+      }
       const expected=reference.sample(inputs),neutral=kind==='neutral';
       const axis=kind==='axis'?(metrics.axisResponse[Object.keys(inputs)[0]]??={px:0,opacity:0}):null;
       const alphaKey=kind+'Opacity';
@@ -167,5 +192,6 @@ export function checkParity(plan,parity,exported){
     mixed:parity.mixedPx<=limits.mixedPx && parity.mixedOpacity<=limits.mixedOpacity,
     nativeJs:parity.nativeJsMaxPx===null?null:parity.nativeJsMaxPx<.01
   };
+  if(parity.glueGapPx!=null)gates.glue=parity.glueGapPx<.01;
   return {gates,inactive};
 }

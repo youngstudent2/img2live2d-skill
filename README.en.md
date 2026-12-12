@@ -20,6 +20,8 @@ This skill guides your AI assistant through layer separation, inpainting and rig
 
 **[Try it](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html)** · **[▶︎ 18s video](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)** · [Project site](https://youngstudent2.github.io/img2live2d-skill/index.en.html)
 
+[Compare the same motion before and after skinning](https://youngstudent2.github.io/img2live2d-skill/quality/index.en.html#skinning) · [Rig hair, tails and arms](skills/img2live2d/references/13_skeleton.md)
+
 </div>
 
 ---

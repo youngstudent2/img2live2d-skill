@@ -24,7 +24,8 @@ export function expressions(reference,withSelector=true){
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
   const o=optionsFromCLI(), baked=readJSON(path.join(o.work,o.model+'.baked.json'));
   const snapshot=path.join(o.work,o.model+'.source_rig.json');
-  const source=metadata(o.project,o.manifest,readJSON(fs.existsSync(snapshot)?snapshot:o.rig));
+  const source=metadata(o.project,o.manifest,readJSON(fs.existsSync(snapshot)?snapshot:o.rig),
+    baked.webStudio?baked.parameters:undefined);
   console.log(JSON.stringify(expressions({...source,parameters:baked.parameters},
     (baked.parameters.find(p=>p.id==='ParamAccessoryHide')?.max??0)>3)));
 }

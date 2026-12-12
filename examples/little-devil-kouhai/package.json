@@ -16,6 +16,7 @@
     "qa:boundaries": "node scripts/check_face_boundaries.mjs --strict-lashes --out build/face-boundaries.json",
     "qa:garment": "node scripts/check_garment_volume.mjs",
     "qa:gate": "node scripts/dynamic_qa_gate.mjs",
+    "qa:binding": "node scripts/check_binding.mjs",
     "test": "node scripts/test_cubism5_tools.mjs && node scripts/test_pixel_inspector.mjs && node scripts/dynamic_qa_gate.mjs",
     "qa:studio": "node scripts/check_studio.mjs",
     "qa:pairs": "node scripts/capture_laugh_review.mjs . cook/pairs --mouth-pairs"

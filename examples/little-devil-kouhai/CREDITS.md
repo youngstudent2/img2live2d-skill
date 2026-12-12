@@ -4,7 +4,7 @@
 
 The project owner supplied the 2304 × 3456 illustration and confirmed permission to distribute the example. The grouped PSD, WebGL artwork and VTube Studio textures share this master. Refer to the [artwork and model terms](LICENSE-ARTWORK.md) before using the character.
 
-Antigravity created the original img2live2d skill and led the original model production. Codex contributed portable inspection tools, motion regression tests and subsequent rig refinements. These are production credits, separate from authorship of the source illustration.
+Antigravity created the original img2live2d skill and led the original model production. Codex contributed portable inspection tools, motion regression tests and subsequent rig refinements. The [Web binding update](qa/binding.json) by Codex covers chain deformation for the hair and tail, sleeve and elbow motion, and attachment points at the collar and waist. These production credits are separate from authorship of the source illustration.
 
 The 43 production inputs include separated parts, completed surfaces, expression references and alternate views. Of the 38 PNG files, 32 carry Google content-credential markers and six carry OpenAI markers. The six cover the two hands, the cheeks and three mouth expressions. The remaining five inputs are JPEGs without equivalent embedded markers. [Source inventory](source-credits.json) lists the input keys, dimensions and SHA-256 hashes. These markers describe provenance only. Their digital signatures have not been independently validated.
 

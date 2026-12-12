@@ -15,8 +15,9 @@ try {
   await page.route('**/*', route => {
     const {pathname} = new URL(route.request().url());
     if (pathname === '/') return route.fulfill({contentType:'text/html', body:'<!doctype html><title>Capture</title>'});
-    if (!/^\/(?:assets\/|engine\/)?[\w.-]+\.(?:js|png|json)$/.test(pathname)) return route.abort();
-    return route.fulfill({path:fileURLToPath(new URL(pathname.slice(1), output))});
+    if (!/^\/(?:assets\/|engine\/)?[\w.-]+\.(?:m?js|png|json)$/.test(pathname)) return route.abort();
+    const contentType=pathname.endsWith('.mjs') ? 'text/javascript' : undefined;
+    return route.fulfill({path:fileURLToPath(new URL(pathname.slice(1), output)),contentType});
   });
   await page.goto('http://127.0.0.1/');
   const keys = await page.evaluate(async() => {

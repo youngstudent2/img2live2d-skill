@@ -123,7 +123,17 @@
           </label>
           <button id="btn-reset-params" class="ghost-btn">重置</button>
         </div>
-        <div id="status-banner" class="status-banner hidden"></div>
+        <div class="speech-row">
+          <span>说话状态</span>
+          <output id="speech-state">未开启</output>
+          <meter id="speech-meter" aria-label="嘴唇开合" min="0" max="0.6" value="0"></meter>
+          <button type="button" id="btn-try-speech" class="ghost-btn" title="不开启设备，预览一小段说话口型">说话预览</button>
+        </div>
+        <label id="mic-trim" class="slider-item" hidden>
+          <span class="slider-head">麦克风灵敏度 <output class="num" id="mic-gain-label" for="mic-gain">0 dB</output></span>
+          <input id="mic-gain" type="range" min="-12" max="12" step="1" value="0" />
+        </label>
+        <div id="status-banner" class="status-banner hidden" role="status"></div>
       </div>
 
       <div class="panel-section">

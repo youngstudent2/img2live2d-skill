@@ -8,8 +8,8 @@
   ],
   "archive": {
     "v2HotkeysAndMappingsPreserved": true,
-    "sha256": "f986e14460bc0cbd1bf9e1cd6c752fb0ad6c1475053ea269c8cec015b4d52f16",
-    "bytes": 47328416,
+    "sha256": "d932b76568ef8c8cf1e7b780faeb858c5ff1e79464a2d54da985660409eaade1",
+    "bytes": 55808871,
     "files": 30,
     "expressionPresets": 16,
     "accessorySwitches": 2,
@@ -38,7 +38,7 @@
     }
   },
   "hairMotion": {
-    "modelSha256": "bceac1550b00235b5271cfe74cb080437b1c9e286b257feddd0e642bdfbcbd68",
+    "modelSha256": "4efd42b4c63ef8009e4ca021a4a8597d20309a1af841f86807de090e5a5eb3f5",
     "physicsSha256": "020531a2dafce1eab3d4a0b9ecf5caaa232cd8cdcedee02f68c514f39303e6cf",
     "independentLinks": [
       "BangsX",
@@ -61,27 +61,27 @@
       "smooth": {
         "frames": 286,
         "locks": {
-          "peakPx": 107.18564,
-          "peakFrame": 200,
-          "lastHalfSecondMaxPx": 47.43031
+          "peakPx": 86.85737,
+          "peakFrame": 156,
+          "lastHalfSecondMaxPx": 47.51278
         },
         "tails": {
-          "peakPx": 383.68713,
+          "peakPx": 264.56168,
           "peakFrame": 170,
-          "lastHalfSecondMaxPx": 85.37735
+          "lastHalfSecondMaxPx": 54.66028
         }
       },
       "rapid": {
         "frames": 286,
         "locks": {
-          "peakPx": 84.89257,
-          "peakFrame": 113,
-          "lastHalfSecondMaxPx": 19.67184
+          "peakPx": 82.40642,
+          "peakFrame": 92,
+          "lastHalfSecondMaxPx": 19.75336
         },
         "tails": {
-          "peakPx": 357.73876,
+          "peakPx": 238.56304,
           "peakFrame": 121,
-          "lastHalfSecondMaxPx": 101.11828
+          "lastHalfSecondMaxPx": 64.33782
         }
       }
     }
@@ -153,21 +153,21 @@
       },
       "Studio": {
         "samples": 64,
-        "visibleMaxPx": 0.54878,
-        "worstPose": "Studio vowelUO",
-        "worstMesh": "twintail_L_strand_01_crimson",
+        "visibleMaxPx": 0.5472,
+        "worstPose": "Studio wink",
+        "worstMesh": "twintail_R_strand_02_base",
         "faceMaxPx": 0.24731,
-        "sideLocksMaxPx": 0.54524,
+        "sideLocksMaxPx": 0.54457,
         "wristsMaxPx": 0.32026,
         "maxOpacityDelta": 0.00422
       },
       "Roll sequence": {
         "samples": 61,
-        "visibleMaxPx": 1.04109,
-        "worstPose": "Roll sequence 41",
-        "worstMesh": "arm_L_upper_sleeve",
+        "visibleMaxPx": 1.06572,
+        "worstPose": "Roll sequence 11",
+        "worstMesh": "arm_R_upper_sleeve",
         "faceMaxPx": 0.13923,
-        "sideLocksMaxPx": 0.78876,
+        "sideLocksMaxPx": 0.61583,
         "wristsMaxPx": 0.53115,
         "maxOpacityDelta": 0.0
       },
@@ -187,7 +187,7 @@
         "worstPose": "Lock sequence 38",
         "worstMesh": "bang_center_main",
         "faceMaxPx": 0.78162,
-        "sideLocksMaxPx": 2.43918,
+        "sideLocksMaxPx": 2.80748,
         "wristsMaxPx": 0.38581,
         "maxOpacityDelta": 0.0
       },
@@ -197,17 +197,17 @@
         "worstPose": "Cursor BR",
         "worstMesh": "cardigan_flap_R_main",
         "faceMaxPx": 3.52527,
-        "sideLocksMaxPx": 3.99483,
+        "sideLocksMaxPx": 6.38359,
         "wristsMaxPx": 3.52547,
         "maxOpacityDelta": 0.066774
       },
       "Tracking": {
         "samples": 3,
-        "visibleMaxPx": 23.89907,
-        "worstPose": "Tracking shoulder turn",
-        "worstMesh": "arm_L_forearm_sleeve",
+        "visibleMaxPx": 29.76641,
+        "worstPose": "Tracking right/down",
+        "worstMesh": "arm_R_forearm_sleeve",
         "faceMaxPx": 23.65281,
-        "sideLocksMaxPx": 10.61321,
+        "sideLocksMaxPx": 11.70737,
         "wristsMaxPx": 8.28079,
         "maxOpacityDelta": 0.131544
       }
@@ -239,19 +239,19 @@
       ]
     ],
     "current": {
-      "mocSha256": "bceac1550b00235b5271cfe74cb080437b1c9e286b257feddd0e642bdfbcbd68",
+      "mocSha256": "4efd42b4c63ef8009e4ca021a4a8597d20309a1af841f86807de090e5a5eb3f5",
       "poses": [
         {
           "yaw": 0,
           "roll": -30,
-          "leftPx": 0.1541,
-          "rightPx": 0.1471
+          "leftPx": 0.0045,
+          "rightPx": 0.1333
         },
         {
           "yaw": 0,
           "roll": -15,
-          "leftPx": 0.3277,
-          "rightPx": 0.1551
+          "leftPx": 0.0452,
+          "rightPx": 0.3496
         },
         {
           "yaw": 0,
@@ -262,37 +262,37 @@
         {
           "yaw": 0,
           "roll": 15,
-          "leftPx": 0.1614,
-          "rightPx": 0.3608
+          "leftPx": 0.1626,
+          "rightPx": 0.3103
         },
         {
           "yaw": 0,
           "roll": 30,
-          "leftPx": 0.1028,
-          "rightPx": 0.171
+          "leftPx": 0.0642,
+          "rightPx": 0.2074
         },
         {
           "yaw": -42,
           "roll": 0,
-          "leftPx": 0.1409,
+          "leftPx": 0.0,
           "rightPx": 0.0579
         },
         {
           "yaw": -21,
           "roll": 0,
-          "leftPx": 0.0704,
+          "leftPx": 0.0,
           "rightPx": 0.0289
         },
         {
           "yaw": 21,
           "roll": 0,
-          "leftPx": 0.0705,
+          "leftPx": 0.0001,
           "rightPx": 0.0289
         },
         {
           "yaw": 42,
           "roll": 0,
-          "leftPx": 0.1409,
+          "leftPx": 0.0001,
           "rightPx": 0.058
         }
       ]
@@ -338,7 +338,7 @@
       {
         "label": "AngleX 42",
         "L": 1268,
-        "R": 918
+        "R": 919
       },
       {
         "label": "AngleY -38",
@@ -348,32 +348,32 @@
       {
         "label": "AngleY 38",
         "L": 1355,
-        "R": 1112
+        "R": 1117
       },
       {
         "label": "AngleZ -38",
         "L": 74,
-        "R": 953
+        "R": 955
       },
       {
         "label": "AngleZ 38",
-        "L": 1144,
+        "L": 1141,
         "R": 94
       },
       {
         "label": "BodyLeanZ 1",
-        "L": 1179,
+        "L": 1180,
         "R": 1010
       },
       {
         "label": "Cursor TL",
-        "L": 1012,
-        "R": 994
+        "L": 1029,
+        "R": 1000
       },
       {
         "label": "Cursor TR",
-        "L": 982,
-        "R": 804
+        "L": 988,
+        "R": 816
       },
       {
         "label": "Cursor BL",
@@ -383,7 +383,7 @@
       {
         "label": "Cursor BR",
         "L": 561,
-        "R": 784
+        "R": 791
       }
     ]
   }

@@ -132,6 +132,9 @@ def smoke_web(out, tmp):
                     response = conn.getresponse()
                     data = response.read()
                     require(response.status == 200 and data, f"Missing Web asset: {path}")
+                    if path.endswith((".js", ".mjs")):
+                        require(response.headers.get_content_type() in ("text/javascript", "application/javascript"),
+                                f"Incorrect JavaScript content type: {path}")
                     return data
                 finally:
                     conn.close()
@@ -140,7 +143,9 @@ def smoke_web(out, tmp):
             rig = json.loads(get("assets/rig_v3.json"))
             paths = re.findall(r'(?:href|src)="\./([^"]+)"', html)
             paths.extend(p.relative_to(tmp / "kouhai-web").as_posix()
-                         for p in (tmp / "kouhai-web").rglob("*.js"))
+                         for p in (tmp / "kouhai-web").rglob("*")
+                         if p.suffix in (".js", ".mjs") and p.name != "server.mjs")
+            paths.extend(f"src/engine/{name}.mjs" for name in ("hair", "hair_data", "tail", "tail_weights", "seams"))
             resources = set(paths) | {Path(atlas).as_posix() for atlas in rig["atlases"]}
             for path in sorted(resources):
                 get(path)

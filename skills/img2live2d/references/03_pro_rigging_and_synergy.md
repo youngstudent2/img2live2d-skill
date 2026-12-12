@@ -62,7 +62,7 @@
   ```
 - **Synchronized Pitch-Down Nose + Mouth Clearance**: Whenever lifting `mouthPitchSphY` upward on deep Pitch-Down (`-38°`) to preserve V-chin margin, lift `face_nose_dot` in lockstep (`-dPitchDown * 16` + mild Pitch-Down yaw damping) so the nose tick never collides with the upper lip or fang on oblique corners!
 
-- **Preset calibration.** Separate lip placement, cavity opening and jaw travel. Check whether puff and shrug already lift the lips or move the chin before adding offsets. Blend any preset-specific jaw correction out when voice or face tracking takes over. Keep the neutral mouth and ordinary speech intact. See [same-pose measurements and switching tests](04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs).
+- **Preset calibration.** Separate lip placement, cavity opening and jaw travel. Check whether puff and shrug already lift the lips or move the chin before adding offsets. Apply each expression’s calibrated mouth scale, offsets and jaw response in one shared step after selection. Check that [live inputs](12_live_speech.md) cannot select the same art while bypassing that step. See [same-pose measurements and switching tests](04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs).
 
 ### Pillar 4 — 4-Corner Oblique Sculpt & Cylindrical Forehead Bang Wrap
 - Combine `yaw`, `pitch`, and `oblique = yaw * pitch` on `face_skin_base` with 3/4 far-cheek inward tuck and generous near-cheek roundness.
@@ -103,7 +103,7 @@ Wire all 5 cross-feature synergy chains while mathematically guaranteeing **`0.0
 5. **Chain 5 — Commercial Emotion Kit + Alive Tracking**:
    - **Emotions (`喜·怒·哀·乐` + Shocked + Shy)**: `eye_*_sparkle_star`, `face_gloom_shadow_mul`, `eye_*_tear_pool` + high-contrast cel-shaded `eye_*_tear_drop` (periwinkle outline `RGB(56,92,190)` + warm-plum shadow + white caustic + broad `1.00` plateau fade), `0.64x` Shocked pupil shrink, Eye-Free Shy blush.
    - **Full ARKit 52 + VBridger Webcam Binding**: Independent L/R `eyeBlink`, `browInnerUp/Down/OuterUp`, `cheekSquint/eyeSquint + mouthSmile → eyeSmileL/R`, `jawOpen`, `mouthFunnel/Pucker/Smile`, `eyeWide → pupilScale`, plus VBridger `mouthLeft/Right → mouthX`, `cheekPuff`, `tongueOut`, `mouthShrugUpper/Lower → mouthShrug`, and facial matrix `m[14]` → `bodyLeanZ`.
-   - **`sampleRate`-Aware Formant Mic Lip-Sync**: Use `fftSize = 2048` and compute exact bin indices `Math.round(freqHz * fftSize / audioCtx.sampleRate)` (never hardcode `44100 Hz`!), separating F1 (`300–950 Hz`) and F2 (`950–2800 Hz`) with an RMS noise gate and sticky vowel release.
+   - **[Live speech](12_live_speech.md)**. Use PCM RMS for opening and linear spectral power for vowel shape. Choose an FFT window for the current sample rate and compute bins with `Math.round(freqHz * fftSize / audioCtx.sampleRate)`. Check inner-lip closure against jaw motion. Blend concurrent inputs once.
 
 ---
 
@@ -176,7 +176,7 @@ Compose the **5 portable, zero-drift (`0.000000px` at rest) engine primitives** 
    - Automatically drives **Pitch-Down V-chin tapering across ALL expressions** (cross-dampened on extreme stacked `Yaw × Pitch` corners!) and **Pitch-Up forehead rollback** (`foreheadRollback`), plus `WarpDeformer2D`, `synthesizeCorners(...)`, and `checkMeshJacobian` / `guardPositiveJacobian` (skipping rest-space collinear CDT rim slivers `< 0.5 px²` while repairing any real inverted triangle `det(J) <= 0`).
 2. **Cubism-5.0 BlendShape + Dynamic `drawOrder` Controller (`scripts/blendshape-order.js`)**:
    - Maps deterministic `baseOrder` onto `[0, 1000]`, evaluates declarative `drawOrder` & `blendshape` rules per frame, and stable-sorts `drawList` (`0`-change identity at rest).
-   - Drives 3/4 dynamic occlusion flips (far ears, piercings, earrings, `side_braid` tucking behind `face_skin_base` as `|dYaw|` rises) AND routes Reference-Baked Expressions (`mouth_expr_laugh`, `mouth_form_I_grin`, `mouth_form_pout`, `eye_L/R_closed_smile_arc`) with automatic crossfade muting of neutral/modular mouths.
+   - Drives 3/4 dynamic occlusion flips (far ears, piercings, earrings, `side_braid` tucking behind `face_skin_base` as `|dYaw|` rises) and routes reference-baked expressions. During preset playback, mute the modular mouth when painted mouth art takes over. Use one continuous mouth for ordinary speech. Aperture alone cannot distinguish speech from laughter. When a supported control requests a laugh, use the same calibration as the expression button.
 3. **Declarative Cubism Mesh Glue (`scripts/mesh-glue.js`)**:
    - Declarative `glue({ layerA, layerB, seamBandPx, weightCurve, mode, strength })` precomputing rest-space closest-triangle barycentric correspondences and applying symmetric Jacobi displacement blending (`0.000000px` rest drift, `> 90%` seam-slip reduction).
 4. **Declarative Chain Physics & Capsule Colliders (`scripts/chain-physics.js`)**:

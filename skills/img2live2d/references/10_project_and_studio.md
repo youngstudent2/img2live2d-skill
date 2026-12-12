@@ -1,5 +1,7 @@
 # 新角色工程 / Character project and Web Studio
 
+For individual locks, tails, ribbon strips, arms or moving seams, see [自动骨骼、蒙皮与接缝](13_skeleton.md). Check the generated chain list before reviewing motion.
+
 Run these commands in the installed `img2live2d` directory. Node.js 22+ and the packages in `requirements.txt` are needed. Each `init` call expects a new or empty output directory. The source illustration may live anywhere. Keep the working files in a separate folder from the installed skill.
 
 ## 不用额度，先跑一次 / Offline walkthrough

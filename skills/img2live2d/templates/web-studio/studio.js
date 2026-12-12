@@ -60,8 +60,9 @@ async function start() {
   ];
   if (eye) controls.push(['blinkL','左眼闭合',true],['blinkR','右眼闭合',true]);
   if (anyHead && rig.motionRange?.bodyDeg>0) {
-    limits.bodyX=limits.bodyY=rig.motionRange.bodyDeg;
-    controls.push(['bodyX','身体转向',true],['bodyY','身体俯仰',true]);
+    limits.bodyX=limits.bodyY=limits.bodyZ=rig.motionRange.bodyDeg;
+    controls.push(['bodyX','身体转向',true],['bodyY','身体俯仰',true],['bodyZ','身体侧倾',true]);
+    if(rig.motionRange.bodyLeanZ>0)controls.push(['bodyLeanZ','身体前倾',true]);
   }
   const defaults = Object.fromEntries(controls.map(([k])=>[k,0]));
   delete defaults.blinkL; delete defaults.blinkR;

@@ -78,7 +78,11 @@
 #play-video svg{fill:currentColor}
 .transport output{font-variant-numeric:tabular-nums;color:var(--quiet);margin-left:10px;font-size:14px}
 .transport select{background:var(--surface);border:0;border-radius:9px;min-height:44px;font-size:15px;padding:0 9px;margin-left:auto}
-.checks [role=group]{flex-wrap:wrap}
+.checks [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.checks [role=group] button{padding-inline:6px}
+@media(min-width:761px) and (max-width:1080px),(max-width:350px){
+  .checks [role=group]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .checks button{background:var(--surface)}
 .explain{padding:24px 0 16px}
 .checks .go{width:fit-content;display:flex}

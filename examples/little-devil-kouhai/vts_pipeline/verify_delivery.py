@@ -209,6 +209,10 @@ def main():
     diagnostics = read(WORK / "tracking-diagnostics.json")
     require(diagnostics["modelSha256"] == report["modelSha256"] and not diagnostics["failed"]
             and diagnostics["samples"] == 321, "Stale or failed body-yaw diagnostics")
+    for gain in ("0.25", "0.5", "0.75"):
+        group = diagnostics["groups"]["Paired " + gain]
+        require(group["samples"] == 32 and group["maxVertexErrorPx"]["armTorso"] < 12,
+                "Sleeve error in paired tracking " + gain)
     hair = read(WORK / "hair-motion.json")
     physics = RUNTIME / (NAME + ".physics3.json")
     require(hair["modelSha256"] == report["modelSha256"] and hair["physicsSha256"] == sha(physics),

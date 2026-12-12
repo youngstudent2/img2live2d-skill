@@ -50,16 +50,26 @@ def readiness(project, access):
     # A configured project is more specific than an operator's declaration.
     image = dict(model='Nano Banana 3',route=access,verified=False,
                  evidence='operator declaration only' if access!='none' else 'not declared',
-                 next='Configure plates.json or declare the editing tool. No remote checks were made.')
-    generation = access!='none'
+                 next='Configure plates.json. Declaring a route does not establish access.')
+    handoff = generation = False
     if (project/'plates.json').is_file():
         result = probe([sys.executable,str(ROOT/'scripts/plates.py'),'check-access',
                         '--project',str(project)],project,allowed=(0,1))
         configured = result.get('access',{})
-        generation = bool(configured.get('handoff') or configured.get('keyPresent'))
-        image.update(route=configured.get('route','unavailable'),configuration=configured,
+        route = configured.get('route','unavailable')
+        handoff = route == 'antigravity' and configured.get('handoff') is True
+        generation = route == 'api' and configured.get('keyPresent') is True and not result.get('error')
+        image.update(route=route,configuration=configured,
                      evidence='local project configuration only',
-                     next='Run check-access --project DIR for details. No remote checks were made.')
+                     next='Run check-access --project DIR for configuration errors.')
+        if handoff:
+            image.update(evidence='local handoff only',
+                         next='Confirm the built-in image-generator in Antigravity before editing. '
+                              'If unavailable, stop. Do not substitute a local image CLI.')
+        elif route == 'api':
+            image.update(evidence='API configuration and key presence' if generation else 'API key missing',
+                         next='No network test. Model permissions and quota are unverified.' if generation
+                              else 'Set the configured key in the process environment before editing.')
     ready = {
         'qa': bool(sys.version_info >= (3,10) and int(runtime.get('version','0').split('.')[0]) >= 22
                    and modules['numpy'] and modules['PIL'] and not missing),
@@ -68,10 +78,13 @@ def readiness(project, access):
         'webgl': bool(runtime.get('playwright') and runtime.get('chromium')),
         'video': bool(shutil.which('ffmpeg') and shutil.which('ffprobe')),
         'vts': backend == 'official_cubism_core',
+        'handoff': handoff,
         'generation': generation,
         'psd': bool(modules['PIL'] and (ROOT/'scripts/psd.py').is_file()),
-        'studio': bool(modules['PIL'] and all((ROOT/'templates/web-studio'/f).is_file()
-                       for f in ('index.html','studio.js','style.css'))),
+        'studio': bool(modules['PIL'] and modules['numpy'] and modules['scipy']
+                       and all((ROOT/'templates/web-studio'/f).is_file()
+                               for f in ('index.html','studio.js','style.css','binding.js'))
+                       and all((ROOT/'scripts'/f).is_file() for f in ('auto_rig.py','skeleton_binding.py'))),
     }
     return dict(ready=ready,python=sys.version.split()[0],node=runtime,packages=modules,
                 missingFixtureFiles=missing,cubismBackend=backend,
@@ -83,8 +96,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--project',type=Path,default=Path.cwd())
     p.add_argument('--image-access',choices=['antigravity','api','none'],default='none',
-                   help='Declare an available editing tool. This does not test credentials or billing.')
-    p.add_argument('--require',default='qa',help='Comma-separated capabilities: qa,assets,cook,psd,studio,webgl,video,vts,generation')
+                   help='Declare a preferred route only. This does not satisfy a readiness check.')
+    p.add_argument('--require',default='qa',help='Comma-separated capabilities: qa,assets,cook,psd,studio,webgl,video,vts,'
+                   'handoff (local Antigravity configuration),generation (configured API and key, no network test)')
     args=p.parse_args()
     if not args.project.is_dir():
         p.error('Project directory not found')

@@ -8,6 +8,8 @@ Convert a verified WebGL2 Studio rig into a Cubism 5.0 (`.moc3`, ABI v5) runtime
 
 ## Quickstart: One-Command VTS Package & Share ZIP Export (`scripts/vts/build_vts.mjs`)
 
+For projects from `build-web`, specify `--rig web/rig.json` and keep the matching `web/binding.js` next to it. The [Studio export guide](13_skeleton.md) covers automatic rigging, sampled IK, physics and native Glue checks.
+
 For any `img2live2d` project (`rig_v3.json` + atlases + solver), trigger **ONE command** to produce both a drop-in VTube Studio folder (`<out>/<model>/`) and a clean shareable `.zip` (`<out>/<model>_VTS_share.zip`):
 
 ```bash

@@ -11,6 +11,9 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = ROOT / "manifest.json"
 ZIP = "vts/kouhai_v3_VTS_share.zip"
+ENGINES = {"hair.mjs", "hair_data.mjs", "tail.mjs", "tail_weights.mjs", "seams.mjs", "rig-solver.js",
+           "webgl-artmesh.js", "physics.js", "deformer-3d.js", "garment-volume.js", "blendshape-order.js",
+           "mesh-glue.js"}
 
 
 def require(condition, message):
@@ -24,6 +27,9 @@ def read(name):
 
 def digest(file):
     sha = hashlib.sha256()
+    # Match the Git archive and the motion report on Windows checkouts.
+    if file.suffix in {".js", ".mjs", ".css", ".html", ".py"}:
+        return hashlib.sha256(file.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     with file.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             sha.update(chunk)
@@ -32,11 +38,13 @@ def digest(file):
 
 def inventory():
     files = {}
-    for folder in ("assets", "layers", "qa", "vts"):
+    for folder in ("assets", "layers", "qa", "vts", "src"):
         for file in (ROOT / folder).rglob("*"):
             if file.is_file() and file.suffix != ".md":
                 files[file.relative_to(ROOT).as_posix()] = file
-    for name in ("LICENSE-ARTWORK.md", "source-credits.json"):
+    for name in ("LICENSE-ARTWORK.md", "source-credits.json", "server.mjs", "index.html", "styles.css",
+                 "scripts/check_binding.mjs", "scripts/binding_weights.py", "scripts/hair_weights.py",
+                 "scripts/tail_build.py"):
         files[name] = ROOT / name
     result = {}
     for name, file in sorted(files.items()):
@@ -77,26 +85,54 @@ def check_web(files):
     catalog = recorder.split("export const EXPRESSION_CATALOG = [", 1)[-1].split("];", 1)[0]
     ids = re.findall(r"key:\s*'([A-Za-z0-9]+)'", catalog)
     require(len(ids) == len(set(ids)) == 16, "Unexpected Studio catalog")
+    binding = read("qa/binding.json")
+    roll = binding["roll"]
+    require(roll["frames"] == 122 and roll["stepDeg"] == .01 and 0 < roll["maxStepPx"] < .5,
+            "Check continuity at both roll tangencies")
+    expected = {"assets/rig_v3.json", "src/ui/studio.js", "scripts/check_binding.mjs"} | {
+        "src/engine/" + name for name in ENGINES}
+    require(expected == binding["sha256"].keys() and
+            all(files.get(k) == v for k, v in binding["sha256"].items()),
+            "Web rig or QA changed. Rerun node scripts/check_binding.mjs --write-report")
+    stats = binding["stats"]
+    require(len(binding["expressions"]) == 16 and set(ids) == set(binding["expressions"])
+            and binding["fps"] == 60 and binding["primary"] == {"expression": "smug", "frames": 600}
+            and len(set(binding["selected"])) == 14 and binding["neutralSamples"] == 3
+            and stats["frames"] == 827 and stats["restMaxPx"] == stats["facialMaxPx"] == 0
+            and stats["newInversions"] == stats["tailInversions"]["after"] == 0
+            and 0 <= stats["armMeanAbsErrorPx"]["after"] < stats["armMeanAbsErrorPx"]["before"]
+            and len(binding["pins"]) == 3 and {p["label"] for p in binding["pins"]} == {"fringe", "neck", "waist"}
+            and all(0 <= p["afterPx"] < min(.01, p["beforePx"]) for p in binding["pins"]),
+            "Incomplete or failing Web binding report")
     return ids
 
 
 def check_native(files, ids):
-    require(read("vts/verification.json")["archive"]["sha256"] == files[ZIP], "Native report is stale")
+    report = read("vts/verification.json")
+    archive = report["archive"]
+    require(archive["sha256"] == files[ZIP] and archive["bytes"] == (ROOT / ZIP).stat().st_size,
+            "Native report is stale")
     prefix = "kouhai_v3/"
     model, vt = "kouhai_v3.model3.json", "kouhai_v3.vtube.json"
     mouse = "备用配置_鼠标9轴跟手版/" + vt
     with ZipFile(ROOT / ZIP) as z:
         require(z.testzip() is None, "Bad ZIP CRC")
         names = z.namelist()
-        require(len(names) == len(set(names)) == 30, "Duplicate or missing entries in VTS package")
+        require(len(names) == len(set(names)) == archive["files"] == 30, "Duplicate or missing entries in VTS package")
         require(z.read("LICENSE-ARTWORK.md") == (ROOT / "LICENSE-ARTWORK.md").read_bytes(),
                 "VTS terms differ from artwork terms")
         refs = json.loads(z.read(prefix + model))["FileReferences"]
         files_in_model = {model, vt, "icon.png", refs["Moc"], refs["Physics"], refs["DisplayInfo"], *refs["Textures"]}
         moc = z.read(prefix + refs["Moc"])
         require(moc[:5] == b"MOC3\x05" and len(refs["Textures"]) == 3, "MOC or textures")
-        require(hashlib.sha256(moc).hexdigest() == read("vts/tracking-diagnostics.json")["modelSha256"],
-                "Tracking report is stale")
+        model_sha = hashlib.sha256(moc).hexdigest()
+        diagnostics = read("vts/tracking-diagnostics.json")
+        require(model_sha == diagnostics["modelSha256"], "Tracking report is stale")
+        if "hairMotion" in report:
+            motion = report["hairMotion"]
+            physics_sha = hashlib.sha256(z.read(prefix + refs["Physics"])).hexdigest()
+            require(motion.get("modelSha256", model_sha) == model_sha and
+                    motion.get("physicsSha256", physics_sha) == physics_sha, "Native hair motion report is stale")
         expected = set(ids) | {"hide_body_acc", "hide_head_acc"}
         expressions = refs["Expressions"]
         require(len(expressions) == 18 and {e["Name"] for e in expressions} == expected, "Preset mismatch")

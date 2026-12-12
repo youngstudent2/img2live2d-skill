@@ -10,7 +10,8 @@ export function bake(ref, options) {
   const specs = new Map(PARAMETERS.map(p => [p.id,p]));
   const axis = (suffix,keys) => ({paramId:'Param'+suffix,keys:keys??specs.get('Param'+suffix).keys});
   const fineHead = [axis('AngleX'),axis('AngleY')];
-  const torso = [axis('BodyAngleX'),axis('BodyAngleY')];
+  const torso = [axis('BodyAngleX'),axis('BodyAngleY',options.manifest?.trackingCorrectives?
+    span('ParamBodyAngleY',2):undefined)];
   function span(id, divisions) {
     const p=specs.get(id),keys=[];
     for(const [a,b] of [[p.min,p.default],[p.default,p.max]])
@@ -121,7 +122,18 @@ export function bake(ref, options) {
     const frame=head?'Head':bodyDist<.72*worldDist && (bodyDist<75 || bodyDist<.5*worldDist) && !ref.worldPattern.test(source)?'Body':'World';
     let axes;
     const eye=/^eye_([LR])_/.exec(source);
-    if(eye && !source.endsWith('_tear_drop')) axes=[axis('Eye'+eye[1]+'Open',curveKeys(specs.get('ParamEye'+eye[1]+'Open'),2)),axis('Eye'+eye[1]+'Smile')];
+    if(ref.web){
+      // The generic solver explicitly labels layers. IDs need not be English.
+      // Bake the rapid opacity ramp of the procedurally generated plates too.
+      const open=/^(iris|lash|lid|sclera)$/.test(l.role)&&l.side?'Eye'+l.side+'Open':
+        /^(mouth|cavity)$/.test(l.role)?'MouthOpenY':null;
+      if(open){
+        const ramp=open==='MouthOpenY'?[.01,.035,.065,.095,.12]:[.002,.02,.035,.05,.07,.10,.16,.22,.28,.34];
+        const spec=specs.get('Param'+open);
+        const keys=[...new Set([...curveKeys(spec,2),...ramp.filter(k=>k>spec.min&&k<spec.max)])].sort((a,b)=>a-b);
+        axes=[axis(open,keys),axis('MouthForm')];
+      }else axes=head?fineHead:torso;
+    }else if(eye && !source.endsWith('_tear_drop')) axes=[axis('Eye'+eye[1]+'Open',curveKeys(specs.get('ParamEye'+eye[1]+'Open'),2)),axis('Eye'+eye[1]+'Smile')];
     else if(source.startsWith('mouth_')) axes=[axis('MouthOpenY',curveKeys(specs.get('ParamMouthOpenY'),2)),axis('MouthForm')];
     else if(head) axes=fineHead;
     else axes=torso;
@@ -180,7 +192,7 @@ export function bake(ref, options) {
       for(const parameter of ['ParamBodyAngleX','ParamBodyAngleY','ParamBodyAngleZ','ParamBodyLeanZ','ParamBreath']){
         if(parameter===driver || primary.findIndex(s=>s.paramId===parameter)>=0 &&
            primary.findIndex(s=>s.paramId===parameter)<primary.findIndex(s=>s.paramId===driver)) continue;
-        const other=specs.get(parameter), keys=driver==='ParamBodyLeanZ'?[-1,0,1]:driver==='ParamBreath'?[0,1]:
+        const other=specs.get(parameter), keys=driver==='ParamBodyLeanZ'||driver==='ParamBreath'?specs.get(driver).keys:
           specs.get(driver).keys.flatMap((v,i,a)=>i?[(a[i-1]+v)/2,v]:[v]);
         for(const value of other.keys.filter(v=>v!==other.default)){
           const deltas=keys.map(k=>{
@@ -279,11 +291,11 @@ export function bake(ref, options) {
     }
     return pos;
   }
-  // Sample nonlinear yaw on its native grid. Extra knots cost no per-frame
+  // Sample nonlinear body pitch and yaw on the native grid. Extra knots cost no per-frame
   // BlendShape binding and are shared across the other axis of this mesh.
   for(const it of items){
     it.mesh.normalAxes=it.mesh.normalAxes.map(ax=>{
-      if(!['ParamBodyAngleX','ParamAngleX','ParamAngleY'].includes(ax.paramId)) return ax;
+      if(!['ParamBodyAngleX','ParamBodyAngleY','ParamAngleX','ParamAngleY'].includes(ax.paramId)) return ax;
       const candidates=[];
       for(let j=1;j<ax.keys.length;j++){
         const a=ax.keys[j-1],b=ax.keys[j];
@@ -416,6 +428,7 @@ export function bake(ref, options) {
     ['EyeLSmile','EyeRSmile'],['AngleX','AngleY'],['BodyAngleX','BodyAngleY']];
   for(const [s,t] of coupled){
     const a=specs.get('Param'+s), b=specs.get('Param'+t);
+    if(!a||!b)continue;
     const targets=items.filter(it=>!(it.normals.has(a.id)&&it.normals.has(b.id)));
     for(const u of segments(a)) for(const v of segments(b)){
       const corner=(x,y)=>locals({[a.id]:x,[b.id]:y});
@@ -595,6 +608,10 @@ export function bake(ref, options) {
     .map(id=>({id:'Part_'+id,parent:'Part_Root'}))];
 
   const spec={canvas:CANVAS,parameters:PARAMETERS,parts,rotations,meshes:items.map(i=>i.mesh)};
+  if(ref.web){
+    spec.webStudio=true;
+    spec.glues=ref.rig.binding.skeleton?.glues??[];
+  }
   // A locked axis contributes its only keyform with unit weight.
   for(const node of [...rotations,...spec.meshes]){
     node.normalAxes=node.normalAxes.filter(axis=>axis.keys.length>1);

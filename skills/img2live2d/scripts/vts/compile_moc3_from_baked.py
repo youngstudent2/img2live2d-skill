@@ -150,6 +150,9 @@ def compile_baked(baked_json_path: str, pos_bin_path: str, out_moc3_path: str, c
             )
         )
 
+    for i, glue in enumerate(spec.get("glues", [])):
+        b.add_glue(f"Glue_{i}", glue["a"], glue["b"], glue["pairs"])
+
     moc_bytes = b.build()
     os.makedirs(os.path.dirname(os.path.abspath(out_moc3_path)), exist_ok=True)
     with open(out_moc3_path, "wb") as f:

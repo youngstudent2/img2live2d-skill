@@ -32,13 +32,24 @@ try {
   });
   browser = await chromium.launch({executablePath:browserPath(), headless:true, args:['--enable-unsafe-swiftshader']});
   const page = await browser.newPage({viewport:{width:1600, height:900}});
-  const errors = [], atlases = new Set();
+  await page.addInitScript(() => {
+    window.__deviceRequests = 0;
+    if (navigator.mediaDevices) Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: async () => {
+        window.__deviceRequests++;
+        throw Error('Unexpected camera or microphone request');
+      }
+    });
+  });
+  const errors = [], atlases = new Set(), modules = new Set();
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', event => { if (event.type() === 'error') errors.push(event.text()); });
   page.on('requestfailed', req => errors.push(req.url()));
   page.on('response', res => {
     if (res.status() >= 400) errors.push(res.status() + ' ' + res.url());
     if (/\/atlas_\d+\.png$/.test(res.url())) atlases.add(res.url());
+    const engine = new URL(res.url()).pathname.match(/^\/src\/engine\/([a-z0-9_-]+\.mjs)$/);
+    if (engine && res.ok()) modules.add(engine[1]);
   });
   await page.route('**/*', route => new URL(route.request().url()).origin === origin
     ? route.continue() : route.abort('blockedbyclient'));
@@ -49,6 +60,9 @@ try {
   assert.equal(metrics.groupCount, 10);
   assert.equal(metrics.atlasCount, 12);
   assert.equal(atlases.size, metrics.atlasCount);
+  for (const name of ['hair.mjs', 'hair_data.mjs', 'tail.mjs', 'tail_weights.mjs', 'seams.mjs']) {
+    assert.ok(modules.has(name), 'Studio did not load ' + name);
+  }
   const buttons = await page.locator('.expr-btn').evaluateAll(items => items.map(item => item.dataset.expr));
   assert.deepEqual([...buttons].sort(), Object.keys(EXPRESSIONS).sort());
   assert.deepEqual([...buttons].sort(), EXPRESSION_CATALOG.map(entry => entry.key).sort());
@@ -63,6 +77,16 @@ try {
       assert.equal(await control.evaluate(el => el.classList.contains('active')),expected);
     }
   }
+  const preview = page.locator('#btn-try-speech');
+  await preview.click();
+  await page.waitForFunction(() => document.querySelector('#speech-state').textContent === '说话中'
+    && document.querySelector('#speech-meter').value > 0.04);
+  await page.waitForFunction(() => document.querySelector('#speech-state').textContent === '停顿');
+  await page.waitForFunction(() => document.querySelector('#speech-state').textContent === '未开启'
+    && document.querySelector('#speech-meter').value === 0);
+  assert.equal(await preview.getAttribute('aria-pressed'), 'false');
+  const deviceRequests = await page.evaluate(() => window.__deviceRequests);
+  assert.equal(deviceRequests, 0);
   const downloads = await page.locator('a[download]').evaluateAll(items => items.map(item => item.href));
   assert.equal(downloads.length, 2);
   for (const link of downloads) {
@@ -88,6 +112,7 @@ try {
   }
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({browser:browser.version(), ...metrics, buttons, downloads:downloads.length,
+    bindingModules:[...modules].sort(), speechPreview:true, deviceRequests,
     captured:saved.size, errors}));
 } finally {
   await browser?.close();

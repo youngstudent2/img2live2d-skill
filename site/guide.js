@@ -81,8 +81,8 @@ if ($('.workshop')) {
 }
 if ($('.quality-view')) {
   const video=$('#sample'), play=$('#play-video'), scrub=$('#scrub'), output=$('#frame-no');
-  // Both edited excerpts are encoded at a constant 8 fps.
-  const fps=8;
+  // Keep frame stepping accurate across cuts encoded at different rates.
+  let fps=8;
   const frame=()=>Math.min(+scrub.max,Math.floor(video.currentTime*fps+.0001));
   function update(){
     scrub.value=frame();
@@ -117,7 +117,7 @@ if ($('.quality-view')) {
   scrub.oninput=()=>seek(+scrub.value);
   $('#speed').onchange=e=>video.playbackRate=+e.target.value;
   const tests=all('[data-test]');
-  // A local static server may not implement byte ranges. Each excerpt is <4 MB.
+  // A local static server may not implement byte ranges.
   // Buffer only the current clip, so frame seeking works locally too.
   let pending, blob;
   const status=$('#clip-state');
@@ -146,9 +146,8 @@ if ($('.quality-view')) {
   }
   video.onerror=retry;
   video.onloadeddata=()=>{status.hidden=true;$('.transport').inert=false;};
-  loadClip('../qa/'+tests[0].dataset.test);
-  tests.forEach((b,i)=>b.onclick=()=>{
-    if(b.getAttribute('aria-pressed')==='true')return;
+  function selectTest(b){
+    const i=tests.indexOf(b);
     video.pause();
     pending?.abort();
     if(blob) {
@@ -161,10 +160,20 @@ if ($('.quality-view')) {
     tests.forEach(t=>t.setAttribute('aria-pressed',String(t===b)));
     all('.explain p').forEach((p,j)=>p.hidden=j!==i);
     const file='../qa/'+b.dataset.test;
+    fps=Number(b.dataset.fps||8);
     const movie=file.endsWith('.mp4');
     $('#still-link').hidden=movie;
     $('.transport').hidden=video.hidden=!movie;
     if(movie) loadClip(file);
     else $('#still-link').href=$('#still-image').src=file;
+  }
+  const hashFor=b=>'#'+b.dataset.test.split('.')[0];
+  const openTest=()=>selectTest(tests.find(b=>hashFor(b)===location.hash)||tests[0]);
+  tests.forEach(b=>b.onclick=()=>{
+    if(b.getAttribute('aria-pressed')==='true')return;
+    history.replaceState(null,'',hashFor(b));
+    selectTest(b);
   });
+  openTest();
+  window.addEventListener('hashchange',openTest);
 }

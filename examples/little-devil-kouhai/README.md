@@ -6,7 +6,7 @@
 
 **允许个人直播变现，禁止转售模型。** 代码与文档采用仓库的 [MIT 许可](../../LICENSE)。角色和模型适用[单独的素材许可](LICENSE-ARTWORK.md)。原项目由 Antigravity 制作，工具移植、回归和后续调整见[制作与第三方说明](CREDITS.md)。
 
-![从原生 MOC 离线渲染的 16 种表情](qa/native-expressions.png)
+![原版原生 MOC 离线渲染的 16 种表情](qa/native-expressions.png)
 
 ## Web Studio
 
@@ -18,11 +18,15 @@ node server.mjs
 
 打开终端中的地址，默认是 [127.0.0.1:4174](http://127.0.0.1:4174/)。移动指针让角色跟随，点击下方表情，再用线框和拆件视图观察结构。直接双击 `index.html` 会受浏览器本地文件访问限制。端口冲突时，PowerShell 可运行 `$env:PORT=0; node server.mjs` 自动分配端口。
 
-摄像头与麦克风需要用户主动开启。摄像头会联网加载 [MediaPipe 资源](CREDITS.md)，拒绝权限或离线时仍可使用手动控制和鼠标。Web 端使用项目自带的图层和网格求解器。
+点击「说话预览」就能看口型变化，不需要摄像头和麦克风。两个设备都要主动开启。摄像头会联网加载 [MediaPipe 资源](CREDITS.md)，拒绝权限或离线时仍可使用手动控制和鼠标。
+
+在 Web Studio 里快速左右转头再停下，可以观察发束和尾巴的回摆。前倾时留意袖子怎么跟着手肘弯曲，以及领口和腰带的接缝。Web 端沿用原有网格，通过分段权重、手肘约束和两个局部连接点控制形变。
 
 ## 动作检查
 
-想先看角色转头时头发和衣服怎么动，可以看[动态片段](qa/motion-details.mp4)或[六处局部对照](qa/seams-before-after.mp4)。这次用两个镜头测试了 16 个表情，并检查了 240 种表情切换。后发和手部调整前后的画面见[常态对照图](qa/neutral-check.jpg)。检查结果、测试范围和复测命令见[验证记录](qa/README.md)。
+[当前 Web 绑定对照](qa/binding.json)在相同的动作输入下比较开启和关闭上述调整时的网格。827 个采样中，常态和受检五官顶点的位置保持一致，领口、腰线两处连接点的最大相对偏移均小于 0.01 个原画像素。测试范围和重跑命令见[验证记录](qa/README.md)。
+
+原版的[动态片段](qa/motion-details.mp4)、[六处局部对照](qa/seams-before-after.mp4)和[后发与手部常态对照](qa/neutral-check.jpg)保留作历史参考。
 
 ## VTube Studio
 
@@ -56,6 +60,16 @@ python scripts/rebuild_assets.py --out build/assets-release --layers
 ```
 
 复建从归档输入和原画开始，不会重新调用图像生成服务。脚本输出分层 PSD、图集、绑定、表情、裁切图和索引，并逐项比较 297 个文件。输出目录必须是新目录。复核现有结果时给最后一行追加 `--check-only`。不同平台的图像编码差异可能改变文件哈希。
+
+发束和尾巴另有两张权重表。下面的命令从本示例的网格和图集重新计算权重，在内存中与发布版逐项核对，再运行 Web 动作对照。
+
+```sh
+python scripts/hair_weights.py
+python scripts/tail_build.py
+npm run qa:binding
+```
+
+两个 Python 脚本默认从完整仓库读取 `../../skills/img2live2d/scripts/auto_rig.py`。单独下载示例时，给两条命令各追加 `--skill <img2live2d 目录>`。要查看生成的模块，可以追加 `--out build/weights`，已有同名文件会保留。
 
 原生构建还需要 C11 编译器，Windows 已测试 MSVC x64 C++ Build Tools。运行 `npm run build:vts` 会使用示例内的 Web 资产生成 `export/vts/kouhai_v3_VTS_share.zip`。对比仓库预编译版与新构建版可运行以下命令。
 

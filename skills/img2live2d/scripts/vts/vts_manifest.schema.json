@@ -36,6 +36,11 @@
       ],
       "default": "face"
     },
+    "trackingCorrectives": {
+      "type": "boolean",
+      "default": false,
+      "description": "Fit corrections for canceling preset angles and diagonal head/torso turns. Increases bake time and model size. Use with the full preset pass."
+    },
     "solver": {
       "type": "object",
       "properties": {

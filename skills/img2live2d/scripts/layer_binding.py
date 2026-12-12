@@ -46,24 +46,38 @@ def role_for(row):
     return 'custom'
 
 
-def grid(layer, u, v, tw, th, width, height, semantic):
+def grid(layer, u, v, tw, th, width, height, semantic, *, chain=False, pins=()):
     """Atlas UVs are independent of the model-space size of procedural strips."""
     x,y,w,h = layer['bbox']
     role = layer['role']
-    if not semantic or role == 'custom':
+    if not chain and not pins and (not semantic or role == 'custom'):
         return dict(verts=[x,y,x+w,y,x+w,y+h,x,y+h],
                     uvs=[u/width,v/height,(u+tw)/width,v/height,(u+tw)/width,(v+th)/height,u/width,(v+th)/height],
                     tris=[0,1,2,0,2,3])
-    nx,ny = GRID[role]
-    if role == 'hair' and max(w,h) > 1.25*semantic[2]:
+    nx,ny = GRID.get(role,(8,8))
+    if semantic and role == 'hair' and max(w,h) > 1.25*semantic[2]:
         nx,ny = 18,16
+    if chain:
+        # Keep enough cross sections along a curved strand, even without a face.
+        nx=max(nx,8,round(20*w/max(w,h)))
+        ny=max(ny,8,round(20*h/max(w,h)))
     if layer.get('repair'):
         nx,ny = 3,3
+    def axis(origin, length, count, dim):
+        # Replace nearby subdivisions to avoid slivers. Shared anchors must be
+        # exact vertices on both meshes, including in the exported Cubism file.
+        required = sorted({origin, origin+length, *(p[dim] for p in pins)})
+        if any(b-a < .001 for a,b in zip(required,required[1:])):
+            raise ValueError('Nearly coincident glue lines on '+layer['id'])
+        regular = [origin+length*i/count for i in range(1,count)]
+        return sorted(required+[p for p in regular if all(abs(p-q)>.2*length/count for q in required)])
+    xs,ys=axis(x,w,nx,0),axis(y,h,ny,1)
+    nx,ny=len(xs)-1,len(ys)-1
     verts,uvs,tris = [],[],[]
-    for j in range(ny+1):
-        for i in range(nx+1):
-            verts.extend([x+w*i/nx, y+h*j/ny])
-            uvs.extend([(u+tw*i/nx)/width,(v+th*j/ny)/height])
+    for j,py in enumerate(ys):
+        for i,px in enumerate(xs):
+            verts.extend([px,py])
+            uvs.extend([(u+tw*(px-x)/w)/width,(v+th*(py-y)/h)/height])
             if i and j:
                 d=j*(nx+1)+i
                 tris.extend([d-nx-2,d-nx-1,d,d-nx-2,d,d-1])

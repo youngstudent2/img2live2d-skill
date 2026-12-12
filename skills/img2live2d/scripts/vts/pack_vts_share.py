@@ -14,10 +14,13 @@ def composite(rig, rig_path, project):
     canvas = Image.new("RGBA", tuple(rig["canvasSize"]))
     pages = []
     for source in rig["atlases"]:
-        candidates = [p / source for p in (project, rig_path.parent, rig_path.parent.parent) if p]
+        roots = [rig_path.parent] if "binding" in rig else (project, rig_path.parent, rig_path.parent.parent)
+        candidates = [p / source for p in roots if p]
         with Image.open(next(p for p in candidates if p.is_file())) as im:
             pages.append(im.convert("RGBA"))
     for layer in rig["layers"]:
+        if "binding" in rig and layer.get("generated") and layer.get("role") in ("lid","cavity"):
+            continue
         if not layer.get("defaultVisible", True) or layer.get("opacity", 1) <= 0:
             continue
         page = pages[layer["atlas"]]
@@ -68,7 +71,9 @@ def make_icon(folder, master, rig_path, project, manifest):
             source.save(target)
             return
     width, height = rig.get("canvasSize", source.size)
-    x, y = rig.get("anchors", {}).get("faceCenter", [width*.5, height*.285])
+    head = rig.get("binding", {}).get("head")
+    center = [head[0]+head[2]*.5, head[1]+head[3]*.5] if head else [width*.5, height*.285]
+    x, y = rig.get("anchors", {}).get("faceCenter", center)
     size = min(width, height*.44)
     crop = manifest.get("vtsConfig", {}).get("iconCrop")
     if crop:

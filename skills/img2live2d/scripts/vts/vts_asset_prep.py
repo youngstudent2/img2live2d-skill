@@ -225,7 +225,7 @@ def main() -> None:
     # Load source straight-alpha atlases (read-only)
     src_atlases: List[np.ndarray] = []
     for rel_path in rig["atlases"]:
-        abs_path = ROOT / rel_path
+        abs_path = (RIG_SRC.parent if "binding" in rig else ROOT) / rel_path
         if not abs_path.is_file():
             abs_path = RIG_SRC.parent / rel_path
         im = Image.open(abs_path).convert("RGBA")
@@ -273,14 +273,16 @@ def main() -> None:
         umin, umax = min(us), max(us)
         vmin, vmax = min(vs), max(vs)
 
-        # Safe 2px crop margin (source atlases have 12px pad)
-        x0 = max(0, int(math.floor(umin)) - 2)
-        y0 = max(0, int(math.floor(vmin)) - 2)
-        x1 = min(src_w, int(math.ceil(umax)) + 2)
-        y1 = min(src_h, int(math.ceil(vmax)) + 2)
+        # build-web uses one replicated edge texel per side. A two-pixel
+        # margin would pull a neighbour's colour and alpha into mip levels.
+        pad = 1 if "binding" in rig else 2
+        x0 = max(0, int(math.floor(umin + 1e-6)) - pad)
+        y0 = max(0, int(math.floor(vmin + 1e-6)) - pad)
+        x1 = min(src_w, int(math.ceil(umax - 1e-6)) + pad)
+        y1 = min(src_h, int(math.ceil(vmax - 1e-6)) + pad)
         crop = src_arr[y0:y1, x0:x1].copy()
 
-        if lid == manifest.get("jawContourLayer", "face_jaw_contour_line"):
+        if lid == manifest.get("jawContourLayer", None if "binding" in rig else "face_jaw_contour_line"):
             # Exact algebraic 3-way split for Cubism-native yaw jawline dissolve!
             sp_chin, sp_l, sp_r = split_jaw_contour_sprites(crop, umin, umax, vmin, vmax, x0, y0)
             jaw_parts = [

@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {readJSON,metadata,solverKind} from './options.mjs';
+import {readJSON,metadata,resolveRig,solverKind} from './options.mjs';
+import {webSolver} from './web_studio.mjs';
 
 const bipolar = [-1, 0, 1], unit = [0, 1];
 const rows = [
@@ -109,11 +110,19 @@ function fitGlint(layer, mesh, drive) {
   return out;
 }
 
-function parameterTable(motion, manifest) {
+export function parameterTable(motion, manifest, web=false) {
   const mapping={AngleX:'yawDeg',AngleY:'pitchDeg',AngleZ:'rollDeg',BodyAngleX:'bodyDeg',
     BodyAngleY:'bodyDeg',BodyAngleZ:'bodyDeg',BodyLeanZ:'bodyLeanZ'};
   const overrides=manifest.parameters??{};
   const table=new Map(standard.map(p=>[p.id,{...p}]));
+  if(web){
+    // Export the controls the normalized solver actually understands.
+    motion={yawDeg:15,pitchDeg:12,rollDeg:12,bodyDeg:0,bodyLeanZ:0,...motion};
+    Object.assign(table.get('ParamMouthForm'),{keys:[0,.5,1],min:0,default:0});
+    Object.assign(table.get('ParamBreath'),{keys:[-1,0,1],min:-1});
+    const controls=/^Param(?:Angle[XYZ]|BodyAngle[XYZ]|BodyLeanZ|Eye[LR]Open|EyeBall[XY]|MouthOpenY|MouthForm|Breath|PhysBangs[XY]|AccessoryHide)$/;
+    for(const id of table.keys())if(!controls.test(id))table.delete(id);
+  }
   if(manifest.physicsZones){
     const zones=new Set(manifest.physicsZones.map(z=>'ParamPhys'+z.name));
     for(const id of table.keys())if(id.startsWith('ParamPhys')&&!zones.has(id))table.delete(id);
@@ -136,8 +145,7 @@ function parameterTable(motion, manifest) {
 
 // Resolve both Studio keys and Cubism IDs against the same table as the baker.
 // Collect all unknown keys in a single pass so custom rigs need one mapping edit.
-export function checkPresetBindings(manifest,spec,poses) {
-  const table=parameterTable(spec.motionRange??{},manifest);
+export function checkPresetBindings(manifest,spec,poses,table=parameterTable(spec.motionRange??{},manifest)) {
   const byId=new Map(table.map(p=>[p.id,p]));
   const bindings=new Map();
   for(const {id,key} of table){
@@ -211,17 +219,17 @@ export async function createVtsReference(options) {
   const manifestFile=options.manifestPath??path.join(project,'vts_manifest.json');
   const manifest=options.manifest??(fs.existsSync(manifestFile)?readJSON(manifestFile):{});
   const snapshot=path.join(work,model+'.source_rig.json');
-  const rigFile=options.rig??path.resolve(project,manifest.solver?.rigPath??
-    (fs.existsSync(path.join(project,'assets/rig_v3.json'))?'assets/rig_v3.json':'rig_v3.json'));
+  const rigFile=resolveRig(project,options.rig??manifest.solver?.rigPath);
   const rig=readJSON(fs.existsSync(snapshot)?snapshot:rigFile);
   const prepared=readJSON(path.join(work,'vts_prepared_rig.json'));
   const [width,height]=rig.canvasSize;
   const canvas={width,height,originX:width/2,originY:height/2,ppu:height/2,yReversed:false,...manifest.canvas};
   if(!(canvas.ppu>0))throw Error('ppu must be positive');
   const config=manifest.solver??{}, frames=manifest.frames??{};
-  const {accessories,poses}=metadata(project,manifest,rig);
+  const kind=solverKind({...options,manifest,rig:rigFile}),web=kind==='web_studio';
   const specFile=path.join(project,'rig_spec.json');
-  const parameters=parameterTable(fs.existsSync(specFile)?readJSON(specFile).motionRange??{}:{},manifest);
+  const parameters=parameterTable(web?rig.motionRange:fs.existsSync(specFile)?readJSON(specFile).motionRange??{}:{},manifest,web);
+  const {accessories,poses}=metadata(project,manifest,rig,web?parameters:undefined);
   const byParam=new Map(parameters.map(p=>[p.id,p]));
   function studioParams(input) {
     const p={autoBlink:false,keyformWeight:1,synergy:true};
@@ -233,7 +241,7 @@ export async function createVtsReference(options) {
   const solverFile=config.solverModule??'src/engine/rig-solver.js';
   let layers,solver;
   const adapter=options.adapter??config.adapterModule;
-  if(solverKind({...options,manifest})==='studio'){
+  if(kind==='studio'){
     const ArtMesh=(await load(config.artMeshModule??'src/engine/webgl-artmesh.js'))[config.artMeshExport??'ArtMeshLayer'];
     const Solver=(await load(solverFile))[config.solverExport??'CommercialRigSolver'];
     const gl=new Proxy({},{get:()=>()=>{}});
@@ -245,7 +253,8 @@ export async function createVtsReference(options) {
       const basePos=Float32Array.from(def.mesh.verts);
       return [def.id,{def,basePos,curPos:basePos.slice(),vCount:basePos.length/2}];
     }));
-    solver=adapter?await (await load(adapter)).createSolverAdapter({rig,prepared,layers,canvas,parameters,manifest,project}):
+    solver=web?webSolver(rig,path.join(path.dirname(rigFile),'binding.js'),parameters):
+      adapter?await (await load(adapter)).createSolverAdapter({rig,prepared,layers,canvas,parameters,manifest,project}):
       {solve:()=>rig.layers.map(l=>({id:l.id,visible:l.defaultVisible??true,opacity:l.opacity??1}))};
   }
   const orders=new Map(prepared.layers.map((l,i)=>[l.id,Math.round(50+i*900/Math.max(1,prepared.layers.length-1))]));
@@ -315,16 +324,21 @@ export async function createVtsReference(options) {
   }
 
   const neutral=sample({});
-  const headPattern=new RegExp(frames.headLayerPattern??'^(?:face_|eye_|brow_|mouth_|back_hair_|hair_|hairpin_|bang_|horn_|ear_|earring_|twintail_|hime_|side_braid_|ahoge_)');
+  const roles=new Map(rig.layers.map(l=>[l.id,l.role]));
+  const pattern=(regex,fallback,rolesList)=>web&&regex==null?
+    {test:id=>rolesList.includes(roles.get(id))}:new RegExp(regex??fallback);
+  const faceRoles=['face','sclera','iris','lash','lid','mouth','cavity','brow','feature'];
+  const headPattern=pattern(frames.headLayerPattern,'^(?:face_|eye_|brow_|mouth_|back_hair_|hair_|hairpin_|bang_|horn_|ear_|earring_|twintail_|hime_|side_braid_|ahoge_)',
+    [...faceRoles,'hair','ear','accessory']);
   const worldPattern=new RegExp(frames.worldLayerPattern??'^leg_');
-  const facePattern=new RegExp(frames.faceCorePattern??'^(?:face_|eye_|brow_|mouth_)');
+  const facePattern=pattern(frames.faceCorePattern,'^(?:face_|eye_|brow_|mouth_)',faceRoles);
   const pick=(explicit,preferred,predicate)=>{
     if(explicit && !neutral.has(explicit))throw Error('Missing frame reference '+explicit);
     if(explicit || neutral.has(preferred))return explicit??preferred;
     return prepared.layers.filter(predicate).sort((a,b)=>b.bbox[2]*b.bbox[3]-a.bbox[2]*a.bbox[3])[0]?.id;
   };
-  const headRefLayerId=pick(frames.headRefLayer,'face_skin_base',l=>headPattern.test(l.id)||/head|face/i.test(l.group));
-  const bodyRefLayerId=pick(frames.bodyRefLayer,'shirt_torso_base',l=>/torso|upper|body|shirt/i.test(l.group+' '+l.id));
+  const headRefLayerId=pick(frames.headRefLayer,web?rig.binding.face:'face_skin_base',l=>headPattern.test(l.id)||/head|face/i.test(l.group));
+  const bodyRefLayerId=pick(frames.bodyRefLayer,web?undefined:'shirt_torso_base',l=>web?l.role==='body':/torso|upper|body|shirt/i.test(l.group+' '+l.id));
   const stateCache=new Map();
   function state(which,input){
     const hook=solver['get'+which+'Frame'];
@@ -353,7 +367,7 @@ export async function createVtsReference(options) {
     }
     return false;
   });
-  return {rig,prepared,layers,accessories,poses,sample,canvas,parameters:active,headPattern,worldPattern,
+  return {rig,prepared,layers,accessories,poses,sample,canvas,parameters:active,headPattern,worldPattern,web,
     headRefLayerId,bodyRefLayerId,headState:p=>state('Head',p),bodyState:p=>state('Body',p),
     isFaceCore:id=>facePattern.test(id),posTol:id=>facePattern.test(id)?frames.facePosTol??.25:frames.bodyPosTol??.55,
     opTol:id=>facePattern.test(id)?frames.faceOpTol??.003:frames.bodyOpTol??.005,

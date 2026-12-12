@@ -51,6 +51,10 @@ jobs:
           node tests/mini-rig/test_studio.mjs
           node tests/test_studio_audit.mjs
       - name: Check offline VTS export and reject faulty solvers and expressions
-        run: node tests/mini-rig/test_vts_export.mjs
-      - name: Verify the archived example and existing VTS download
-        run: python examples/little-devil-kouhai/scripts/verify_example.py
+        run: |
+          node tests/mini-rig/test_vts_export.mjs
+          python -B tests/native-studio.py
+      - name: Verify example motion and the matching VTS download
+        run: |
+          node examples/little-devil-kouhai/scripts/check_binding.mjs
+          python examples/little-devil-kouhai/scripts/verify_example.py

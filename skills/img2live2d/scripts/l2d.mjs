@@ -9,10 +9,13 @@ const local = path => fileURLToPath(new URL(path,import.meta.url));
 const help = `l2d init --project DIR (--image PNG [--layers-dir DIR] | --fixture) [--tier T1..T6] [--route antigravity|api]
 l2d check-access --project DIR [--probe]
 l2d generate|retry|resume --project DIR [--id ID] [--execute]
+l2d resume --project DIR --conversation PARENT_UUID  (local Antigravity attempt count)
+l2d import-plate --project DIR --id ID --artifact ORIGINAL_AG_IMAGE [--fit]
 l2d validate-plate --project DIR [--id ID] [--accept | --reject]
 l2d psd --project DIR [--out FILE]
 l2d validate-psd --file FILE [--project DIR]
 l2d build-web --project DIR
+l2d skeleton-audit --project DIR [--out NEW_FILE] [--preview NEW.html [--trajectory TRAJECTORY]]
 l2d verify-studio --project DIR --out NEW_DIR [--reference-url URL]
 l2d studio-original --source DIR --out DIR
 l2d delivery-gate --project DIR --qa DIR [--review FILE] [--prepare-review]
@@ -22,7 +25,7 @@ l2d motion-audit --studio-url URL --out NEW_DIR [--spec FILE] [--profile FILE]
 l2d inspect (--rig FILE | --layers-dir DIR) [--master PNG] (--serve | --pixel X,Y | --outliers | --ownership --profile FILE)
 l2d sweep --rig FILE --profile FILE --out DIR [--trajectory FILE] [--baseline DIR] [--mode seams|boundary|transitions] [--renderer cpu|webgl --studio-url URL]
 l2d selftest [--keep-temp]
-l2d doctor [--project DIR] [--require generation,webgl,vts]
+l2d doctor [--project DIR] [--require handoff,webgl,vts]
 l2d plan --image FILE --tier T1..T6 [--expressions NAME,NAME,...] [--out DIR]
 l2d record --rig FILE --profile FILE --trajectory FILE --out NEW_DIR
 l2d replay --recording DIR --out NEW_DIR
@@ -31,6 +34,7 @@ l2d coverage --summary FILE [--summary FILE ...] --spec rig_spec.json [--out FIL
 Use l2d <command> --help for options. Exit 0 = pass, 1 = findings, 2 = invalid/unavailable.`;
 
 async function run() {
+  if(command==='skeleton-audit')return (await import('./skeleton_audit.mjs')).audit(args);
   if(command==='verify-studio')return (await import('./verify_studio.mjs')).verify(args);
   if (command==='studio-parity'||command==='rig-audit'||
       command==='motion-audit'&&args.some(a=>a==='--studio-url'||a.startsWith('--studio-url='))&&
@@ -42,7 +46,7 @@ async function run() {
     ['doctor','doctor.py'],['plan','plan.py'],['selftest','../fixtures/mini-rig/inject_faults.py'],
     ['init','project.py'],['build-web','project.py'],
     ['psd','psd.py'],['validate-psd','psd.py'],
-    ...['check-access','generate','validate-plate','retry','resume'].map(key=>[key,'plates.py']),
+    ...['check-access','generate','import-plate','validate-plate','retry','resume'].map(key=>[key,'plates.py']),
     ...['inspect','sweep','record','replay','coverage','motion-audit'].map(key=>[key,'qa_cli.py'])
   ]);
   if (!handlers.has(command)) {

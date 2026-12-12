@@ -1,3 +1,6 @@
+import {createHair} from './hair.mjs';
+import {createTail} from './tail.mjs';
+import {createSeams} from './seams.mjs';
 /**
  * Commercial V3.2 234-Layer Live2D Rig Solver (Pro VTuber 6-Pillar 3D Perspective Upgrade)
  * Implements ALL 6 commercial Cubism Pro standards:
@@ -71,6 +74,32 @@ function repairContourTriangles({ basePos, curPos, tris }, targetRatio = 1) {
   }
 }
 
+// Narrow speech slits can bend across a long, nearly horizontal edge of
+// the lip mesh. Distribute each area correction over the three vertices.
+// Moving just the central vertex can push it through the opposite rim.
+function guardSpeechRim({ basePos: p, curPos: q, tris }) {
+  for (let pass = 0; pass < 40; pass++) {
+    let fixed = false;
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = 2 * tris[t], b = 2 * tris[t+1], c = 2 * tris[t+2];
+      const rest = (p[b]-p[a]) * (p[c+1]-p[a+1]) - (p[c]-p[a]) * (p[b+1]-p[a+1]);
+      if (Math.abs(rest) < 1) continue;
+      const xa = q[b+1]-q[c+1], ya = q[c]-q[b];
+      const xb = q[c+1]-q[a+1], yb = q[a]-q[c];
+      const xc = q[a+1]-q[b+1], yc = q[b]-q[a];
+      const area = yc * xb - yb * xc;
+      if (area / rest >= 0.002) continue;
+      const norm2 = xa*xa + ya*ya + xb*xb + yb*yb + xc*xc + yc*yc;
+      const k = (0.008 * rest - area) / Math.max(1e-6, norm2);
+      q[a] += xa*k; q[a+1] += ya*k;
+      q[b] += xb*k; q[b+1] += yb*k;
+      q[c] += xc*k; q[c+1] += yc*k;
+      fixed = true;
+    }
+    if (!fixed) return;
+  }
+}
+
 // Prepare in rest space, then sample displacement from the pre-guard pose.
 // This transfers only the repair, preserving the chin shadow's authored depth.
 function prepareFaceGuardFollowers(layers, face) {
@@ -94,7 +123,7 @@ function prepareFaceGuardFollowers(layers, face) {
   return { before: source.basePos, glue, followers };
 }
 
-export class CommercialRigSolver {
+class V3 {
   constructor(rigData, renderer) {
     this.rig = rigData;
     this.renderer = renderer;
@@ -219,22 +248,24 @@ export class CommercialRigSolver {
     const wingLeanLiftY = -leanPos * 42.0 + leanNeg * 18.0;
 
     // Round 14 VBridger (VB) Micro-Expressions (ALL strictly 0.000 at neutral rest -> 0.00px drift on S01-S03!)
+    const liveSpeech = params.liveSpeech === true || params.liveSpeech === 1;
     const mouthX = clamp(params.mouthX ?? 0, -1, 1);
-    const cheekPuff = clamp(params.cheekPuff ?? 0, 0, 1);
+    const cheekPuff = clamp(params.cheekPuff ?? 0, 0, 1) * (liveSpeech ? 0.6 : 1);
     const tongueOut = clamp(params.tongueOut ?? 0, 0, 1);
-    const mouthShrug = clamp(params.mouthShrug ?? 0, -1, 1);
+    const mouthShrug = clamp(params.mouthShrug ?? 0, -1, 1) * (liveSpeech ? 0.5 : 1);
 
     const breath = phys.breath;
     const kfWeight = params.keyformWeight ?? 1.0;
 
     // Tongue-out organically cracks the lips open so the impish coral tongue emerges cleanly!
-    const rawMOpen = clamp(params.mouthOpen, 0, 1);
+    const rawMOpen = clamp(params.mouthOpen, 0, liveSpeech ? 0.62 : 1);
     const mOpen = clamp(Math.max(rawMOpen, tongueOut * 0.22), 0, 1);
     const mForm = clamp(params.mouthForm, -1, 1);
     // Posed smiles and rounded lips keep most of their motion at the mouth.
-    // The two weights crossfade with the presets; tracking keeps the full jaw.
-    const laughWeight = clamp(params.laughWeight ?? 0, 0, 1);
-    const jawDamping = clamp((params.jawDamping ?? 0) + 0.80 * laughWeight, 0, 1);
+    // During speech every syllable should articulate the lips, not stretch
+    // the jaw. An active expression may still carry a fading painted laugh.
+    const laughWeight = liveSpeech ? 0 : clamp(params.laughWeight ?? 0, 0, 1);
+    const jawDamping = clamp((params.jawDamping ?? 0) + 0.80 * laughWeight, liveSpeech ? 0.91 : 0, 1);
     const jawOpen = mOpen * (1 - jawDamping);
     const pitchDownAmt = Math.max(0, -pitch);
     const pitchUpAmt = Math.max(0, pitch);
@@ -258,7 +289,9 @@ export class CommercialRigSolver {
     const gazeXBus = clamp(phys.gaze.x, -1, 1);
     const gazeYBus = clamp(phys.gaze.y, -1, 1);
     // Chain 1: BrowY -> 3rd mouth dimension (raised brow -> :3 cat mouth, furrowed -> sulky pout!) + eyelid tension
-    const effMouthMood = clamp((params.mouthMood ?? 0) + (synergyOn ? browAvg * 0.92 : 0), -1, 1);
+    const effMouthMood = liveSpeech
+      ? clamp((params.mouthMood ?? 0) * 0.5 + (synergyOn ? browAvg * 0.2 : 0), -0.48, 0.48)
+      : clamp((params.mouthMood ?? 0) + (synergyOn ? browAvg * 0.92 : 0), -1, 1);
     const catMouthW = clamp(effMouthMood, 0, 1);
     const poutMouthW = clamp(-effMouthMood, 0, 1);
     // Chain 2: Mouth smile -> organic lower-lid cushion, apple cheek lift, blush glow & nose lift (0 at neutral mForm=0.25!)
@@ -441,7 +474,10 @@ export class CommercialRigSolver {
         cur[i * 2] = nx;
         cur[i * 2 + 1] = ny;
       }
-      if (guardRim) repairContourTriangles(ml, 0.05);
+      // The closing mouth intentionally gets much thinner than the
+      // ordinary contour guard allows. Only repair inverted triangles.
+      if (guardRim === 'lip') guardSpeechRim(ml);
+      else if (guardRim) repairContourTriangles(ml, 0.05);
       ml.uploadPositions();
     };
 
@@ -773,7 +809,7 @@ export class CommercialRigSolver {
       const mouthXCheek = mouthX * 14.0 * smoothstep(0.60, 0.92, fv) * (1.0 - Math.min(1, Math.abs(fu) * 0.7));
 
       const jawWeight = smoothstep(0.54, 0.98, fv);
-      const jawDropY = jawOpen * 64.0 * jawWeight * (1.0 - Math.max(0, mForm) * 0.20) - mouthShrug * 12.0 * jawWeight;
+      const jawDropY = jawOpen * 64.0 * jawWeight * (1.0 - Math.max(0, mForm) * 0.20) - mouthShrug * (liveSpeech ? 1.5 : 12.0) * jawWeight;
       // Sulky pout subtly tightens lower cheek; open mouth draws cheek gently inward
       const cheekPullX = (bx - faceCenter[0]) * ((-0.032 * jawOpen - 0.022 * poutMouthW) * smoothstep(0.52, 0.84, fv));
       // Apple-cheek upward puff driven by EyeSmile + Smile Mouth Synergy (centered at cheekbone apple fv ~ 0.76!)
@@ -950,9 +986,11 @@ export class CommercialRigSolver {
       const baseDist = Math.hypot(wrBase[0] - shBase[0], wrBase[1] - shBase[1]) || 1;
       const curDist = Math.hypot(wrCurX - shCurX, wrCurY - shCurY) || 1;
       const flexAmt = clamp((baseDist - curDist) * 0.64, -115, 130);
-      const elCurX = elBase[0] + (shCurX - shBase[0]) * 0.36 + (wrCurX - wrBase[0]) * 0.64 + dirSign * (flexAmt + leanPos * 28);
-      const elCurY = elBase[1] + (shCurY - shBase[1]) * 0.36 + (wrCurY - wrBase[1]) * 0.64 + breath * 10 + dirSign * bodyX * 26;
+      let elCurX = elBase[0] + (shCurX - shBase[0]) * 0.36 + (wrCurX - wrBase[0]) * 0.64 + dirSign * (flexAmt + leanPos * 28);
+      let elCurY = elBase[1] + (shCurY - shBase[1]) * 0.36 + (wrCurY - wrBase[1]) * 0.64 + breath * 10 + dirSign * bodyX * 26;
 
+      [elCurX, elCurY] = this.armSolve(side, shBase, elBase, wrBase,
+        [shCurX, shCurY], [elCurX, elCurY], [wrCurX, wrCurY], leanZ);
       const elDx = elCurX - elBase[0], elDy = elCurY - elBase[1];
       const shDx = shCurX - shBase[0], shDy = shCurY - shBase[1];
       const wrDx = wrCurX - wrBase[0], wrDy = wrCurY - wrBase[1];
@@ -1268,19 +1306,21 @@ export class CommercialRigSolver {
     // 7. CONTINUOUS SINGLE-CAVITY CUBISM 9-GRID MOUTH (MouthOpen x MouthForm: ZERO 4-Texture Jump-Cuts!)
     //    Lips depth=1.06 vs recessed cavity/teeth/tongue depth=0.84 + cylindrical yaw shortening + pitch arc!
     // ---------------------------------------------------------
-    const handoffFamily = params.mouthHandoff?.family;
+    const handoffFamily = liveSpeech ? null : params.mouthHandoff?.family;
     const handoffLayer = handoffFamily && this.renderer.layers.get(handoffFamily);
     const handoff = handoffLayer?.def.bbox[2] > 4 && handoffLayer.def.bbox[3] > 4 ? params.mouthHandoff : null;
     const roundness = handoff?.roundness;
-    const closedMouthOp = handoff ? Number(handoff.family === 'mouth_closed_smirk_line') : 1.0 - smoothstep(0.025, 0.11, mOpen);
-    const openMouthOp = handoff ? Number(handoff.family === 'mouth_cavity_mask') : smoothstep(0.02, 0.095, mOpen);
+    const livePart = smoothstep(0.012, 0.052, mOpen);
+    const closedMouthOp = liveSpeech ? 1 - livePart : handoff ? Number(handoff.family === 'mouth_closed_smirk_line') : 1.0 - smoothstep(0.025, 0.11, mOpen);
+    const openMouthOp = liveSpeech ? livePart : handoff ? Number(handoff.family === 'mouth_cavity_mask') : smoothstep(0.02, 0.095, mOpen);
     const uWeight = clamp(-mForm, 0, 1); // -1 -> round puckered U/O
     const iWeight = clamp(mForm, 0, 1);  // +1 -> wide cheeky devil grin I/E
     // Upper teeth & signature yaeba fang visible across A & I, smoothly tucked away on round U/O pout!
     const upperTeethOp = openMouthOp * smoothstep(-0.78, -0.22, mForm);
     const fangOp = openMouthOp * smoothstep(-0.68, -0.18, mForm);
     // Lower teeth flash subtly ONLY during wide cheeky I/E grin!
-    const lowerTeethOp = openMouthOp * smoothstep(0.32, 0.80, mForm);
+    const lowerTeethOp = openMouthOp * smoothstep(0.32, 0.80, mForm)
+      * (liveSpeech ? 0.35 * smoothstep(0.18, 0.44, mOpen) : 1);
     const tongueOp = openMouthOp * (1.0 - iWeight * 0.25);
     const blepOp = smoothstep(0.04, 0.25, tongueOut);
     // The two painted phoneme extremes carry lip contours absent from the open-A bed.
@@ -1290,7 +1330,7 @@ export class CommercialRigSolver {
       return !!layer && layer.def.bbox[2] > 4 && layer.def.bbox[3] > 4;
     };
     const paintedWeight = (id, driven) => {
-      if (!hasPaintedMouth(id)) return 0;
+      if (liveSpeech || !hasPaintedMouth(id)) return 0;
       if (roundness != null) {
         if (id === 'mouth_form_U_O_shape') return smoothstep(0.035, 0.17, roundness);
         if (id === 'mouth_form_I_grin') return 1 - smoothstep(0.62, 0.84, roundness);
@@ -1331,7 +1371,7 @@ export class CommercialRigSolver {
 
       // Different painted mouths have different pivots and widths. Bring
       // them to one short lip curve in face space before exchanging artwork.
-      const restLipBounds = this.renderer.layers.get('mouth_closed_smirk_line')?.def.bbox;
+      const restLipBounds = this.renderer.layers.get('mouth_closed_smirk_line')?.def.bbox ?? mRef.def.bbox;
       const toHead = (x, y, depth, sourceX, bounds, strokeY) => {
         if (handoff) {
           const u = clamp(2 * (sourceX - bounds[0]) / bounds[2] - 1, -1, 1);
@@ -1352,9 +1392,16 @@ export class CommercialRigSolver {
       const puffTightX = (1.0 - cheekPuff * 0.36) * (1.0 - tongueOut * 0.24);
       const openWidthGate = 0.62 + 0.38 * smoothstep(0.08, 0.66, mOpen);
       const iWideGain = iWeight * 0.16 * smoothstep(0.32, 0.85, mOpen);
-      const formScaleX = (0.92 - uWeight * 0.36 + iWideGain + mOpen * 0.04) * openWidthGate * (1.0 - poutMouthW * 0.24 + catMouthW * 0.04) * puffTightX;
-      const formScaleY = 0.12 + Math.pow(mOpen, 0.76) * (1.00 - uWeight * 0.14 - iWeight * 0.16 - poutMouthW * 0.12);
+      const formScaleX = (0.92 - uWeight * 0.36 + iWideGain + mOpen * 0.04) * openWidthGate * (1.0 - poutMouthW * 0.24 + catMouthW * 0.04) * puffTightX
+        * (liveSpeech ? 1 - uWeight * 0.44 + iWeight * 0.12 : 1);
+      const formScaleY = (0.12 + Math.pow(mOpen, 0.76) * (1.00 - uWeight * 0.14 - iWeight * 0.16 - poutMouthW * 0.12))
+        * (liveSpeech ? 1 - iWeight * 0.32 : 1);
 
+      // The packed cavity sits above the smirk. Unfold it from the smirk's
+      // ink, so a quiet syllable cannot reveal two separate mouths. Match
+      // all interior pieces to the same rim before applying head rotation.
+      const liveRelease = 1 - (1 - clamp((mOpen - 0.012) / 0.46, 0, 1)) ** 2;
+      const lipRound = liveSpeech ? smoothstep(0.08, 0.75, uWeight) * (1 - blepOp) : 0;
       // Cylindrical mouth helper + Round 20 Tier-3 Open-Mouth Diagonal Shear & Internal Oral Cavity Depth Shear!
       const warpMouthCyl = (bx, by, sx, sy, yOff, depth, isInnerCavity = false, isUpperLip = false) => {
         let dx = (bx - mcx) * sx;
@@ -1367,12 +1414,20 @@ export class CommercialRigSolver {
         const pitchArcY = dPitchUp * 8.0 * (1.0 - uMid * uMid * 0.7) - dPitchDown * 9.0 * (uMid * uMid);
         const shrugArchY = mouthShrug * (12.0 * uMid * uMid - 5.0);
         const mouthPitchSphY = -dPitchDown * 14.0 - dPitchUp * 8.0;
-        const x = mcx + dx + mouthShiftX;
-        const y = topY + relY + yOff + pitchArcY + shrugArchY + mouthShiftY + mouthPitchSphY + diagYP * dx * 0.14;
+        let x = mcx + dx + mouthShiftX;
+        let y = topY + relY + yOff + pitchArcY + shrugArchY + mouthShiftY + mouthPitchSphY + diagYP * dx * 0.14;
+        if (liveSpeech && liveRelease < 1) {
+          const q = (bx - mcx) / 73;
+          const ink = my + 45 - 9 * q - 17 * q * q - 4 * q ** 4;
+          const [rx, ry] = restingLip((bx - restLipBounds[0]) / restLipBounds[2], bx, ink);
+          x += (rx - x) * (1 - liveRelease);
+          y += (ry + (by - my - 42) * 0.035 - y) * (1 - liveRelease);
+          depth += (0.98 - depth) * (1 - liveRelease);
+        }
         return toHead(x, y, depth, bx, isUpperLip ? mRef.def.bbox : handoffLayer?.def.bbox, isUpperLip ? by : undefined);
       };
 
-      deform('mouth_closed_smirk_line', (i, u, v, bx, by) => {
+      const restingLip = (u, bx, by) => {
         const formDelta = mForm - 0.25;
         const formWidthS = 1.0 + (formDelta >= 0 ? formDelta * 0.24 : formDelta * 0.28);
         let dx = (bx - mcx) * formWidthS * (1.0 - poutMouthW * 0.34 + catMouthW * 0.08) * (1.0 - cheekPuff * 0.40);
@@ -1393,8 +1448,12 @@ export class CommercialRigSolver {
         const mouthXTiltY = -mouthX * uMid * 8.5;
         const mouthPitchSphY = -dPitchDown * 14.0 - dPitchUp * 8.0;
         const y = by - formDelta * 8.5 * u2 + pitchArcY + catWaveY + poutWaveY + puffPinchY + shrugWaveY + mouthXTiltY + mouthShiftY + mouthPitchSphY + diagYP * dx * 0.12;
-        return toHead(mcx + dx + mouthShiftX, y, 0.98, bx, restLipBounds);
-      });
+        return [mcx + dx + mouthShiftX, y];
+      };
+      deform('mouth_closed_smirk_line', (i, u, v, bx, by) => {
+        const [x, y] = restingLip(u, bx, by);
+        return toHead(x, y, 0.98, bx, restLipBounds);
+      }, liveSpeech && closedMouthOp > 0 && 'lip');
 
       const modularParts = [
         'mouth_cavity_mask', 'mouth_teeth_upper', 'mouth_fang_yaeba',
@@ -1404,9 +1463,9 @@ export class CommercialRigSolver {
       ];
       for (const pid of modularParts) {
         const isLip = pid.includes('lip_');
-        const mDepth = isLip ? 0.98 : (pid === 'mouth_cavity_mask' || pid === 'mouth_fang_yaeba' || pid === 'mouth_teeth_upper' ? 0.93 : 0.86);
+        const mDepth = liveSpeech ? 0.93 : isLip ? 0.98 : (pid === 'mouth_cavity_mask' || pid === 'mouth_fang_yaeba' || pid === 'mouth_teeth_upper' ? 0.93 : 0.86);
         deform(pid, (i, u, v, bx, by) => {
-          const uMid = (u - 0.5) * 2.0;
+          const uMid = liveSpeech ? (bx - mcx) / (mw * 0.5) : (u - 0.5) * 2.0;
           const cornerU2 = uMid * uMid;
           // Continuous lip corner sculpt + 3x3x3 Cat-Mouth M-arch & Sulky Pout!
           const smileCornerLift = -iWeight * 14.0 * cornerU2 * Math.min(1, mOpen * 1.4);
@@ -1418,7 +1477,17 @@ export class CommercialRigSolver {
           let sy = formScaleY;
           let yOff = smileCornerLift + poutRoundY + moodLipY;
 
-          if (pid === 'mouth_teeth_upper') {
+          if (liveSpeech && (isLip || pid === 'mouth_cavity_mask')) {
+            // The lip and the cavity occupy different UV rectangles. One
+            // rim in model space keeps their corners attached in profile.
+            // A round vowel tucks the smile corners in and raises the
+            // centre of the lip. The same mapping applies to the rim.
+            const height = (by - my - 12) / 96;
+            sx *= 1 + lipRound * (0.04 - 0.23 * (1 - smoothstep(0, 0.58, height)));
+            const roundY = lipRound * 16 * (cornerU2 - 0.15) * (1 - height * 0.85);
+            yOff = smileCornerLift + roundY + catMouthW * (5.5 * Math.exp(-cornerU2 * 5) - 5 * cornerU2)
+              + poutMouthW * (8 * cornerU2);
+          } else if (pid === 'mouth_teeth_upper') {
             // Delicate petite upper dental rim on mid-open smiles so warm rose cavity & coral tongue shine cleanly (ZERO flat white brick!)
             sy = Math.min(formScaleY * 0.68, 0.24 + mOpen * 0.56) * (1.0 + dPitchUp * 0.08 - dPitchDown * 0.08);
             yOff = smileCornerLift * 0.55 + moodLipY * 0.65 - 3.5 * (1.0 - mOpen) - uWeight * 14.0 + dPitchUp * 2.5 - dPitchDown * 2.5;
@@ -1442,7 +1511,7 @@ export class CommercialRigSolver {
           }
           const isInnerCav = pid === 'mouth_teeth_lower' || pid.includes('tongue');
           return warpMouthCyl(bx, by, sx, sy, yOff, mDepth, isInnerCav, pid === 'mouth_lip_upper_line');
-        });
+        }, liveSpeech && openMouthOp > 0 && 'lip');
       }
 
       // Round 14b VBridger Tongue-Out ("blep"): petite impish coral tongue emerges seamlessly between upper & lower lips!
@@ -1453,7 +1522,7 @@ export class CommercialRigSolver {
           const tipCurlX = (mouthX * 14.0 + Math.sin(phys.time * 4.2) * 2.5 * tongueOut) * v * v;
           const yOff = -3.0 + tongueOut * 6.0;
           return warpMouthCyl(bx + tipCurlX, by, sx, sy, yOff, 1.01);
-        });
+        }, liveSpeech && blepOp > 0 && 'lip');
       }
 
       // Each painted extreme is already narrow or wide in master coordinates.
@@ -2412,5 +2481,102 @@ export class CommercialRigSolver {
     }
     this._lastDrawOrderReport = { activeRules: [], orderChanges: [] };
     return drawList;
+  }
+}
+
+// V3 pose followed by shared chain skinning and material pins.
+const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+export class CommercialRigSolver extends V3 {
+  constructor(rig,renderer) {
+    super(rig,renderer);
+    this.post=[createHair(rig),createTail(rig),createSeams(rig)];
+    this.armMix=1;
+    this.bones={};
+    this.rawArms={};
+  }
+  armSolve(side,A,B,C,a,b,c,lean) {
+    // The hand is painted behind the head. Keep its existing wrist target and
+    // the sweater's shoulder, and constrain the elbow in projected 2D space.
+    const scale=1+(lean>0 ? .13 : .065)*lean;
+    const r=dist(A,B)*scale,s=dist(B,C)*scale;
+    const dx=c[0]-a[0],dy=c[1]-a[1],d=Math.hypot(dx,dy)||1;
+    const reach=Math.max(Math.abs(r-s)+.01,Math.min(r+s-.01,d));
+    const u=(r*r+reach*reach-s*s)/(2*reach);
+    const v=(side==='L'?-1:1)*Math.sqrt(Math.max(0,r*r-u*u));
+    const target=[a[0]+(dx*u-dy*v)/d,a[1]+(dy*u+dx*v)/d];
+    // The projected limb shortens when turning through depth. Limit the
+    // correction to a small fraction of link length to retain the V3 overlap.
+    const limit=.115*Math.min(r,s);
+    const k=this.armMix*.72/Math.hypot(1,dist(b,target)/limit);
+    const joint=[b[0]+(target[0]-b[0])*k,b[1]+(target[1]-b[1])*k];
+    this.rawArms[side]=[a,b,c];
+    this.bones['arm'+side]=[a,joint,c];
+    return b;
+  }
+  // Apply the IK correction only to elbow material, after V3 has resolved the
+  // painted cuff, sleeve and shoulder overlap. The same compact offset field
+  // is evaluated on both sides of a cut. Keep all upstream constraints intact.
+  bendSleeve(side) {
+    const [a,b,c]=this.rawArms[side],j=this.bones['arm'+side][1];
+    const dx=j[0]-b[0],dy=j[1]-b[1];
+    const reach=Math.max(145,Math.min(425,.82*dist(a,b),.80*dist(b,c)));
+    const k=side==='L'?1:-1;
+    const parts=[];
+    for(const name of ['upper_sleeve','forearm_sleeve','cuff_stripes','shoulder_cap_bleed']){
+      const layer=this.renderer.layers.get('arm_'+side+'_'+name);
+      if(!layer)continue;
+      const p=layer.curPos,t=layer.tris,w=new Float64Array(p.length/2);
+      const q=new Float32Array(p.length);
+      for(let i=0;i<p.length;i+=2){
+        const u=Math.min(1,Math.max(0,(p[i]-b[0])*k/reach));
+        w[i/2]=1-u*u*(3-2*u);
+      }
+      parts.push({layer,p,t,w,q});
+    }
+    // For a common displacement vector, signed area is linear in every
+    // vertex's weight. Project a local violation onto the safe half-space.
+    for(let pass=0;pass<6;pass++){
+      let changed=false;
+      for(const {p,t,w} of parts) for(let h=0;h<t.length;h+=3){
+        const i=t[h],a=t[h+1],b=t[h+2];
+        const x=p[2*a]-p[2*i],y=p[2*a+1]-p[2*i+1],u=p[2*b]-p[2*i],v=p[2*b+1]-p[2*i+1];
+        const det=x*v-y*u,sign=Math.sign(det);
+        const da=sign*(dx*v-dy*u),db=sign*(x*dy-y*dx),di=-da-db;
+        const margin=.65*Math.abs(det)+di*w[i]+da*w[a]+db*w[b];
+        if(margin>=-1e-6)continue;
+        const correction=-margin/(di*di+da*da+db*db+1e-12);
+        w[i]+=di*correction;w[a]+=da*correction;w[b]+=db*correction;
+        changed=true;
+      }
+      if(!changed)break;
+    }
+    const area=(p,i,a,b)=>(p[a]-p[i])*(p[b+1]-p[i+1])-(p[b]-p[i])*(p[a+1]-p[i+1]);
+    let gain=1;
+    for(let pass=0;pass<9;pass++){
+      let valid=true;
+      for(const {layer,p,t,w,q} of parts){
+        for(let i=0;i<p.length;i+=2){
+          q[i]=p[i]+gain*w[i/2]*dx;q[i+1]=p[i+1]+gain*w[i/2]*dy;
+        }
+        for(let h=0;h<t.length;h+=3){
+          const i=t[h]*2,a=t[h+1]*2,b=t[h+2]*2;
+          const orig=area(layer.basePos,i,a,b),from=area(p,i,a,b);
+          if(Math.abs(orig)<.01||from*orig<=0)continue;
+          if(area(q,i,a,b)/from<.12){valid=false;break}
+        }
+      }
+      if(valid){
+        for(const {layer,p,q} of parts){p.set(q);layer.uploadPositions()}
+        break;
+      }
+      gain=pass===7?0:gain*.5;
+    }
+    j[0]=b[0]+gain*dx;j[1]=b[1]+gain*dy;
+  }
+  solve(params,phys) {
+    const list=super.solve(params,phys);
+    this.bendSleeve('L');this.bendSleeve('R');
+    for(const apply of this.post)Object.assign(this.bones,apply(this.renderer.layers,params,phys));
+    return list;
   }
 }

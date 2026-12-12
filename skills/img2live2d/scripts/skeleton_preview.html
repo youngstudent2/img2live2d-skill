@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>骨骼与接缝检查</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f7;color:#282636;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{margin:auto;width:min(97%,1140px);padding:16px 0}
+header,footer,section,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin:0 0 12px}
+h1{font-size:20px;letter-spacing:.02em;margin:0}p{margin:2px 0;color:#655f70}
+section{background:white;border-radius:16px 16px 0 0;border-bottom:1px solid #ecebf0;padding:12px 18px}
+figure{position:relative;margin:0;background:#e8e9ef;overflow:hidden;isolation:isolate}
+canvas{width:100%;display:block;height:min(66vh,720px);height:min(66svh,720px)}
+#pins{position:absolute;inset:0;pointer-events:none}
+button,select{font:inherit;font-weight:550;padding:7px 13px;border-radius:9px;border:1px solid #dad8e3;background:white;color:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#634279}
+button[aria-pressed=true],#play{background:#402a58;color:white;border-color:#402a58}
+label{cursor:pointer;white-space:nowrap}
+input{vertical-align:middle;accent-color:#692884}
+footer{background:#fff;padding:14px 18px;border-radius:0 0 16px 16px}
+#seek{flex:1;min-width:100px}output{font-variant-numeric:tabular-nums}
+aside{margin-top:10px;color:#686276}
+i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;border-radius:100%}
+i:first-child{margin-left:0}
+@media(max-width:550px){section,footer{padding:10px;gap:8px}canvas{height:52svh}button,select{padding:6px 9px}}
+</style>
+<main>
+<header><div><h1>骨骼与接缝检查</h1><p id="info">正在载入图层…</p></div>
+<nav><button id="before" aria-pressed="false">基础驱动</button><button id="after" aria-pressed="true">蒙皮与连接</button></nav></header>
+<section><select id="view" aria-label="检查部位"><option value="-1">全身</option></select>
+<label><input type="checkbox" checked id="marks"> 显示骨骼</label>
+<label><input type="checkbox" id="solo"> 单独看这一层</label>
+<label><input type="checkbox" id="dark"> 深色背景</label></section>
+<figure id="stage"><canvas id="pins"></canvas></figure>
+<footer><button id="play">暂停</button><input type="range" id="seek" aria-label="选择帧" value="0" step="1" min="0">
+<output id="frame"></output><select id="speed" aria-label="倍速"><option value="1">1 ×</option><option value=".25">0.25 ×</option></select></footer>
+<aside><i style="background:#ff8c32"></i>根部 <i style="background:#08ab99"></i>关节 <i style="background:#e73178"></i>接缝　暂停后切换两种驱动，可比较同一帧。</aside>
+</main>
+<script>
+/*SOURCES*/
+(async()=>{
+  const {rig,images,poses,joints,fps}=/*DATA*/;
+  const $=key=>document.getElementById(key);
+  const gl=await L2DSweep.create(rig,images);
+  const current=L2DBinding.create(rig);
+  const basic=L2DBinding.create({...rig,binding:{...rig.binding,skeleton:null}});
+  const {chains,glues}=rig.binding.skeleton;
+  const defs=new Map(rig.layers.map(l=>[l.id,l]));
+  const overlay=$('pins'),ctx=overlay.getContext('2d'),view=$('view'),seek=$('seek');
+  const names=Array.from(new Set([...chains.map(c=>c.layer),...glues.flatMap(g=>[g.a,g.b])]));
+  for(const [i,id] of names.entries())view.add(new Option(defs.get(id).label||id,i));
+  $('info').textContent=[rig.name||'Studio',chains.reduce((n,c)=>n+c.points.length-1,0)+' 节骨骼',
+    glues.reduce((n,g)=>n+g.pairs.length,0)+' 个连接点',poses.length+' 帧'].join('  ·  ');
+  let enabled=true,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0,drawn=-1;
+  seek.max=poses.length-1;
+  function draw(){
+    const focus=names[Number(view.value)],index=Math.floor(time);
+    drawn=index;seek.value=index;
+    $('frame').textContent=(index+1)+' / '+poses.length;
+    $('solo').disabled=!focus;
+    const f=(enabled?current:basic).solve(poses[index]);
+    gl.pose(f);
+    const ratio=Math.min(2,devicePixelRatio);
+    const w=overlay.width=Math.round(overlay.clientWidth*ratio),h=overlay.height=Math.round(overlay.clientHeight*ratio);
+    const [x,y,bw,bh]=focus?defs.get(focus).bbox:[0,0,...rig.canvasSize];
+    const scale=Math.min(w/bw,h/bh)*(focus ? .73 : .96);
+    const origin=[x+bw*.5-w/2/scale,y+bh*.5-h/2/scale];
+    const canvas=gl.render({origin,size:[w,h],scale,display:true,solo:$('solo').checked?focus:null});
+    if(!canvas.isConnected)$('stage').prepend(canvas);
+    if(!$('marks').checked || !enabled)return;
+    ctx.scale(ratio,ratio);
+    const screen=([a,b])=>[(a-origin[0])*scale/ratio,(b-origin[1])*scale/ratio];
+    function dot(p,color,r){
+      ctx.beginPath();ctx.arc(...p,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke();
+    }
+    for(const [i,{layer}] of chains.entries()){
+      if((focus && focus!==layer)||!f.layers[layer].visible)continue;
+      const v=f.layers[layer].verts;
+      const path=joints[i].map(([a,b,c,u,t])=>screen([0,1].map(j=>
+        (1-u-t)*v[a+j]+u*v[b+j]+t*v[c+j])));
+      ctx.beginPath();ctx.moveTo(...path[0]);for(const p of path.slice(1))ctx.lineTo(...p);
+      ctx.lineWidth=4;ctx.strokeStyle='#24243d99';ctx.stroke();
+      ctx.lineWidth=2;ctx.strokeStyle='#9dfff2';ctx.stroke();
+      path.forEach((p,j)=>dot(p,j?'#008e82':'#f17713',j?3.7:5));
+    }
+    for(const {a,b,pairs} of glues){
+      if(focus && focus!==a && focus!==b)continue;
+      for(const [i] of pairs)dot(screen(f.layers[a].verts.slice(2*i,2*i+2)),'#e73178',5);
+    }
+  }
+  function toggle(value){playing=value;$('play').textContent=value?'暂停':'播放'}
+  $('play').onclick=()=>toggle(!playing);
+  for(const id of ['before','after'])$(id).onclick=()=>{
+    enabled=id==='after';
+    $('after').setAttribute('aria-pressed',enabled);$('before').setAttribute('aria-pressed',!enabled);
+    draw();
+  };
+  seek.oninput=()=>{toggle(false);time=+seek.value;draw()};
+  view.onchange=$('marks').onchange=$('solo').onchange=draw;
+  $('dark').onchange=()=>{$('stage').style.background=$('dark').checked?'#211d29':''};
+  window.addEventListener('resize',draw);
+  function tick(now){
+    if(playing && last)time=(time+Math.min(100,now-last)*fps*Number($('speed').value)/1000)%poses.length;
+    if(Math.floor(time)!==drawn)draw();
+    last=now;requestAnimationFrame(tick);
+  }
+  toggle(playing);draw();requestAnimationFrame(tick);
+})().catch(e=>{document.getElementById('info').textContent=e.message;console.error(e)});
+</script>
+</html>

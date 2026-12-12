@@ -133,6 +133,8 @@ function buildFamily(baked, reference, meshes, eyes) {
 }
 
 export function bakeOpacityCurves(baked, reference) {
+  // Generated Studio ramps are sampled directly on semantic mesh grids.
+  if(reference.web)return new Map();
   const authored=baked.rotations.filter(r=>r.id.startsWith('D_Opacity_'));
   if(authored.length)return new Map(authored.map(r=>[r.id.slice('D_Opacity_'.length),r]));
   const mouth=baked.meshes.filter(m=>m.id.startsWith('mouth_'));

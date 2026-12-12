@@ -51,6 +51,7 @@ def build():
     for clip in ("motion-details.mp4","seams-before-after.mp4","puff-poses.jpg","vowelA-poses.jpg",
                  "puff-to-vowelA.jpg","native-expressions.png"):
         copy(MODEL / "qa" / clip, OUT / "qa" / clip)
+    copy(REPO / "docs/media/skinning.mp4", OUT / "qa/skinning.mp4")
     for key in expressions:
         copy(SITE / "loops" / (key + ".webp"), OUT / "loops" / (key + ".webp"))
     # Keep the face picker independent of individual thumbnail network requests.
@@ -75,6 +76,8 @@ def build():
     for engine in ("blendshape-order","chain-physics","deformer-3d","garment-volume",
                    "mesh-glue","physics","rig-solver","webgl-artmesh"):
         copy(MODEL / f"src/engine/{engine}.js", OUT / f"engine/{engine}.js")
+    for engine in ("hair", "hair_data", "tail", "tail_weights", "seams"):
+        copy(MODEL / f"src/engine/{engine}.mjs", OUT / f"engine/{engine}.mjs")
     (OUT / "presets.js").write_text("export default " + json.dumps(expressions) + ";\n", encoding="utf-8")
     copy(MODEL / "vts/kouhai_v3_VTS_share.zip", OUT / "kouhai-vts.zip")
     copy(REPO / "docs/media/showcase.mp4", OUT / "showcase.mp4")

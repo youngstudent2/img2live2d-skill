@@ -6,17 +6,18 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {CLI_HELP,optionsFromCLI,python,readJSON,scripts,requireFile,solverKind,metadata} from './options.mjs';
-import {createVtsReference,checkPresetBindings} from './solver_adapter.mjs';
+import {createVtsReference,checkPresetBindings,parameterTable} from './solver_adapter.mjs';
 import {measureParity,verificationPlan,checkParity} from './parity.mjs';
 
 function inputHashes(o){
   const rig=readJSON(o.rig), sources=new Set([o.rig]);
+  if(solverKind(o)==='web_studio')sources.add(path.join(path.dirname(o.rig),'binding.js'));
   const add=p=>{if(p&&fs.existsSync(p))sources.add(p);};
   add(o.master);add(o.manifestPath);
   for(const file of ['rig_spec.json','assets/expressions.json'])add(path.join(o.project,file));
   for(const tex of rig.atlases){
     const projectFile=path.resolve(o.project,tex);
-    sources.add(requireFile(fs.existsSync(projectFile)?projectFile:path.resolve(path.dirname(o.rig),tex),'Rig atlas'));
+    sources.add(requireFile(!rig.binding&&fs.existsSync(projectFile)?projectFile:path.resolve(path.dirname(o.rig),tex),'Rig atlas'));
   }
   const config=o.manifest.solver??{};
   for(const file of [o.adapter??config.adapterModule,config.artMeshModule??'src/engine/webgl-artmesh.js',
@@ -74,9 +75,13 @@ export async function build(options){
   o.parity=source!=='static_fixture';
   const specFile=path.join(o.project,'rig_spec.json');
   const spec=fs.existsSync(specFile)?readJSON(specFile):{};
-  const meta=metadata(o.project,o.manifest,readJSON(o.rig));
+  const rig=readJSON(o.rig),web=source==='web_studio';
+  if(web && spec.motionRange && Object.entries(spec.motionRange).some(([key,v])=>rig.motionRange[key]!==v))
+    throw Error('Stale Web motion ranges. Run build-web before exporting.');
+  const parameters=web?parameterTable(rig.motionRange,o.manifest,true):undefined;
+  const meta=metadata(o.project,o.manifest,rig,parameters);
   const plan=verificationPlan(o.manifest,spec,meta,source);
-  checkPresetBindings(o.manifest,spec,meta.poses);
+  checkPresetBindings(o.manifest,spec,meta.poses,parameters);
   const hashes=inputHashes(o);
   fs.mkdirSync(o.output,{recursive:true});
   o.work??=fs.mkdtempSync(path.join(os.tmpdir(),'vts-work-'));
@@ -109,6 +114,12 @@ export async function build(options){
     const alpha=ref.prepared.alpha0NonBlackPct;
     if(JSON.stringify(inputHashes(o))!==JSON.stringify(hashes))throw Error('Project inputs changed during export');
     const {gates,inactive}=checkParity(plan,parity,model3.Expressions);
+    if(web){
+      const outputIds=model3.Physics?readJSON(path.join(staging,o.model,model3.Physics))
+        .PhysicsSettings.flatMap(s=>s.Output.map(v=>v.Destination.Id)):[];
+      const physics=baked.parameters.filter(p=>p.id.startsWith('ParamPhys'));
+      if(physics.length)gates.physics=physics.every(p=>outputIds.includes(p.id)&&parity.axisResponse[p.id]?.px>.01);
+    }
     gates.straightAlpha=alpha.length>0 && alpha.every(p=>p>95);
     gates.nativeBinary=native.path?verified.valid===true && (verified.nanVerts??0)===0
       && (native.backend!=='official_cubism_core'||verified.csmHasMocConsistency===1):null;
@@ -119,6 +130,7 @@ export async function build(options){
       correctiveEvaluator:o.skip?'skipped':o.backend==='js'||!native.path?'js':native.backend,
       mocBytes:fs.statSync(file).size,mocSHA256:createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
       artMeshes:baked.meshes.length,parameters:baked.parameters.length,metallicGlints:ref.prepared.metalOverlays.length,
+      glueGroups:baked.glues?.length??0,gluePairs:(baked.glues??[]).reduce((n,g)=>n+g.pairs.length,0),
       frames:{head:{reference:ref.headRefLayerId??null,neutral:ref.headState({})},
         body:{reference:ref.bodyRefLayerId??null,neutral:ref.bodyState({})}},
       physics:baked.parameters.filter(p=>p.id.startsWith('ParamPhys')).length,expressions:model3.Expressions.length,

@@ -18,7 +18,9 @@ from PIL import Image, ImageOps
 
 VERSION = "img2live2d-plates-v1"
 MAX_BYTES = 64 * 1024 * 1024
-COMMANDS = ["check-access", "generate", "validate-plate", "retry", "resume"]
+COMMANDS = ["check-access", "generate", "import-plate", "validate-plate", "retry", "resume"]
+NATIVE = "antigravity:image-generator"
+API = "gemini:generateContent"
 
 
 def digest(data):
@@ -95,7 +97,9 @@ def load_image(data):
 def connection(cfg):
     route = cfg.get("route", "antigravity")
     if route == "antigravity":
-        return {"route": route, "verified": False, "handoff": True}, None
+        return {"route": route, "verified": False, "handoff": True, "provider": NATIVE,
+                "next": "Use invoke_subagent with TypeName=image-generator and the job input.png. "
+                        "Stop if unavailable. Import the original artifact with import-plate."}, None
     if route != "api":
         raise ValueError("route must be antigravity or api")
     api = cfg.get("api", {})
@@ -110,12 +114,14 @@ def connection(cfg):
     url = url.replace("{model}", model)
     parsed = parse.urlsplit(url)
     loopback = parsed.hostname in ("127.0.0.1", "::1", "localhost")
+    if model != "gemini-nano-banana-3" and not (loopback and model == "mock"):
+        raise ValueError("Plate editing requires gemini-nano-banana-3 or Antigravity image-generator.")
     if (not parsed.hostname or parsed.username is not None or parsed.query or parsed.fragment
             or any(c.isspace() for c in url) or "\\" in url
             or (parsed.scheme != "https" and not (loopback and parsed.scheme == "http"))
             or not parsed.path.endswith("/" + model + ":generateContent")):
         raise ValueError("Use an HTTPS endpoint ending /{model}:generateContent without credentials or query.")
-    return {"route": route, "model": model, "host": parsed.hostname, "keyEnv": env,
+    return {"route": route, "provider": API, "model": model, "host": parsed.hostname, "keyEnv": env,
             "keyPresent": bool(os.getenv(env)), "verified": False}, url
 
 
@@ -275,20 +281,70 @@ def prepare(root, master, task, access, url):
     return item, folder, source, image, mask, stencil
 
 
+def record_calls(root, updates=None):
+    # API submissions include uncertain outcomes. A native re-import is not another edit.
+    path = local(root, "plate_jobs/calls.json")
+    calls = read(path) if path.is_file() else {}
+    if updates:
+        for key, count in updates.items():
+            calls[key] = max(count, calls.get(key, 0))
+        write(path, calls)
+    return sum(calls.values())
+
+
+def reconcile(root, records, conversation):
+    from plate_origin import native_attempts
+    parents = {item.get("origin", {}).get("conversation") for item in records}
+    if conversation:
+        parents.add(conversation)
+    jobs = {local(root, item["job"] + "/input.png"): item["fingerprint"] for item in records}
+    updates = {}
+    for parent in filter(None, parents):
+        matches = native_attempts(parent, jobs)
+        if parent == conversation and not matches:
+            raise ValueError("No matching image-generator calls for this project in the specified conversation.")
+        updates.update(matches)
+    return record_calls(root, updates)
+
+
+def budget(root):
+    spec = local(root, "rig_spec.json")
+    if spec.is_file():
+        plan = read(spec).get("generation", {}).get("plannedImages")
+        if plan and len(plan) == 2 and type(plan[1]) is int:
+            return plan[1]
+    return None
+
+
+def origin_matches(item, access, image, output_hash):
+    origin = item.get("origin", {})
+    return bool(origin and origin.get("provider") == access["provider"]
+                and origin.get("job") == item["fingerprint"]
+                and origin.get("inputHash") == digest(image)
+                and origin.get("resultHash") == output_hash
+                and origin.get("sourceHash") and output_hash
+                and (origin.get("agent") if access.get("handoff") else
+                     origin.get("model") == access["model"] and origin.get("host") == access["host"]))
+
+
 def process(root, data, task, args, access, url):
     item, folder, source, image, mask, stencil = data
     state = folder / "state.json"
     result = folder / "result.png"
     active = not args.id or args.id == item["id"]
+    importing = active and args.command == "import-plate"
     if item["status"] == "accepted":
         existing = local(root, item["asset"])
-        if active and args.reject:
+        if not origin_matches(item, access, image, item.get("resultHash")):
+            item.update(status="failed", error="unverified_source")
+        elif active and args.reject:
             item.update(status="failed", error="review_rejected")
             write(state, item)
             return item
-        if existing.is_file() and digest(existing.read_bytes()) == item["assetHash"]:
+        elif existing.is_file() and digest(existing.read_bytes()) == item["assetHash"]:
             return item
-        item.update(status="failed", error="asset_changed")
+        else:
+            item.update(status="failed", error="asset_changed")
     if not active:
         return item
     status = item["status"]
@@ -302,6 +358,8 @@ def process(root, data, task, args, access, url):
     if send:
         if url and not access["keyPresent"]:
             return dict(item, status="failed", error="missing_key")
+        if url and (limit := budget(root)) is not None and record_calls(root) >= limit:
+            return dict(item, status="failed", error="budget_exhausted")
         folder.mkdir(parents=True, exist_ok=True)
         if result.exists():
             result.replace(folder / f"attempt-{item['attempts']}.png")
@@ -310,32 +368,56 @@ def process(root, data, task, args, access, url):
             write(folder / "mask.png", stencil)
         write(folder / "request.json", {"id": task["id"], "prompt": task["prompt"], "roi": item["roi"],
                                         "input": "input.png", "output": "result.png",
+                                        "provider": access["provider"], "inputHash": digest(image),
+                                        "instructions": access.get("next", "Use the configured Nano Banana 3 API."),
                                         "reviewMask": "mask.png" if mask else None})
         item = {key: item[key] for key in ("id", "job", "roi", "fingerprint", "attempts")}
         item.update(status="running" if url else "awaiting_result", attempts=item["attempts"] + 1)
         write(state, item)
         if url:
+            record_calls(root, {f"api:{item['id']}:{item['fingerprint']}:{item['attempts']}": 1})
             output, reason, code = call_api(url, access["keyEnv"], task["prompt"], image)
             if reason:
                 item.update(status="uncertain" if reason == "transport_uncertain" else "failed",
                             error=reason, httpStatus=code)
                 write(state, item)
                 return item
+            item["origin"] = dict(provider=API, host=access["host"], model=access["model"],
+                                  inputHash=digest(image), sourceHash=digest(output), resultHash=digest(output),
+                                  job=item["fingerprint"], calls=1)
+            write(state, item)
             write(result, output)
-    if (args.command == "validate-plate" and status == "failed" and result.is_file()
-            and item.get("resultHash") and digest(result.read_bytes()) != item["resultHash"]):
-        # A corrected local file can be reviewed without paying for a new attempt.
-        item["status"] = "awaiting_result"
+    if importing:
+        from plate_origin import native_receipt
+        original = folder / "input.png"
+        if not original.is_file() or digest(original.read_bytes()) != digest(image):
+            raise ValueError("Generate this task before importing. The original input.png must be unchanged.")
+        origin = native_receipt(args.artifact, original)
+        output = args.artifact.read_bytes()
+        if origin["sourceHash"] != digest(output):
+            raise ValueError("The original artifact changed during import.")
+        record_calls(root, {"native:" + origin["agent"] + ":" + item["fingerprint"]: origin["calls"]})
+        if args.fit:
+            raw = load_image(output)
+            if raw.size != source.size:
+                origin["fitFrom"] = list(raw.size)
+                output = png(raw.resize(source.size, Image.Resampling.LANCZOS))
+        origin.update(inputHash=digest(image), resultHash=digest(output), job=item["fingerprint"])
+        item.update(origin=origin, status="awaiting_result")
         item.pop("error", None)
+        write(result, output)
     if result.is_file() and item["status"] in ("awaiting_result", "review_required", "uncertain", "running"):
         raw = result.read_bytes()
         previous = item.get("resultHash")
         item["resultHash"] = digest(raw)
-        try:
-            outcome = load_image(raw)
-            check = measure(source, outcome, mask)
-        except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
-            check = {"error": "invalid_image"}
+        if not origin_matches(item, access, image, item["resultHash"]):
+            check = {"error": "unverified_source"}
+        else:
+            try:
+                outcome = load_image(raw)
+                check = measure(source, outcome, mask)
+            except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+                check = {"error": "invalid_image"}
         item["checks"] = check
         if check.get("error"):
             item.update(status="failed", error=check["error"])
@@ -374,7 +456,11 @@ def run_jobs(root, cfg, access, url, args, dry):
     records = [process(root, prepare(root, master, task, access, url), task, args, access, url)
                for task in tasks]
     accepted = {item["id"]: item["asset"] for item in records if item["status"] == "accepted"}
+    total = reconcile(root, records, args.conversation) if not url else record_calls(root)
+    limit = budget(root)
     report = {"format": VERSION, "access": access, "dryRun": dry, "tasks": records,
+              "recordedCalls": total, "plannedMax": limit,
+              "remainingPlannedCalls": None if limit is None else max(0, limit - total),
               "accepted": accepted, "manifest": manifest.relative_to(root).as_posix()}
     if not dry:
         write(manifest, {"format": VERSION, "accepted": accepted})
@@ -391,6 +477,10 @@ def run(args):
     cfgfile = local(root, "plates.json")
     cfg = read(cfgfile) if cfgfile.is_file() else {}
     access, url = connection(cfg)
+    if args.conversation and (url or args.command != "resume"):
+        raise ValueError("--conversation is only for a local Antigravity resume.")
+    if args.command == "import-plate" and url:
+        raise ValueError("import-plate is only for Antigravity image-generator artifacts.")
     if args.command == "check-access":
         return check_access(access, url, args.probe)
     if url and not args.execute and args.command != "validate-plate":
@@ -404,12 +494,20 @@ def main():
     cli.add_argument("command", choices=COMMANDS)
     cli.add_argument("--project", type=Path, default=Path.cwd())
     cli.add_argument("--id")
+    cli.add_argument("--artifact", type=Path, help="Original image-generator artifact in the conversation directory")
+    cli.add_argument("--conversation", help="Reconcile native attempts during resume, even without a returned image")
+    cli.add_argument("--fit", action="store_true", help="Resize native output to the requested ROI before review")
     cli.add_argument("--execute", action="store_true", help="Permit API requests for eligible tasks")
     cli.add_argument("--probe", action="store_true", help="check-access only: GET the selected model metadata")
     choice = cli.add_mutually_exclusive_group()
     choice.add_argument("--accept", action="store_true")
     choice.add_argument("--reject", action="store_true")
     args = cli.parse_args()
+    if args.command == "import-plate":
+        if not args.id or not args.artifact or args.execute:
+            cli.error("Use import-plate --id NAME --artifact PATH [--fit]. This is a local operation.")
+    elif args.artifact or args.fit:
+        cli.error("--artifact and --fit are only valid for import-plate.")
     if args.probe and args.command != "check-access":
         cli.error("--probe is only valid for check-access")
     if args.execute and args.command in ("check-access", "validate-plate"):

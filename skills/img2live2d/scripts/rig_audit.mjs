@@ -1,4 +1,5 @@
 import {fileURLToPath} from 'node:url';
+import {measureSkeleton} from './skeleton_audit.mjs';
 
 // All geometry is in model pixels. Convert thresholds from a 1024 px long edge.
 export function evaluateRig(data,check){
@@ -199,6 +200,11 @@ export async function rigAudit({load,url,check,report,save}){
   }
   await page.addScriptTag({path:fileURLToPath(new URL('./sweep_browser.js',import.meta.url))});
   report.measurements=await page.evaluate(measure);
+  const skeleton=await page.evaluate(measureSkeleton);
+  if(skeleton){
+    report.measurements.skeleton=skeleton;
+    check('skeleton-motion',skeleton.passed,skeleton);
+  }
   evaluateRig(report.measurements,check);
   const poses={neutral:{},left:{angleX:-1},right:{angleX:1},half:{blink:.5,gazeX:.65},
     blink:{blink:1},mouth:{mouth:1},smile:{smile:1},

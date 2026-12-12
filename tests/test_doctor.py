@@ -27,6 +27,8 @@ class DoctorTests(unittest.TestCase):
                         CUBISM_CORE_DLL=str(self.root / "missing.dll"), PURISM_HARNESS="",
                         PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1", npm_config_offline="true")
         self.env.pop("PYTHONPATH", None)
+        self.env.pop("NB3_API_KEY", None)
+        self.env.pop("GEMINI_API_KEY", None)
 
     def doctor(self, *args, expected=0):
         result = subprocess.run(
@@ -61,11 +63,43 @@ class DoctorTests(unittest.TestCase):
         (cook / "SKILL.md").write_text("# cook\n", encoding="utf8")
         for route in ("antigravity", "api"):
             with self.subTest(route=route):
-                data = self.doctor("--require", "assets,cook,generation", "--image-access", route)
-                self.assertEqual(data["missing"], [])
+                data = self.doctor("--require", "assets,cook,generation,handoff",
+                                   "--image-access", route, expected=1)
+                self.assertEqual(data["missing"], ["generation", "handoff"])
                 self.assertEqual(data["imageEditing"]["route"], route)
                 self.assertTrue(data["ready"]["cook"])
-                self.assertTrue(data["ready"]["generation"])
+
+    def test_local_handoff_is_not_generation_access(self):
+        (self.project / "plates.json").write_text('{"route":"antigravity"}', encoding="utf8")
+        self.env["NB3_API_KEY"] = "unrelated-test-value"
+        data = self.doctor("--require", "handoff", "--image-access", "api")
+        self.assertEqual(data["imageEditing"]["route"], "antigravity")
+        self.assertTrue(data["ready"]["handoff"])
+        self.assertFalse(data["ready"]["generation"])
+        self.assertIn("image-generator", data["imageEditing"]["next"])
+        self.assertEqual(self.doctor("--require", "generation", expected=1)["missing"], ["generation"])
+        self.assertFalse((self.project / "plate_jobs").exists())
+
+    def test_api_configuration_needs_its_key_and_remains_unverified(self):
+        config = {"route": "api", "api": {
+            "model": "gemini-nano-banana-3", "keyEnv": "NB3_API_KEY",
+            "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"}}
+        (self.project / "plates.json").write_text(json.dumps(config), encoding="utf8")
+        self.env["GEMINI_API_KEY"] = "other-test-value"
+        data = self.doctor("--require", "generation", "--image-access", "api", expected=1)
+        self.assertFalse(data["ready"]["generation"])
+        self.env["NB3_API_KEY"] = "non-secret-test-value"
+        data = self.doctor("--require", "generation")
+        self.assertTrue(data["ready"]["generation"])
+        self.assertFalse(data["ready"]["handoff"])
+        self.assertNotIn(self.env["NB3_API_KEY"], json.dumps(data))
+        self.assertFalse((self.project / "plate_jobs").exists())
+
+    def test_invalid_configuration_overrides_declaration(self):
+        (self.project / "plates.json").write_text('{"route":"other"}', encoding="utf8")
+        data = self.doctor("--require", "generation,handoff", "--image-access", "antigravity", expected=1)
+        self.assertEqual(data["missing"], ["generation", "handoff"])
+        self.assertEqual(data["imageEditing"]["route"], "unavailable")
 
     def test_configuration_errors(self):
         self.assertIn("Unknown capability", self.doctor("--require", "not_a_feature", expected=2))

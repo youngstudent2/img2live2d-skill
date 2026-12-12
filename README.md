@@ -22,6 +22,8 @@
 
 **[在线体验](https://youngstudent2.github.io/img2live2d-skill/demo/)** · **[▶︎ 18 秒演示](https://youngstudent2.github.io/img2live2d-skill/showcase.mp4)** · [项目介绍](https://youngstudent2.github.io/img2live2d-skill/)
 
+[看同一段动作的前后对比](https://youngstudent2.github.io/img2live2d-skill/quality/#skinning) · [发束、尾巴和手臂怎么绑](skills/img2live2d/references/13_skeleton.md)
+
 </div>
 
 ---

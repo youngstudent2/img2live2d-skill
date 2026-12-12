@@ -12,7 +12,10 @@ function inputs() {
   const atlases = JSON.parse(fs.readFileSync(path.join(root, rig))).atlases;
   const files = [rig, ...atlases, 'assets/master_4k.png', 'LICENSE-ARTWORK.md', 'vts_pipeline/mouse-profile.json', 'src/engine/rig-solver.js', 'src/engine/webgl-artmesh.js',
     'src/engine/physics.js', 'src/engine/garment-volume.js', 'src/engine/deformer-3d.js',
-    'src/ui/studio.js', 'vts_pipeline/vts_bundle_exporter.py'];
+    'src/engine/hair.mjs', 'src/engine/hair_data.mjs', 'src/engine/tail.mjs',
+    'src/engine/tail_weights.mjs', 'src/engine/seams.mjs',
+    'src/ui/studio.js', 'vts_pipeline/vts_bundle_exporter.py',
+    'vts_pipeline/bake_preset_correctives.mjs', 'vts_pipeline/sleeve-bake.mjs'];
   return Object.fromEntries(files.map(file => [file, createHash('sha256')
     .update(fs.readFileSync(path.join(root, file))).digest('hex')]));
 }
@@ -21,6 +24,9 @@ const stages = [
   [python, 'vts_pipeline/purism/build.py'],
   [python, 'vts_pipeline/vts_asset_prep.py'],
   [process.execPath, 'vts_pipeline/moc3_baker.mjs'],
+  [python, 'vts_pipeline/compile_moc3_from_baked.py', work + '.baked.json',
+    work + '.pos.bin', 'export/vts/kouhai_v3/kouhai_v3.moc3'],
+  [process.execPath, 'vts_pipeline/sleeve-bake.mjs'],
   [python, 'vts_pipeline/compile_moc3_from_baked.py', work + '.baked.json',
     work + '.pos.bin', 'export/vts/kouhai_v3/kouhai_v3.moc3'],
   [python, 'vts_pipeline/vts_bundle_exporter.py'],

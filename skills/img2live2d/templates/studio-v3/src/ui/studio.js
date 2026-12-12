@@ -692,32 +692,100 @@ async function boot() {
     setZoomUi(0.94); targetCamera.panX = 0; targetCamera.panY = -0.02;
   });
 
-  // Webcam & Mic
+  // Webcam and microphone own their resources independently. Only a user
+  // click starts a device. Cancelling during a permission prompt is safe.
   const btnCam = document.getElementById('btn-cam');
   const camPip = document.getElementById('cam-pip');
   const camVideo = document.getElementById('cam-video');
   const camStatus = document.getElementById('cam-status');
-  btnCam.addEventListener('click', async () => {
-    if (cam.active) { cam.stop(); btnCam.classList.remove('active'); camPip.classList.add('hidden'); showStatus(''); return; }
-    try {
-      btnCam.classList.add('active'); camPip.classList.remove('hidden');
-      await cam.start(camVideo, (m) => { camStatus.textContent = m; showStatus(m); });
-    } catch (err) {
-      btnCam.classList.remove('active'); camPip.classList.add('hidden');
-      showStatus(`摄像头面捕未启动：${err.message || err}`);
-    }
-  });
-
   const btnMic = document.getElementById('btn-mic');
-  btnMic.addEventListener('click', async () => {
-    if (mic.active) { mic.stop(); btnMic.classList.remove('active'); showStatus(''); return; }
-    try {
-      await mic.start(); btnMic.classList.add('active');
-      showStatus('麦克风元音口型同步（A/I/U-O）已开启');
-    } catch (err) {
-      btnMic.classList.remove('active'); showStatus(`麦克风未开启：${err.message || err}`);
+  const stateEl = document.getElementById('speech-state');
+  const meter = document.getElementById('speech-meter');
+  const preview = document.getElementById('btn-try-speech');
+  const trim = document.getElementById('mic-trim');
+  const gain = document.getElementById('mic-gain');
+  gain.oninput = () => {
+    mic.gainDb = Number(gain.value);
+    document.getElementById('mic-gain-label').textContent = (mic.gainDb > 0 ? '+' : '') + gain.value + ' dB';
+  };
+  // A short, silent two-phrase rehearsal for checking articulation without
+  // devices. These knots are never sampled while a live input is selected.
+  const rehearsal = [
+    [0,0,.25],[.09,.21,.36],[.17,.08,.18],[.29,.36,.13],[.40,.13,-.10],[.49,0,.18],
+    [.59,.16,.39],[.70,.045,.19],[.78,.28,.12],[.91,.17,-.16],[1.04,0,.25],
+    [1.33,0,.25],[1.43,.30,.20],[1.56,.09,.32],[1.66,.22,.37],[1.75,0,.19],
+    [1.83,.12,-.20],[1.95,.32,.09],[2.06,.14,.11],[2.16,.23,.28],[2.31,0,.25],[2.56,0,.25],
+  ];
+  let demoTime = null, speakingUntil = -Infinity;
+  function previewSample(dt) {
+    if (demoTime == null) return null;
+    demoTime += dt;
+    const i = rehearsal.findIndex(([t]) => t > demoTime);
+    if (i < 1) { endPreview(); return null; }
+    const a = rehearsal[i-1], b = rehearsal[i];
+    const u = (demoTime - a[0]) / (b[0] - a[0]);
+    const weight = u*u*(3 - 2*u);
+    return { open: lerp(a[1], b[1], weight), form: lerp(a[2], b[2], weight) };
+  }
+  function endPreview() {
+    demoTime = null;
+    preview.textContent = '说话预览';
+    preview.setAttribute('aria-pressed','false');
+  }
+  preview.onclick = () => {
+    if (demoTime != null) return endPreview();
+    if (cam.active || mic.active || cam.loading || mic.loading) return;
+    demoTime = 0;
+    preview.textContent = '停止预览';
+    preview.setAttribute('aria-pressed','true');
+  };
+  function syncInputs(error = '') {
+    for (const [button, device] of [[btnMic,mic], [btnCam,cam]]) {
+      button.classList.toggle('active', device.active || device.loading);
+      button.setAttribute('aria-pressed', String(device.active || device.loading));
     }
+    camPip.classList.toggle('hidden', !(cam.active || cam.loading));
+    trim.hidden = !mic.active;
+    preview.hidden = mic.active || cam.active || mic.loading || cam.loading;
+    showStatus(error || (mic.loading ? '正在请求麦克风权限…' :
+      cam.active && mic.active ? '面捕与麦克风同步中' :
+      mic.active ? '麦克风已开启' : cam.active || cam.loading ? camStatus.textContent : ''));
+  }
+  function connect(button, device, start, name) {
+    device.onEnded = error => syncInputs(error.message);
+    button.onclick = async () => {
+      endPreview();
+      if (device.active || device.loading) { device.stop(); syncInputs(); return; }
+      try {
+        const task = start();
+        syncInputs();
+        await task;
+        if (device.active) syncInputs();
+      } catch (error) {
+        const reason = error.name === 'NotAllowedError' ? '请检查浏览器的设备权限' : error.message;
+        syncInputs(name + '未开启，' + reason);
+      }
+    };
+  }
+  connect(btnCam, cam, () => cam.start(camVideo, status => {
+    camStatus.textContent = status;
+    syncInputs();
+  }), '摄像头');
+  connect(btnMic, mic, () => mic.start(), '麦克风');
+  window.addEventListener('pagehide', () => {
+    endPreview(); mic.stop(); cam.stop(); syncInputs();
   });
+  syncInputs();
+  function displaySpeech(active, speaking) {
+    const label = !active ? (cam.loading || mic.loading ? '启动中' : '未开启') :
+      speaking ? '说话中' : cam.active && !mic.active && !cam.tracked ? '等人脸' : '停顿';
+    if (stateEl.textContent !== label) {
+      stateEl.textContent = label;
+      stateEl.classList.toggle('speaking', speaking);
+    }
+    const value = active ? Math.round(params.mouthOpen * 100) / 100 : 0;
+    if (meter.value !== value) meter.value = value;
+  }
 
   // Pointer & Wheel (with strict HUD UI hover isolation so clicking bottom presets or right drawer NEVER drags gaze/pitch down!)
   let pointerOverUi = false;
@@ -1064,10 +1132,13 @@ async function boot() {
   const fpsEl = document.getElementById('meta-fps');
 
   function renderNow(dt, diag = false, observe = null) {
+    // A detected blink already comes from the camera. Leave the user's
+    // auto-blink setting intact for loss of tracking and device shutdown.
+    const pose = cam.active && cam.tracked && params.autoBlink ? { ...params, autoBlink: false } : params;
     const phys = cookZeroPhysics
       ? physics.getNeutralState()
-      : physics.update(params, dt, cookFrozen ? 0.65 : physicsStrength);
-    const drawList = solver.solve(params, phys);
+      : physics.update(pose, dt, cookFrozen ? 0.65 : physicsStrength);
+    const drawList = solver.solve(pose, phys);
     lastDrawList = drawList;
     if (dev?.picking()) preparePick();
     dev?.draw();
@@ -1093,14 +1164,7 @@ async function boot() {
   function advanceFrame(now, dt, observe = null) {
     demoRecorder?.beforeFrame(now, dt);
     const t = now * 0.001;
-    if (cam.active) {
-      const f = cam.update(now);
-      if (f) {
-        Object.assign(targetParams, f);
-        targetParams.bodyAngleX = clamp(f.angleX * 0.52, -28, 28);
-        targetParams.bodyAngleZ = clamp(f.angleZ * 0.54, -24, 24);
-      }
-    } else if (driveMode === 'cursor') {
+    if (driveMode === 'cursor') {
       const cx = pointer.inside ? pointer.nx : Math.sin(t * 0.55) * 0.22;
       const cy = pointer.inside ? pointer.ny : Math.sin(t * 0.42) * 0.12;
       const centerProx = pointer.inside ? clamp(1.0 - Math.hypot(cx * 0.9, cy - 0.15) * 1.15, 0, 1) : 0;
@@ -1145,10 +1209,33 @@ async function boot() {
       targetParams.eyeSmileR = idl.eyeSmileR ?? idlEs;
     }
 
-    if (mic.active) {
-      const m = mic.sample();
-      targetParams.mouthOpen = Math.max(m.open, cam.active ? targetParams.mouthOpen : 0);
-      if (m.open > 0.04) targetParams.mouthForm = m.form;
+    // Device input is an overlay. Do not write a held jaw, gaze, or angle
+    // back to the user's manual sliders or to the current preset.
+    const face = cam.active ? cam.update(now) : null;
+    const audio = mic.active ? mic.sample(now) : previewSample(dt);
+    const live = Boolean(face || audio);
+    const goal = live ? { ...targetParams } : targetParams;
+    if (face) {
+      Object.assign(goal, face);
+      goal.bodyAngleX = clamp(face.angleX * 0.52, -28, 28);
+      goal.bodyAngleZ = clamp(face.angleZ * 0.54, -24, 24);
+    }
+    if (audio) {
+      const voice = clamp(audio.open / 0.14, 0, 1);
+      const hasFace = face && cam.tracked;
+      // Follow visible articulation during quiet stretches. Do not take
+      // the max of two independently amplified inputs on every frame.
+      goal.mouthOpen = hasFace ? lerp(face.mouthOpen, audio.open, 0.68 * voice) : audio.open;
+      goal.mouthForm = lerp(hasFace ? face.mouthForm : 0.25, audio.form, hasFace ? voice * 0.44 : voice);
+    }
+    // Phrase ownership spans brief closures. Never pin the jaw open for
+    // the duration of a phrase or bring back a tongue-out pose mid-word.
+    if (!live) speakingUntil = -Infinity;
+    else if (goal.mouthOpen > 0.075) speakingUntil = now + 125;
+    const speaking = live && (!!audio?.speaking || now < speakingUntil);
+    if (speaking && audio) {
+      for (const key of ['tongueOut', 'cheekPuff', 'mouthShrug', 'mouthX']) goal[key] *= face ? 0.28 : 0;
+      goal.mouthMood *= 0.18;
     }
 
     // Ease into a dock change so the first frame doesn't take most of a head turn.
@@ -1158,20 +1245,38 @@ async function boot() {
     secondsSincePreset += dt;
     const r1 = 1 - Math.exp(-dt * 11.5 * presetRate);
     const r2 = 1 - Math.exp(-dt * 20.0 * presetRate);
+    const response = 1 - Math.exp(-dt * 64);
     for (const k of ['angleX', 'angleY', 'angleZ', 'bodyAngleX', 'bodyAngleY', 'bodyAngleZ', 'bodyLeanZ', 'browLY', 'browRY', 'browAngle', 'eyeSmile', 'eyeSmileL', 'eyeSmileR', 'pupilScale', 'mouthForm', 'mouthMood', 'mouthX', 'cheekPuff', 'tongueOut', 'mouthShrug', 'shyBlush', 'eyeSparkle', 'gloom', 'tearAmt', 'keyformWeight']) {
-      params[k] = lerp(params[k], targetParams[k], r1);
+      const tracked = (face && (k in face || k === 'bodyAngleX' || k === 'bodyAngleZ')) ||
+        (audio && (k === 'mouthForm' || (speaking && ['tongueOut','cheekPuff','mouthShrug','mouthX','mouthMood'].includes(k))));
+      params[k] = lerp(params[k], goal[k], tracked ? response : r1);
     }
     for (const k of ['eyeOpenL', 'eyeOpenR', 'eyeBallX', 'eyeBallY', 'mouthOpen']) {
-      params[k] = lerp(params[k], targetParams[k], r2);
+      params[k] = lerp(params[k], goal[k], face || (audio && k === 'mouthOpen') ? response : r2);
     }
     // Live capture supplies its own jaw and vowel performance.
-    const liveMouth = cam.active || mic.active || driveMode === 'idle';
+    // Keep the same lip geometry through the closing frames if a device
+    // disconnects mid-syllable. Releasing the chin sooner causes a bounce.
+    const closing = params.liveSpeech && !live && goal.mouthOpen === 0 &&
+      params.mouthOpen > 0.012 && !mouthSwitch && driveMode !== 'idle';
+    const liveMouth = live || closing || driveMode === 'idle';
+    if (live || closing) {
+      params.liveSpeech = true;
+      params.mouthOpen = clamp(params.mouthOpen, 0, face ? 0.60 : 0.54);
+      params.mouthForm = clamp(params.mouthForm, -0.65, 0.68);
+    } else if (params.liveSpeech) {
+      delete params.liveSpeech;
+    }
     if (liveMouth) mouthSwitch = null;
     params.mouthHandoff = advanceMouthSwitch(dt);
     for (const key of ['laughWeight', 'jawDamping']) {
-      params[key] = lerp(params[key], liveMouth ? 0 : targetParams[key], r2);
+      // Lip articulation must never drag the entire chin down, even on the
+      // first loud frame or after switching away from a laughing preset.
+      params[key] = live || closing ? (key === 'jawDamping' ? 0.91 : 0)
+        : lerp(params[key], driveMode === 'idle' ? 0 : targetParams[key], r2);
     }
 
+    displaySpeech(live, speaking);
     const cr = 1 - Math.exp(-dt * 8.5);
     camera.zoom = lerp(camera.zoom, targetCamera.zoom, cr);
     const sx = computeStageCenterOffsetX(camera.zoom);

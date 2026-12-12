@@ -107,9 +107,17 @@ ZONES = [
 ]
 
 
-def physics_config(params, manifest):
+def physics_config(params, manifest, web=False):
     zones = ZONES
     labels = dict(GROUPS["Physics"][1])
+    if web:
+        # Studio's lag inputs respond to head travel. Avoid routing the locked
+        # bodyLeanZ of a head-only model into the vertical simulation.
+        zones = [
+            ("BangsX", [("AngleX", "X", 100)], 125, 5.5, 2, 1, 3.4, 2.3),
+            ("BangsY", [("AngleY", "X", 100)], 125, 5.5, 2, 1, 3.0, 2.0),
+        ]
+        labels.update(PhysBangsX="Secondary motion X / 惯性横摆", PhysBangsY="Secondary motion Y / 惯性起伏")
     if "physicsZones" in manifest:
         zones = []
         for row in manifest["physicsZones"]:
@@ -270,6 +278,13 @@ def vts_config(model, model_id, manifest, baked, expressions, mode):
     params = {p["id"]: p for p in baked["parameters"]}
     settings = build_face_params() if mode == "face" else build_mouse_params()
     settings = [s for s in settings if s["OutputLive2D"] in params]
+    if baked.get("webStudio"):
+        settings = [s for s in settings if params[s["OutputLive2D"]]["min"] < params[s["OutputLive2D"]]["max"]]
+        for row in settings:
+            if row["OutputLive2D"] == "ParamBreath":
+                row["OutputRangeLower"] = -1
+            if row["OutputLive2D"] == "ParamMouthForm":
+                row["Name"] = "Smile / 微笑"
     nominal = dict(AngleX=42, AngleY=38, AngleZ=38, BodyAngleX=28, BodyAngleY=22, BodyAngleZ=24)
     for row in settings:
         pid = row["OutputLive2D"]
@@ -352,7 +367,7 @@ def main():
         print(json.dumps(exprs))
         return
     ids = {p["id"] for p in baked["parameters"]}
-    physics = physics_config(ids, manifest)
+    physics = physics_config(ids, manifest, baked.get("webStudio", False))
     display = display_info(baked["parameters"], baked["parts"], rig["groups"])
     refs = {"Moc": model + ".moc3", "Textures": rig["atlases"], "DisplayInfo": model + ".cdi3.json",
             "Expressions": [{"Name": n, "File": f"expressions/{n}.exp3.json"} for n in exprs]}

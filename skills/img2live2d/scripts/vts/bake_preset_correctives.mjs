@@ -9,6 +9,7 @@ import {createVtsReference,fitMixedFrame} from './solver_adapter.mjs';
 import {python,optionsFromCLI} from './options.mjs';
 import {expressions} from './expressions.mjs';
 import {bakeOpacityCurves} from './bake_opacity_curves.mjs';
+import {bakeTracking} from './tracking_correctives.mjs';
 
 const selectorId='ParamAccessoryHide';
 function interpolation(keys, value) {
@@ -60,7 +61,7 @@ function component(item, key, defaultComponent, inputs, defaults) {
   return value;
 }
 
-function parentFrames(baked, inputs, defaults) {
+export function parentFrames(baked, inputs, defaults) {
   const frames = new Map([[null, {angle:0, scale:1,ox:0,oy:0,opacity:1}]]);
   for (const deformer of baked.rotations) {
     const parent = frames.get(deformer.parentDeformer ?? null);
@@ -105,9 +106,10 @@ export function readPEVL(file,baked,nposes){
 
 export function evalBakedInJS(baked,posPath,poses,defaults=Object.fromEntries(baked.parameters.map(p=>[p.id,p.default]))){
   const bytes=fs.readFileSync(posPath), pool=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
+  const ids=new Map(baked.meshes.map((m,i)=>[m.id,i]));
   return poses.map(pose=>{
     const inputs=pose.inputs??pose,parents=parentFrames(baked,inputs,defaults);
-    return baked.meshes.map(mesh=>{
+    const frame=baked.meshes.map(mesh=>{
       const coords=new Float64Array(mesh.uvs.length);
       const add=(row,w)=>{for(let k=0;k<coords.length;k++)coords[k]+=w*pool[row.posOff+k];};
       for(const [i,w] of normalWeights(mesh.normalAxes,inputs,defaults))add(mesh.keyforms[i],w);
@@ -128,6 +130,13 @@ export function evalBakedInJS(baked,posPath,poses,defaults=Object.fromEntries(ba
       }
       return {coordinates:Float32Array.from(coords),opacity:parent.opacity*Math.max(0,Math.min(1,component(mesh,'opacity',1,inputs,defaults)))};
     });
+    // Native Glue acts in model space after both parent transforms.
+    for(const {a,b,pairs} of baked.glues??[]){
+      const A=frame[ids.get(a)].coordinates, B=frame[ids.get(b)].coordinates;
+      for(const [i,j,w] of pairs)for(let k=0;k<2;k++)
+        A[2*i+k]=B[2*j+k]=(1-w)*A[2*i+k]+w*B[2*j+k];
+    }
+    return frame;
   });
 }
 
@@ -473,6 +482,8 @@ export function bakePresetCorrectives(reference,options){
   const temp = bakedPath+'.partial';
   fs.appendFileSync(posPath, Buffer.concat(chunks));
   internMeshPositions(baked,posPath);
+  if(options.manifest?.trackingCorrectives)
+    bakeTracking(baked,posPath,reference,poses,{evalBakedInJS,parentFrames,component});
   fs.writeFileSync(temp, JSON.stringify(baked));
   fs.renameSync(temp, bakedPath);
   console.log('Studio expression correctives:', poses.length, 'authored poses,', correctedMeshes, 'ArtMeshes, selector range 0..'+(selector?.max??0));

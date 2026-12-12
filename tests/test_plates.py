@@ -12,6 +12,7 @@ from threading import Event, Thread
 import unittest
 
 from PIL import Image, ImageChops, ImageDraw
+from test_plate_origin import mock_trace
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/img2live2d/scripts/plates.py"
 KEY = "temporary-mock-only-do-not-log"
@@ -76,7 +77,10 @@ class Plates(unittest.TestCase):
         draw.ellipse((33, 8, 65, 37), fill=(225, 192, 64))
         self.art.save(self.root / "master.png")
         self.config = {"master": "master.png", "tasks": [{"id": "neck", "prompt": "paint under neckband"}]}
-        self.env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1",
+        self.home = self.root / "isolated home"
+        self.home.mkdir()
+        self.env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
+                        PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1",
                         NO_PROXY="127.0.0.1", NB3_API_KEY=KEY)
 
     def run_cli(self, *args, code=0):
@@ -86,6 +90,10 @@ class Plates(unittest.TestCase):
         self.assertNotIn(KEY, proc.stdout + proc.stderr)
         self.assertEqual(proc.returncode, code, proc.stderr or proc.stdout)
         return json.loads(proc.stdout) if code != 2 else proc.stderr
+
+    def import_art(self, job, data, *args, code=0):
+        artifact = mock_trace(self.home, job / "input.png", data)
+        return self.run_cli("import-plate", "--id", "neck", "--artifact", artifact, *args, code=code)
 
     def api(self, responses):
         server = HTTPServer(("127.0.0.1", 0), MockImageAPI)
@@ -110,7 +118,11 @@ class Plates(unittest.TestCase):
         with Image.open(job / "input.png") as crop:
             self.assertEqual(crop.size, (80, 60))
         self.assertEqual(files["tasks"][0]["status"], "awaiting_result")
-        self.art.crop((0, 0, 80, 60)).save(job / "result.png")
+        self.assertEqual(files["recordedCalls"], 0)
+        original = image_bytes(self.art.crop((0, 0, 80, 60)))
+        imported = self.import_art(job, original)
+        self.assertEqual(imported["recordedCalls"], 1)
+        self.assertEqual(imported["tasks"][0]["origin"]["provider"], "antigravity:image-generator")
         task = self.run_cli("resume")["tasks"][0]
         self.assertEqual(task["status"], "review_required")
         self.assertFalse(task["checks"]["styleVerified"])
@@ -119,11 +131,17 @@ class Plates(unittest.TestCase):
         changed = self.art.crop((0, 0, 80, 60))
         changed.putpixel((40, 40), (255, 80, 80))
         changed.save(job / "result.png")
-        self.run_cli("validate-plate", "--id", "neck", "--accept", code=1)
+        denied = self.run_cli("validate-plate", "--id", "neck", "--accept", code=1)
+        self.assertEqual(denied["tasks"][0]["error"], "unverified_source")
+        self.assertFalse(denied["accepted"])
+        self.import_art(job, image_bytes(changed))
         accepted = self.run_cli("validate-plate", "--id", "neck", "--accept")
         cached = self.root / accepted["accepted"]["neck"]
         self.assertTrue(cached.is_file())
-        self.assertEqual(self.run_cli("generate")["accepted"], accepted["accepted"])
+        self.assertEqual(accepted["recordedCalls"], 2)
+        reused = self.run_cli("generate")
+        self.assertEqual(reused["accepted"], accepted["accepted"])
+        self.assertEqual(reused["recordedCalls"], 2)
         self.config["tasks"][0]["prompt"] += " in shadow"
         update = self.run_cli("resume")
         self.assertNotEqual(update["tasks"][0]["fingerprint"], task["fingerprint"])
@@ -134,6 +152,63 @@ class Plates(unittest.TestCase):
         self.assertFalse(self.run_cli("resume")["accepted"])
         self.assertEqual(json.loads((self.root / files["manifest"]).read_bytes())["accepted"], {})
 
+    def test_reconcile_quota_failures_without_importing_or_resubmitting(self):
+        (self.root / "rig_spec.json").write_text('{"generation":{"plannedImages":[1,4]}}', encoding="utf8")
+        job = self.root / self.run_cli("generate")["tasks"][0]["job"]
+        art = mock_trace(self.home, job / "input.png", b"not returned")
+        desc = next((art.parent / ".system_generated/subagents").glob("*.json"))
+        log = art.parent.parent / desc.stem / ".system_generated/logs/transcript.jsonl"
+        first = log.read_text(encoding="utf8").splitlines()[0]
+        art.unlink()
+        log.write_text((first + '\n{"type":"GENERIC","content":"quota exceeded"}\n') * 2, encoding="utf8")
+        for _ in range(2):
+            report = self.run_cli("resume", "--conversation", art.parent.name)
+            self.assertEqual(report["recordedCalls"], 2)
+            self.assertEqual(report["remainingPlannedCalls"], 2)
+            self.assertEqual(report["tasks"][0]["status"], "awaiting_result")
+            self.assertFalse(report["accepted"])
+        self.run_cli("resume", "--conversation", "wrong", code=2)
+        self.assertEqual(self.run_cli("resume")["recordedCalls"], 2)
+        self.api([])
+        self.run_cli("resume", "--execute", "--conversation", art.parent.name, code=2)
+        self.assertEqual(self.server.calls, [])
+
+    def test_unverified_file_and_legacy_cache_are_not_accepted(self):
+        job = self.root / self.run_cli("generate")["tasks"][0]["job"]
+        self.run_cli("import-plate", "--id", "neck", "--artifact", self.root / "master.png", code=2)
+        self.assertFalse((job / "result.png").exists())
+        self.art.save(job / "result.png")
+        for check in [("resume",), ("validate-plate", "--id", "neck", "--accept")]:
+            failed = self.run_cli(*check, code=1)
+            self.assertEqual(failed["tasks"][0]["error"], "unverified_source")
+            self.assertEqual(failed["recordedCalls"], 0)
+            self.assertFalse(failed["accepted"])
+        self.import_art(job, image_bytes(self.art))
+        accepted = self.run_cli("validate-plate", "--id", "neck", "--accept")
+        self.assertIn("neck", accepted["accepted"])
+        # Simulate an older cached acceptance with no proof of the editing tool.
+        state = job / "state.json"
+        legacy = json.loads(state.read_bytes())
+        del legacy["origin"]
+        state.write_text(json.dumps(legacy), encoding="utf8")
+        failed = self.run_cli("resume", code=1)
+        self.assertFalse(failed["accepted"])
+        self.assertFalse(json.loads((self.root / failed["manifest"]).read_bytes())["accepted"])
+
+    def test_explicit_fit_keeps_the_original_receipt(self):
+        job = self.root / self.run_cli("generate")["tasks"][0]["job"]
+        data = image_bytes(self.art.resize((192, 160)))
+        artifact = mock_trace(self.home, job / "input.png", data)
+        command = ("import-plate", "--id", "neck", "--artifact", artifact)
+        wrong = self.run_cli(*command, code=1)
+        self.assertEqual(wrong["tasks"][0]["error"], "wrong_dimensions")
+        fitted = self.run_cli(*command, "--fit")
+        self.assertEqual(fitted["tasks"][0]["status"], "review_required")
+        self.assertEqual(fitted["recordedCalls"], 1)
+        self.assertEqual(artifact.read_bytes(), data)
+        with Image.open(job / "result.png") as result:
+            self.assertEqual(result.size, self.art.size)
+
     def test_screening_and_rejection(self):
         mask = Image.new("L", self.art.size)
         ImageDraw.Draw(mask).rectangle((70, 61, 80, 70), fill=255)
@@ -143,19 +218,17 @@ class Plates(unittest.TestCase):
         for data, error in [(b"broken", "invalid_image"),
                             (image_bytes(self.art.resize((22, 20))), "wrong_dimensions"),
                             (image_bytes(Image.new("RGBA", self.art.size)), "empty_alpha")]:
-            (job / "result.png").write_bytes(data)
-            self.assertEqual(self.run_cli("resume", code=1)["tasks"][0]["error"], error)
+            self.assertEqual(self.import_art(job, data, code=1)["tasks"][0]["error"], error)
             self.assertEqual(self.run_cli("retry")["tasks"][0]["status"], "awaiting_result")
         moved = ImageChops.offset(self.art, 5, 0)
-        moved.save(job / "result.png")
-        flags = self.run_cli("resume")["tasks"][0]["checks"]["flags"]
+        flags = self.import_art(job, image_bytes(moved))["tasks"][0]["checks"]["flags"]
         self.assertIn("position_shift", flags)
-        Image.new("RGBA", self.art.size, "white").save(job / "result.png")
-        self.assertIn("tone_shift", self.run_cli("resume")["tasks"][0]["checks"]["flags"])
+        white = image_bytes(Image.new("RGBA", self.art.size, "white"))
+        self.assertIn("tone_shift", self.import_art(job, white)["tasks"][0]["checks"]["flags"])
         rejected = self.run_cli("validate-plate", "--id", "neck", "--reject")
         self.assertEqual(rejected["tasks"][0]["error"], "review_rejected")
         self.assertFalse(rejected["accepted"])
-        moved.save(job / "result.png")
+        self.import_art(job, image_bytes(moved))
         corrected = self.run_cli("validate-plate", "--id", "neck")
         self.assertEqual(corrected["tasks"][0]["status"], "review_required")
         self.assertEqual(corrected["tasks"][0]["attempts"], rejected["tasks"][0]["attempts"])
@@ -167,12 +240,14 @@ class Plates(unittest.TestCase):
         self.assertTrue(self.run_cli("generate")["dryRun"])
         self.assertEqual(calls, [])
         response = self.run_cli("generate", "--execute", code=1)
+        self.assertEqual(response["recordedCalls"], 2)
         self.assertEqual(response["tasks"][1]["error"], "rate_or_quota")
         self.assertEqual(calls[1], ("/models/mock:generateContent", True, "eye", (64, 32)))
         self.run_cli("validate-plate", "--id", "neck", "--accept")
         self.run_cli("resume", "--execute", code=1)
         self.assertEqual(len(calls), 2)
         report = self.run_cli("retry", "--execute")
+        self.assertEqual(report["recordedCalls"], 3)
         self.assertEqual([row[2] for row in calls], ["paint under neckband", "eye", "eye"])
         self.assertEqual(report["tasks"][0]["status"], "accepted")
         self.assertEqual(report["tasks"][1]["status"], "review_required")
@@ -180,6 +255,34 @@ class Plates(unittest.TestCase):
         self.assertEqual(len(calls), 3)
         for f in self.root.rglob("*.json"):
             self.assertNotIn(KEY.encode(), f.read_bytes())
+
+    def test_api_cannot_accept_a_substituted_file(self):
+        calls = self.api([200])
+        response = self.run_cli("generate", "--execute")
+        job = self.root / response["tasks"][0]["job"]
+        ImageChops.offset(self.art, 5, 0).save(job / "result.png")
+        for _ in range(2):
+            denied = self.run_cli("validate-plate", "--id", "neck", "--accept", code=1)
+            self.assertEqual(denied["tasks"][0]["error"], "unverified_source")
+            self.assertFalse(denied["accepted"])
+        self.assertEqual(len(calls), 1)
+
+    def test_api_budget_counts_failures_and_blocks_paid_retries(self):
+        calls = self.api([429, 200])
+        plan = {"generation": {"plannedImages": [1, 1]}}
+        (self.root / "rig_spec.json").write_text(json.dumps(plan), encoding="utf8")
+        first = self.run_cli("generate", "--execute", code=1)
+        self.assertEqual(first["tasks"][0]["error"], "rate_or_quota")
+        retry = self.run_cli("retry", "--execute", code=1)
+        self.assertEqual(retry["tasks"][0]["error"], "budget_exhausted")
+        self.assertEqual(retry["recordedCalls"], 1)
+        self.assertEqual(len(calls), 1)
+
+    def test_api_rejects_unsupported_model_before_sending(self):
+        calls = self.api([200])
+        self.config["api"]["model"] = "openai"
+        self.run_cli("generate", "--execute", code=2)
+        self.assertEqual(calls, [])
 
     def test_interrupted_send_is_not_repeated(self):
         calls = self.api([200, 200])

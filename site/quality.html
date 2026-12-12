@@ -22,13 +22,15 @@
       <div role="group" aria-label="{{检查项目|Select a test}}">
         <button data-test="seams-before-after.mp4" aria-pressed="true">{{接缝对照|Seams}}</button>
         <button data-test="motion-details.mp4" aria-pressed="false">{{局部动作|Motion}}</button>
+        <button data-test="skinning.mp4" data-fps="30" aria-pressed="false">{{蒙皮对比|Skinning}}</button>
         <button data-test="puff-to-vowelA.jpg" aria-pressed="false">{{表情过渡|Transition}}</button>
         <button data-test="puff-poses.jpg" aria-pressed="false">{{鼓嘴|Puff}}</button>
         <button data-test="vowelA-poses.jpg" aria-pressed="false">{{大笑|Laugh}}</button>
       </div>
       <div class="explain" aria-live="polite">
-        <p>{{左边是原工程，右边是仓库示例。两边同时回放相同的动作，用来核对发布后耳边发丝、腰线和尾巴有没有变化。|The original project is on the left and the published example on the right. The same motion runs in sync to compare the hair, waistline and tail.}}</p>
+        <p>{{这是首次整理示例时的同步回放。左边是原工程，右边是当时的仓库示例。对照耳边发丝、腰线和尾巴，看移植时有没有丢失细节。|This earlier check compares the original project on the left with its first packaged copy on the right. Watch the hair, waistline and tail for changes.}}</p>
         <p hidden>{{放慢速度，看局部轮廓有没有突然跳动。视频选自 16 种表情的测试片段，完整检查覆盖两个镜头，共 3,520 帧。|Slow down and check for sudden jumps along the edges. These excerpts come from a 3,520-frame run across 16 expressions and two camera views.}}</p>
+        <p hidden>{{左边是原版，右边加了骨骼和蒙皮。两边用同一组动作。转头停下时，看看鬓发和尾巴怎么收住，再看袖口和领口有没有拉开。|The original rig is on the left. The right adds bones and skinning. Both follow the same motion. Watch the hair and tail settle after a turn, then check the cuffs and collar for gaps.}}</p>
         <p hidden>{{从左上开始逐行看。鼓嘴时嘴角收拢，切到大笑时再张开。观察交接的几帧里有没有重影或断线。|Read left to right, top to bottom. Look for doubled or missing outlines as the mouth opens into a laugh.}}</p>
         <p hidden>{{对照正脸和侧脸，检查嘴巴在鼻尖与下巴之间的位置。点击图片可以放大。|Compare front and side views. Check where the mouth sits between the nose and chin. Open the sheet to zoom.}}</p>
         <p hidden>{{注意下巴和衣领的距离。转头和抬头时，张嘴不应把整张脸拉长。点击图片可以放大。|Watch the gap between the chin and collar. Opening the mouth should not stretch the whole face. Open the sheet to zoom.}}</p>

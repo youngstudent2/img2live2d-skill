@@ -32,6 +32,8 @@ Example coverage zone, to be fitted to the actual layer and repeated for each re
 
 Use the same Node environment for every command. The browser tools use `playwright-core` plus Chrome or Chromium. Install `playwright-core` in a separate tools directory if missing, then set `NODE_PATH` to its `node_modules` and `CHROMIUM_PATH` to the browser executable when needed. The audits use isolated browser contexts and do not require camera or microphone permissions.
 
+When live lip-sync or face tracking is in scope, run [separate speech and device checks](12_live_speech.md) on that build. Report the input sources tested. A silent preview demonstrates the mouth motion only.
+
 Run all three checks from the installed skill directory. The command verifies the build, serves its snapshot on a temporary loopback port and automatically closes the server. Use a fresh output directory. Append `--reference-url URL` to check against another running Studio.
 
 ```sh
