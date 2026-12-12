@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="soft">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>互动演示 · 小恶魔学妹 | img2live2d</title>
+<meta name="description" content="移动鼠标或在画面上滑动，切换 16 种表情，查看 Live2D 模型的网格和拆件。">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#110e13">
+<meta property="og:title" content="互动演示 · 小恶魔学妹 | img2live2d">
+<meta property="og:description" content="移动鼠标或在画面上滑动，切换 16 种表情，查看 Live2D 模型的网格和拆件。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{url}}demo/">
+<meta property="og:url" content="{{url}}demo/">
+<meta property="og:image" content="{{url}}art/kouhai.webp">
+<link rel="icon" href="{{base}}mark.svg" type="image/svg+xml">
+<script>
+  document.documentElement.classList.add('m-enter');
+  setTimeout(()=>document.documentElement.classList.add('m-enter-done'),750);
+</script>
+<link rel="stylesheet" href="{{base}}main.css">
+<script type="module" src="{{base}}app.js"></script>
+</head>
+<body class="demo">
+{{symbols}}
+{{header}}
+<main id="main">
+<section class="hero" data-enter>
+<div class="wrap">
+<div class="stage" data-visual>
+  {{backdrop}}
+  <div class="tools"><button class="icon-btn" id="freeze" type="button" aria-label="暂停动作" title="暂停动作"><svg><use href="#pause"/></svg></button>
+    <button class="icon-btn" id="reset" title="重置模型" aria-label="重置模型"><svg><use href="#icon-reset"/></svg></button>
+    <button class="icon-btn" id="expand" title="全屏查看" aria-label="全屏查看"><svg><use href="#icon-expand"/></svg></button>
+  </div>
+  <div class="dock">
+    <div class="seg" role="group" aria-label="镜头">
+      <button data-view="full" aria-pressed="false">全身</button><button data-view="bust" aria-pressed="true">半身</button><button data-view="face" aria-pressed="false">特写</button>
+    </div>
+    <div class="seg" role="group" aria-label="模型显示方式">
+    <button data-mode="live" aria-pressed="true">模型</button><button data-mode="mesh" aria-pressed="false">网格</button><button data-mode="parts" aria-pressed="false">拆件</button>
+  </div>
+  </div>
+</div>
+<div class="panel">
+  <h1>小恶魔学妹</h1>
+  <p>移动鼠标或在画面上滑动，让她跟着你转头。</p>
+  <div class="line"><h2>表情</h2><span>16</span></div>
+  <div id="faces" role="group" aria-label="切换表情"></div>
+  <div class="actions">
+    <a href="../kouhai-vts.zip" class="button primary" download><svg><use href="#download"/></svg>下载 VTS 模型</a>
+    <a href="{{repo}}/tree/main/examples/little-devil-kouhai" class="button">全部素材<svg><use href="#external"/></svg></a>
+  </div>
+  <a class="terms" href="../artwork-license.txt">允许个人直播变现，禁止转售模型。<svg><use href="#external"/></svg></a>
+</div>
+</div>
+</section>
+</main>
+<noscript>请开启 JavaScript 体验模型动作。</noscript>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="soft">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>img2live2d · 把一张立绘变成会动的 Live2D</title>
+<meta name="description" content="给 AI 助手一张立绘，用 img2live2d 拆分图层、补画遮挡、绑定动作。试试小恶魔学妹的 16 种表情。">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#110e13">
+<meta property="og:title" content="img2live2d · 把一张立绘变成会动的 Live2D">
+<meta property="og:description" content="给 AI 助手一张立绘，用 img2live2d 拆分图层、补画遮挡、绑定动作。试试小恶魔学妹的 16 种表情。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{url}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{url}}art/kouhai.webp">
+<link rel="icon" href="{{base}}mark.svg" type="image/svg+xml">
+<script>
+  document.documentElement.classList.add('m-enter');
+  setTimeout(()=>document.documentElement.classList.add('m-enter-done'),750);
+</script>
+<link rel="stylesheet" href="{{base}}main.css">
+<script type="module" src="{{base}}app.js"></script>
+</head>
+<body class="home">
+{{symbols}}
+{{header}}
+<main id="main">
+<section class="hero" data-enter>
+<div class="wrap">
+<div class="intro">
+  <div class="kicker"><span></span>AI AGENT SKILL</div>
+  <h1>把一张立绘<br>变成会动的 <em>Live2D</em></h1>
+  <p>这个 Skill 会教 AI 助手拆图、补画和绑定动作。做好的模型可以在网页和 VTube Studio 里用。</p>
+  <div class="actions">
+    <a class="button primary" href="./demo/">体验模型<svg><use href="#arrow"/></svg></a>
+    <a class="button" href="./img2live2d.zip" download><svg><use href="#download"/></svg>下载 Skill</a>
+  </div>
+  <a class="guide" href="{{repo}}#中文说明">怎么安装和使用<svg><use href="#external"/></svg></a>
+</div>
+<div class="stage" data-visual>
+  {{backdrop}}
+  <div class="dock"><div class="seg" role="group" aria-label="模型显示方式">
+    <button data-mode="live" aria-pressed="true">模型</button><button data-mode="mesh" aria-pressed="false">网格</button><button data-mode="parts" aria-pressed="false">拆件</button>
+  </div><button class="icon-btn" id="freeze" type="button" aria-label="暂停动作" title="暂停动作"><svg><use href="#pause"/></svg></button></div>
+</div>
+</div>
+</section>
+</main>
+<noscript>请开启 JavaScript 体验模型动作。</noscript>
+</body>
+</html>
