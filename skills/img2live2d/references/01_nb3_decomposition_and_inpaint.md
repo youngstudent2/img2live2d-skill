@@ -2,6 +2,8 @@
 
 Read the [Stage 0 plan](00_presets_and_spec_matrix.md) first. Follow `rig_spec.json` for the number of regions, core plates, clean plates, head views and expression references. Apply pixel restoration at the source resolution. The 4K full-body examples below are optional when the character or planned scope differs.
 
+Use [the plate commands](08_plate_generation.md) for Antigravity handoff or the Gemini API, review, caching and retry.
+
 ## 1. Pre-Split Interface & Dual-Z-Order Map (Character-Agnostic!)
 
 Before splitting a single pixel or writing one inpaint prompt, **map every moving boundary directly on `<master_image>`**. A rest composite matching `<master_image>` (`MAE ≈ 0`) can still hide catastrophic layering errors that only explode once adjacent parts move relative to one another.

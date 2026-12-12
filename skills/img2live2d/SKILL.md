@@ -9,20 +9,24 @@ description: >-
   (VTS 实测、左右晃头、急停回弹),
   nose and mouth misalignment (鼓嘴偏移), jaw stretch (大笑脸长)
   and artifacts during expression changes. Includes tiered production, pixel inspection,
-  fixed-clock motion regression and optional cook review.
+  Nano Banana 3 plate caching, project setup, PSD export, fixed-clock motion regression and optional cook review.
 ---
 
 # img2live2d — Commercial Image-to-Live2D Production Pipeline
 
 > **制作新模型需要 Nano Banana 3。** 自动拆件和补画需要通过 Antigravity 或支持该模型的图像编辑 API 调用。使用现成示例无需接入。
 >
-> **New model production requires Nano Banana 3** through Antigravity or a connected image-editing API. The skill includes no API client, credentials or credits. Check access at Stage 0 for new artwork. Playback, inspection and rebuilding from the archived example do not require model access.
+> **New model production requires Nano Banana 3** through Antigravity or a connected image-editing API. The bundled Gemini adapter needs your own access. Credentials and credits are not included. Check access at Stage 0 for new artwork. Playback, inspection and rebuilding from the archived example do not require model access.
 
 Start from one character illustration. Depending on scope, deliver a layered Cubism PSD, a rigged WebGL2 Studio project, a VTube Studio package, or a combination. The skill provides a production workflow, inspection and regression tools, runtime components and a VTS exporter. A new character still needs its own layer masks, mesh, solver and QA profile.
 
 > **Portability Contract**: Never hardcode user-specific absolute paths, fixed ports, or character-specific pixel coordinates or layer names into scripts, profiles, or configs. Derive cut lines, landmarks, zones, and pivots from normalized ROI/mask bounding boxes or part-local UV/barycentric anchors, and pass paths via CLI flags or a portable `manifest.json` / `qa_profile.json`.
 
 ---
+
+## Starting a new character
+
+Use [the project walkthrough](./references/10_project_and_studio.md) to start in an empty directory. With the skill installed you can create a project, prepare image editing jobs, bind approved cutouts and export a checked PSD and Web preview without copying the demonstration character. One illustration creates a reference layer. Keep it distinct from an approved separation or finished model.
 
 ## Repairing an existing rig
 
@@ -42,6 +46,9 @@ Load **only** the reference manual needed for your current stage to keep context
 
 | Stage | Reference Manual | Load When |
 | :--- | :--- | :--- |
+| **New project** | [10_project_and_studio.md](./references/10_project_and_studio.md) | Start from art, aligned PNGs or the offline fixture, then build and record a Web preview |
+| **Stage 1–2** | [08_plate_generation.md](./references/08_plate_generation.md) | Check access, prepare, cache, review, retry or resume individual edits |
+| **Stage 3** | [09_psd.md](./references/09_psd.md) | Build and verify a layered PSD from a shared manifest |
 | **Stage 0** | [00_presets_and_spec_matrix.md](./references/00_presets_and_spec_matrix.md) | **ALWAYS FIRST** — Locking tier (`T1`–`T6`), artwork source/resolution, layer budget, motion scope & range, deliverables, cross-tier guardrails, and `rig_spec.json` |
 | **Stage 1–2** | [01_nb3_decomposition_and_inpaint.md](./references/01_nb3_decomposition_and_inpaint.md) | Pre-Split Interface & Dual-Z-Order Map, 7-Zone ROI Crop-Zoom, 24 Tier-1 + 6 Tier-2 Deep-Clean plates, art-style anchoring, `1.0x` Sobel alignment, lifted vs. unlifted 4K RGB lift, and interior-filled `master_fg` |
 | **Stage 3** | [02_cubism_layer_architecture.md](./references/02_cubism_layer_architecture.md) | Layer ownership, occlusion, texture packing and PSD structure |
@@ -58,17 +65,18 @@ The examples here run from the installed `img2live2d` directory. Replace `../my_
 
 ```sh
 python -m pip install -r requirements.txt
-node scripts/l2d.mjs doctor --project ../my_rig
+node scripts/l2d.mjs doctor
 node scripts/l2d.mjs selftest
-node scripts/l2d.mjs plan --image ../my_rig/master.png --tier T5 --out ../my_rig
+node scripts/l2d.mjs init --image ../portrait.png --tier T5 --project ../my_rig
+node scripts/l2d.mjs check-access --project ../my_rig
 ```
 
-1. `doctor` checks the local QA runtime and reports optional capabilities. Require those you need with `--require assets,webgl,vts,video,cook,generation`. `--image-access antigravity` or `--image-access api` records the operator's declaration only. Verify the Nano Banana 3 editing route in the active assistant before generating anything. The CLI makes no generation calls. `selftest` uses six bundled synthetic fault cases offline.
-2. Inspect the artwork and agree on scope before making new artwork. Preview the plan without `--out`. For repairs reuse the project's existing plan. Avoid `--force` unless replacing it deliberately. Use `--expressions neutral,laugh,pout` to name presets explicitly and `--deliverable psd|web|vts|all` to change scope.
+1. `doctor` checks the local QA runtime and reports optional capabilities. Require those you need with `--require assets,psd,studio,webgl,vts,video,cook,generation`. A local project configuration takes priority over an operator declaration. Confirm access to Nano Banana 3 before editing. Default checks stay local. Use `check-access --probe` only for a trusted API host when you intend to request its model metadata. `selftest` uses six bundled synthetic fault cases offline.
+2. Inspect the artwork and agree on scope before making new artwork. For a preview use `plan --image ../portrait.png --tier T5`. The `init` command writes the plan and starter files. Use `--route api` to configure Gemini or keep the default Antigravity handoff. For repairs reuse the project's existing plan. Avoid `--force` unless replacing it deliberately. Use `--expressions neutral,laugh,pout` to name presets explicitly and `--deliverable psd|web|vts|all` to change scope.
 3. [presets/tiers.json](./presets/tiers.json) defines T1–T6. Use the [planning guide](./references/00_presets_and_spec_matrix.md) and generated `rig_spec.json` for layer ranges, ROI counts, generation estimates, tracking limits, enabled stages, deliverables and QA. A plan records intentions only. Run the enabled stages and checks. Larger production examples below apply only where selected.
 4. `--cook auto` uses the companion Cook skill when available and enabled for the tier. Override with `--cook on` or `--cook off`. Follow `cookMode` for review rounds and approval. Keep the planned QA checks when Cook is unavailable, and identify any missing review evidence.
 
-The standalone CLI supports `doctor`, `plan`, `selftest`, `inspect`, `sweep`, `record`, `replay`, `motion-audit` and `coverage`. See `node scripts/l2d.mjs --help`. Use `scripts/asset_tools.py` for mask and layer processing and `scripts/vts/build_vts.mjs` for native export.
+For an offline smoke test use `node scripts/l2d.mjs init --fixture --project ../practice`. For all commands see `node scripts/l2d.mjs --help`. Use `scripts/asset_tools.py` for mask and layer processing and `scripts/vts/build_vts.mjs` for native export.
 
 ---
 
@@ -94,22 +102,23 @@ The standalone CLI supports `doctor`, `plan`, `selftest`, `inspect`, `sweep`, `r
 
 ### Stage 2 — Parallel Generative Split & Deep Occlusion Completion
 Load [01_nb3_decomposition_and_inpaint.md](./references/01_nb3_decomposition_and_inpaint.md).
-Use the Nano Banana 3 image editing connection identified in Stage 0 for automatic layer separation and inpainting.
+Follow [08_plate_generation.md](./references/08_plate_generation.md). Replace the starter `plates.json` task with the planned surfaces. Use `generate` for an Antigravity handoff or API dry run. Inspect the host, prompt, artwork and scope before using `--execute`. It submits image edits and may incur charges. Never print credentials or send them in chat.
 1. Prepare the selected core and clean plates, optional head views and expression references from `inpaintDepth`. Preserve the original face shape, line weight, palette and highlights. Reference plates guide expression geometry.
-2. Save relative asset paths in `<project_dir>/assets/manifest.json`.
+2. Run `resume` to collect returned images and `validate-plate` for each task. Inspect the actual lines, occlusions, color and registration before accepting. Use `retry` for failed parts. Check the provider first for an interrupted API attempt with unknown outcome.
+3. Use the accepted paths in the reported manifest. Prepare transparent cutouts and enter their original offsets in `layers.json`. Do not include a duplicate flattened master underneath the moving layers.
 
 ### Stage 3 — Alignment, layer inspection, static rig and PSD
 Load [02_cubism_layer_architecture.md](./references/02_cubism_layer_architecture.md).
 1. Align every ROI plate at **`1.0x` native resolution via Sobel edge correlation** (`INTER_LANCZOS4`), apply visible-only 4K RGB lift ONLY where unoccluded (keeping clean under-plates unlifted), and guard silhouettes with `master_fg_fill` / `asset_tools.py guard`.
 2. Decompose into the planned Cubism folders enforcing all **9 craft rules** (one-sided `SRC_OVER` strip feathering, un-masked half-plane ear cut, high-blue magenta-iris exclusion, eye-free cheek blush, real-skin lid reveal, dual-Z-order ink-crease splits, zero cookie-cutter hair carves, morphological wrist wire-line scrubbing + cast-shadow outline exclusion, and compact sticker/empty-layer guards).
-3. Isolate seams before binding. `node scripts/l2d.mjs inspect --layers-dir ../my_rig/aligned_layers --master ../my_rig/master.png --serve` supports front, back and drag-shift inspection. Run `--outliers` and `--ownership --profile <profile>` where applicable.
-4. Pack the project's static meshes and atlases first. Once `rig_v3.json` exists, run `python scripts/asset_tools.py zorder-audit --master ../my_rig/master.png --rig ../my_rig/assets/rig_v3.json --out ../my_rig/qa/zorder.json --strict` when specified. Review flagged pairs. No comparable overlap means no coverage.
-5. For PSD delivery, assemble the grouped 300-DPI RLE PSD and verify its structure independently. Stop here for PSD-only plans.
+3. Isolate seams before binding. `node scripts/l2d.mjs inspect --layers-dir ../my_rig/layers --master ../my_rig/assets/master.png --serve` supports front, back and drag-shift inspection. Run `--outliers` and `--ownership --profile <profile>` where applicable.
+4. Pack the project's static meshes and atlases first. For the starter run `node scripts/l2d.mjs build-web --project ../my_rig` and inspect `web/rig.json`. With a custom production rig use its path instead. Run `python scripts/asset_tools.py zorder-audit --master ../my_rig/assets/master.png --rig ../my_rig/web/rig.json --out ../my_rig/qa/zorder.json --strict` when specified. Review flagged pairs. No comparable overlap means no coverage.
+5. For PSD delivery use [the portable PSD exporter](./references/09_psd.md). Run `node scripts/l2d.mjs psd --project ../my_rig` and check the file with `validate-psd --file ../my_rig/export/model.psd --project ../my_rig`. Stop here for PSD-only plans.
 
 ### Stage 4 — Branchless WebGL2 Studio & Shader Pipeline
 Load [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md).
-1. Serve `<project_dir>` over local HTTP (`Cache-Control: no-cache`, `/__cook_save`).
-2. Compile **6 branchless WebGL2 programs** (`normal` with branchless `uEdgeFade`, `metallic` calibrated to preserve mid-tone bevels with `0.00px` rest drift, `multiply`, `add`, `mask`, `wire`) + orthographic rest / perspective 3D inspector + empty `<= 4×4` bbox filter.
+1. Set layer drives in `layers.json` and run `node scripts/l2d.mjs build-web --project ../my_rig` for the [starter Studio](./references/10_project_and_studio.md). Serve only `../my_rig/web` over loopback HTTP. The following advanced work depends on the chosen features and custom solver.
+2. For full custom rendering, compile **6 branchless WebGL2 programs** (`normal` with branchless `uEdgeFade`, `metallic` calibrated to preserve mid-tone bevels with `0.00px` rest drift, `multiply`, `add`, `mask`, `wire`) + orthographic rest / perspective 3D inspector + empty `<= 4×4` bbox filter.
 3. Wire Studio controls for the planned presets, easing, layer inspection, camera framing and selected tracking features. Integrate [fixed-step capture](./references/07_motion_recording.md) after physics and before rendering for repeatable regression.
 
 ### Stage 5 — Solver, facial coordination and selected physics
@@ -132,7 +141,7 @@ Load [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gat
 Use [05_cubism_moc3_and_vts_export.md](./references/05_cubism_moc3_and_vts_export.md) for VTS deliverables only. Provide the project's real solver and all preset mappings.
 
 ```sh
-node scripts/vts/build_vts.mjs --project ../my_rig --model my_char --master ../my_rig/master.png --work ../my_rig/qa/vts --pack-zip --parity-check
+node scripts/vts/build_vts.mjs --project ../my_rig --model my_char --master ../my_rig/assets/master.png --work ../my_rig/qa/vts --pack-zip --parity-check
 ```
 
 Check the reported backend, native validation status, movement response, expression count, mixed poses and return to rest. Review `<model>.failed.json` in the work folder for failed parity checks. A JS-only check cannot establish native compatibility. Reserve `--allow-static` for test fixtures.

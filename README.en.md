@@ -39,7 +39,9 @@ With Node.js and Git installed, run this command in your project folder and sele
 npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 ```
 
-Run the [environment check and offline self-test](docs/tools.md) before production. The tools use Node.js 22+ and Python, tested with Python 3.10.
+[Start with your own illustration](skills/img2live2d/references/10_project_and_studio.md) or run the [offline self-test](docs/tools.md). The tools use Node.js 22+ and Python, tested with Python 3.10.
+
+[Resume interrupted edits](skills/img2live2d/references/08_plate_generation.md) and reuse approved artwork. One layer manifest feeds the PSD exporter and Web preview. Record turns, blinks and expression changes for [frame-by-frame review](skills/img2live2d/references/07_motion_recording.md).
 
 <details>
 <summary>Install from a ZIP instead</summary>

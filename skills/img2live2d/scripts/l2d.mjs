@@ -6,7 +6,14 @@ import { validateProfile } from './profile_validator.mjs';
 
 const [command,...args] = process.argv.slice(2);
 const local = path => fileURLToPath(new URL(path,import.meta.url));
-const help = `l2d inspect (--rig FILE | --layers-dir DIR) [--master PNG] (--serve | --pixel X,Y | --outliers | --ownership --profile FILE)
+const help = `l2d init --project DIR (--image PNG [--layers-dir DIR] | --fixture) [--tier T1..T6] [--route antigravity|api]
+l2d check-access --project DIR [--probe]
+l2d generate|retry|resume --project DIR [--id ID] [--execute]
+l2d validate-plate --project DIR [--id ID] [--accept | --reject]
+l2d psd --project DIR [--out FILE]
+l2d validate-psd --file FILE [--project DIR]
+l2d build-web --project DIR
+l2d inspect (--rig FILE | --layers-dir DIR) [--master PNG] (--serve | --pixel X,Y | --outliers | --ownership --profile FILE)
 l2d sweep --rig FILE --profile FILE --out DIR [--trajectory FILE] [--baseline DIR] [--mode seams|boundary|transitions] [--renderer cpu|webgl --studio-url URL]
 l2d selftest [--keep-temp]
 l2d doctor [--project DIR] [--require generation,webgl,vts]
@@ -20,6 +27,9 @@ Use l2d <command> --help for options. Exit 0 = pass, 1 = findings, 2 = invalid/u
 async function run() {
   const handlers = new Map([
     ['doctor','doctor.py'],['plan','plan.py'],['selftest','../fixtures/mini-rig/inject_faults.py'],
+    ['init','project.py'],['build-web','project.py'],
+    ['psd','psd.py'],['validate-psd','psd.py'],
+    ...['check-access','generate','validate-plate','retry','resume'].map(key=>[key,'plates.py']),
     ...['inspect','sweep','record','replay','coverage','motion-audit'].map(key=>[key,'qa_cli.py'])
   ]);
   if (!handlers.has(command)) {
@@ -37,7 +47,7 @@ async function run() {
   const py=candidates.find(([exe,...prefix])=>spawnSync(exe,[...prefix,'-c','import sys; sys.exit(sys.version_info < (3,10))'],{windowsHide:true,stdio:'ignore'}).status===0);
   if(!py)throw Error('Python 3.10 or newer is required. Set L2D_PYTHON to its executable.');
   const script=handlers.get(command);
-  const options=script==='qa_cli.py'?[command,...args]:args;
+  const options=['doctor','plan','selftest'].includes(command)?args:[command,...args];
   const child=spawn(py[0],[...py.slice(1),local(script),...options],{windowsHide:true,
     env:{...process.env,L2D_NODE:process.execPath,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',PYTHONDONTWRITEBYTECODE:'1'},stdio:['pipe','inherit','inherit']});
   const stop=()=>{if(command==='inspect'&&args.includes('--serve'))child.stdin.end();else child.kill()};

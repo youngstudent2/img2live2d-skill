@@ -1,0 +1,5 @@
+{
+  "neutral": {"angleX": 0, "angleY": 0, "angleZ": 0, "blink": 0, "mouth": 0},
+  "smile": {"angleX": 0.28, "angleY": 0.06, "angleZ": -0.18, "blink": 0.14, "mouth": 0.42},
+  "blink": {"angleX": -0.15, "angleY": 0.12, "angleZ": 0.06, "blink": 1, "mouth": 0}
+}

@@ -4,6 +4,8 @@
 
 **New artwork requires Nano Banana 3** through Antigravity or a connected image-editing API. Check the available tools for support editing a supplied image. If neither is available, explain what is missing before generation and continue independent preparation. Never request a key in chat or store credentials in the project. Playback, inspection and rebuilding from archived artwork work without image generation.
 
+For a new project, [`init`](10_project_and_studio.md) also writes `rig_spec.json`. Either preview the plan here before initialization or use the existing project files.
+
 ## 1. Generate a draft
 
 Run from the project directory. Replace `<skill>` with the installed `img2live2d` folder. Use the first command to preview JSON. After confirming scope, run the second to save the plan beside the artwork.

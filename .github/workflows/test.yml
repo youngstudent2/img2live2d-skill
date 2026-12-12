@@ -1,0 +1,55 @@
+name: Test img2live2d
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+          cache: pip
+          cache-dependency-path: skills/img2live2d/requirements.txt
+      - name: Install test dependencies
+        run: |
+          python -m pip install -r skills/img2live2d/requirements.txt psd-tools==1.24.0
+          python -m pip check
+          npm ci --ignore-scripts --no-audit --no-fund --prefix examples/little-devil-kouhai
+          echo "NODE_PATH=$GITHUB_WORKSPACE/examples/little-devil-kouhai/node_modules" >> "$GITHUB_ENV"
+          chrome=$(command -v google-chrome)
+          test -x "$chrome"
+          echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Test planning, local image API simulation, PSD round trips and motion faults
+        run: python -B -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Install the standalone ZIP in an empty workspace and verify exports
+        run: |
+          python site/build.py
+          python tests/check_skill_bundle.py _site/img2live2d.zip
+      - name: Test inspector, WebGL rendering, recording and the generated Studio
+        run: |
+          node tests/mini-rig/verify_web.mjs --webgl
+          node tests/mini-rig/test_motion_web.mjs
+          node tests/mini-rig/test_studio.mjs
+      - name: Check offline VTS export and reject faulty solvers and expressions
+        run: node tests/mini-rig/test_vts_export.mjs
+      - name: Verify the archived example and existing VTS download
+        run: python examples/little-devil-kouhai/scripts/verify_example.py

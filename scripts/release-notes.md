@@ -2,7 +2,14 @@
 
 **制作新模型需要 Nano Banana 3。** 自动拆件、补画时，请使用 Antigravity 或自行接入支持该模型的图像编辑 API。Skill 不含模型权限、密钥或额度。
 
-安装 Skill 下载第一项。其余五项是「小恶魔学妹」的示例文件，体验现成模型无需 API。
+**这版可以从自己的立绘新建工程。** [上手指南](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/docs/tools.md) · [补图与断点续做](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/08_plate_generation.md)
+
+- 补图可以分件验收、复用和重试。图像 API 默认只预览任务，显式执行才提交。
+- 同一份图层清单可以导出分层 PSD 和 WebGL2 预览。导入后要为部件设置动作。
+- 录下转头和表情切换，逐帧检查接缝。导出 VTS 时会检查求解器、表情和混合姿态。
+- 独立安装包附带离线练习工程。发布前自动测试安装、素材缓存、PSD、浏览器回放和 VTS 导出。
+
+安装 Skill 下载第一项。其余五项是「小恶魔学妹」的示例文件，体验现成模型无需 API。此版保留原有示例模型。
 
 | 下载 | 内容 |
 | --- | --- |
@@ -16,6 +23,8 @@
 Skill、代码和文档采用 [MIT 许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/LICENSE)。[角色素材许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/LICENSE-ARTWORK.md)允许个人直播变现，**禁止转售模型**。原生模型为运行时 `.moc3`，不含 Cubism Editor 的 `.cmo3` 工程。
 
 ### English
+
+Start from your own artwork with [project setup](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/10_project_and_studio.md), resumable plate generation, layered PSD and Web previews. Record motion for playback and check mixed poses before VTS export. The example model is unchanged.
 
 **Creating a model requires Nano Banana 3 through Antigravity or an API with image editing support.** The skill includes no model access, keys or credits. The ready-made demo works without an API.
 

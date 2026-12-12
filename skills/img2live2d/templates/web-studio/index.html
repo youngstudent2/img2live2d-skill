@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15131a">
+<title>模型工作室 · img2live2d</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./motion_capture.js"></script>
+<script defer src="./studio.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><g transform="rotate(-10 18 18)" fill="currentColor"><path d="M2 13 18 4l16 9-16 9z"/><path d="M2 20l4-2 12 6.7L30 18l4 2-16 9z"/><path d="M2 26l4-2 12 6.7L30 24l4 2-16 9z"/></g></svg>img2live2d</div>
+  <div class="recording">
+    <output id="count" aria-label="已录制帧数">0 帧</output>
+    <button id="record" class="record" aria-pressed="false" disabled><i></i><span>录制</span></button>
+    <button id="save" disabled>导出轨迹</button>
+  </div>
+</header>
+<main>
+  <section id="stage" aria-label="模型预览">
+    <canvas id="preview" tabindex="0" aria-label="拖动或用方向键转头，按 Home 恢复初始姿态"></canvas>
+    <div class="toolbar">
+      <button id="grid" aria-pressed="false">网格</button>
+      <button id="light" aria-pressed="false">浅色背景</button>
+    </div>
+    <div id="status" role="status">正在载入模型…</div>
+    <div class="zoom">
+      <button id="smaller" aria-label="缩小">−</button>
+      <button id="fit" aria-label="适应画布">100%</button>
+      <button id="larger" aria-label="放大">+</button>
+    </div>
+  </section>
+  <aside>
+    <div class="heading"><h1 id="name">模型工作室</h1><button id="reset" disabled>重置</button></div>
+    <div id="meta"></div>
+    <p id="unbound" hidden>当前是静态预览。请在 layers.json 里为图层设置 drive，再运行 build-web。</p>
+    <div class="tabs" role="group" aria-label="编辑模式">
+      <button id="motion" aria-pressed="true" aria-controls="poses">动作</button>
+      <button id="layers" aria-pressed="false" aria-controls="parts">图层</button>
+    </div>
+    <section id="poses">
+      <h2>表情</h2><div class="choices" id="presets"></div>
+      <h2>姿态</h2><div id="sliders"></div>
+      <p id="hint">拖动画面转头。点「录制」后调整动作，停止后可导出轨迹。</p>
+    </section>
+    <section id="parts" hidden>
+      <div class="search"><input type="search" placeholder="查找图层或分组" aria-label="查找图层或分组" id="filter"><button id="show-all">全部显示</button></div>
+      <div id="list"></div>
+      <p id="empty" hidden>找不到匹配的图层。</p>
+    </section>
+  </aside>
+</main>
+<noscript>请开启 JavaScript 预览模型。</noscript>
+</body>
+</html>

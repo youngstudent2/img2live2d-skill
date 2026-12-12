@@ -12,7 +12,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tests:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
   publish:
+    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -40,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          title="img2live2d $tag · 小恶魔学妹"
+          title="img2live2d $tag · 从立绘到可动模型"
           sed "s|{{tag}}|$tag|g" scripts/release-notes.md > "$RUNNER_TEMP/notes.md"
           gh release list --limit 100 --json tagName --jq '.[].tagName' > "$RUNNER_TEMP/tags"
           if grep -Fxq "$tag" "$RUNNER_TEMP/tags"; then

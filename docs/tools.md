@@ -22,14 +22,40 @@ If Python versions conflict, point `L2D_PYTHON` (inspection) and `PYTHON` (VTS e
 
 **Standalone install.** Inside the extracted `img2live2d` directory omit the `skills/img2live2d/` prefix. The six offline cases are bundled. New artwork needs **Nano Banana 3** through Antigravity or an image API. `--image-access` declares a route without testing credentials.
 
-## 先定规格 / Plan a model
+## 从一张图开始 / Start a project
 
-将立绘放入项目目录。去掉 `--out` 可先预览。计划列出拆图数量、角度、表情和验收范围，不上传图片。`--deliverable psd` 可单独规划分层稿。
+新建工程用 `init`，目标目录需要为空或尚未创建。立绘只会先作为参考层。自动拆件和补画需要 [Nano Banana 3 接入与验收](../skills/img2live2d/references/08_plate_generation.md)。如果你已有对齐好的分层 PNG，在第一条命令后加 `--layers-dir ./aligned`，按文件名从底到顶导入。你也可以用 `--fixture` 替换 `--image ./portrait.png`，用十个几何图层离线走通导出流程。
 
-Place the artwork inside the project. Omit `--out` to preview the plan. Planning does not upload artwork. For a layered document alone, use `--deliverable psd`.
+Use a new or empty project directory. A single illustration starts as one reference layer. Add `--layers-dir ./aligned` to import aligned PNG layers. Replace `--image ./portrait.png` with `--fixture` for a fully offline practice project. See the [project walkthrough](../skills/img2live2d/references/10_project_and_studio.md).
 
 ```sh
-node skills/img2live2d/scripts/l2d.mjs plan --image ./my_rig/master.png --tier T5 --expressions 16 --out ./my_rig
+node skills/img2live2d/scripts/l2d.mjs init --image ./portrait.png --project ./my_rig --tier T5
+node skills/img2live2d/scripts/l2d.mjs check-access --project ./my_rig
+```
+
+默认经 Antigravity 交接。先把 `plates.json` 的示例任务换成实际部件和提示词。`generate` 准备待办，`resume` 收取结果，`validate-plate` 检查并记录验收，`retry` 只重试失败项。使用 API 时，在 `init` 命令加 `--route api`，密钥只放在环境变量里。`--probe` 可选查模型信息。API 生成需显式指定 `--execute`，会发送裁切图并可能计费。
+
+Antigravity handoff is the default. Replace the sample task before generating. For a Gemini-compatible API, add `--route api` to `init`. Keep keys in environment variables. Use `--probe` only to request model metadata. Only `--execute` submits API edits and may incur charges.
+
+准备好透明图层后，在 `layers.json` 里填写文件、位置和动作绑定。没有驱动的图层保持静止。下面的命令使用同一份清单导出 PSD 与 Web 预览。启动后打开终端打印的地址。
+
+Once the cutouts are ready, set the layer paths, offsets and drives in `layers.json`. Layers without drives stay still. Open the local server address printed by the last command.
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs psd --project ./my_rig
+node skills/img2live2d/scripts/l2d.mjs validate-psd --file ./my_rig/export/model.psd --project ./my_rig
+node skills/img2live2d/scripts/l2d.mjs build-web --project ./my_rig
+python -m http.server 0 --bind 127.0.0.1 --directory ./my_rig/web
+```
+
+## 单独预览规格 / Preview a plan
+
+`init` 已写入规格。单独使用 `plan` 时，下例只预览拆图数量、角度、表情和验收范围，不上传图片。`--deliverable psd` 可单独规划分层稿。
+
+`init` writes the plan for you. Preview a different scope without uploading the illustration or replacing the current plan. For a layered document alone, use `--deliverable psd`.
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs plan --image ./my_rig/assets/master.png --tier T5 --expressions 16
 ```
 
 ## 先试示例 / Try the demo
@@ -57,8 +83,8 @@ node tests/mini-rig/test_vts_export.mjs
 Replace `my_rig` with your project path. The first command serves a local viewer for dragging layers apart. Stop it with `Ctrl+C`. The second checks the front-facing layer order against the original artwork.
 
 ```sh
-node skills/img2live2d/scripts/l2d.mjs inspect --layers-dir ./my_rig/aligned_layers --master ./my_rig/master.png --serve
-python skills/img2live2d/scripts/asset_tools.py zorder-audit --master ./my_rig/master.png --rig ./my_rig/assets/rig_v3.json --out ./my_rig/qa/zorder.json --strict
+node skills/img2live2d/scripts/l2d.mjs inspect --layers-dir ./my_rig/layers --master ./my_rig/assets/master.png --serve
+python skills/img2live2d/scripts/asset_tools.py zorder-audit --master ./my_rig/assets/master.png --rig ./my_rig/web/rig.json --out ./my_rig/qa/zorder.json --strict
 ```
 
 第二条需要先生成静态绑定和图集。严格检查返回 0 表示通过，1 表示有需复核的图层对，2 表示无覆盖或输入错误。
@@ -72,7 +98,7 @@ For motion checks, adapt the sample profile to your layer IDs and regions. Inclu
 [示例配置 / Sample profile](../tests/mini-rig/qa_profile.json) · [配置格式 / Schema](../skills/img2live2d/scripts/qa_profile.schema.json)
 
 ```sh
-node skills/img2live2d/scripts/l2d.mjs sweep --rig ./my_rig/assets/rig_v3.json --profile ./my_rig/qa_profile.json --trajectory ./my_rig/trajectory.json --out ./my_rig/qa/sweep
+node skills/img2live2d/scripts/l2d.mjs sweep --rig ./my_rig/web/rig.json --profile ./my_rig/qa_profile.json --trajectory ./my_rig/trajectory.json --out ./my_rig/qa/sweep
 ```
 
 ## 录制与回放 / Record and replay
@@ -82,19 +108,19 @@ node skills/img2live2d/scripts/l2d.mjs sweep --rig ./my_rig/assets/rig_v3.json -
 `record` freezes solved frames, inputs, textures and checks. Move the take and use `replay` for frame-level verification. Use `motion-audit` for one full take or `coverage` across takes. Open `report/index.html` for slow playback. See the [capture and coverage guide](../skills/img2live2d/references/07_motion_recording.md).
 
 ```sh
-node skills/img2live2d/scripts/l2d.mjs record --rig ./my_rig/assets/rig_v3.json --profile ./my_rig/qa_profile.json --trajectory ./my_rig/trajectory.json --out ./my_rig/qa/clip
+node skills/img2live2d/scripts/l2d.mjs record --rig ./my_rig/web/rig.json --profile ./my_rig/qa_profile.json --trajectory ./my_rig/trajectory.json --out ./my_rig/qa/clip
 node skills/img2live2d/scripts/l2d.mjs replay --recording ./my_rig/qa/clip --out ./my_rig/qa/replay
 node skills/img2live2d/scripts/l2d.mjs coverage --spec ./my_rig/rig_spec.json --summary ./my_rig/qa/clip
 ```
 
 ## 导出与离线检查 / Export and check textures
 
-导出需要已绑定的模型、纹理和兼容的 Web 求解器或适配器。先备份 `my_rig/export/vts/` 中的同名文件。下例生成 `my_char/` 和 `my_char_VTS_share.zip`，再检查默认 4096 图集的透明通道。
+导出需要生产用的 `assets/rig_v3.json`、纹理和兼容的 Web 求解器或适配器。上面的预览工程只演示基础绑定。先备份 `my_rig/export/vts/` 中的同名文件。下例生成 `my_char/` 和 `my_char_VTS_share.zip`，再检查默认 4096 图集的透明通道。
 
-Export requires a rig, textures and a compatible Web solver or adapter. Back up existing outputs in `my_rig/export/vts/`. The build writes `my_char/` and `my_char_VTS_share.zip`. The next command checks alpha in the default 4096 atlas folder.
+Export requires a production `assets/rig_v3.json`, textures and a compatible Web solver or adapter. The preview template covers starter bindings only. Back up existing outputs in `my_rig/export/vts/`. The build writes `my_char/` and `my_char_VTS_share.zip`. The next command checks alpha in the default 4096 atlas folder.
 
 ```sh
-node skills/img2live2d/scripts/vts/build_vts.mjs --project ./my_rig --model my_char --master ./my_rig/master.png --work ./my_rig/qa/vts --pack-zip --parity-check
+node skills/img2live2d/scripts/vts/build_vts.mjs --project ./my_rig --model my_char --master ./my_rig/assets/master.png --work ./my_rig/qa/vts --pack-zip --parity-check
 python skills/img2live2d/scripts/vts_api_client.py check-alpha --tex-dir ./my_rig/export/vts/my_char/my_char.4096
 ```
 
@@ -126,3 +152,6 @@ python skills/img2live2d/scripts/vts_api_client.py verify --model-dir ./my_rig/e
 - [05 · Cubism 与 VTS 导出 / Cubism and VTS export](../skills/img2live2d/references/05_cubism_moc3_and_vts_export.md)
 - [06 · VTS 动作实测 / Live VTS motion](../skills/img2live2d/references/06_live_vts_motion.md)
 - [07 · 动作录制与回放 / Recording and replay](../skills/img2live2d/references/07_motion_recording.md)
+- [08 · 补图、缓存与续做 / Plate generation and recovery](../skills/img2live2d/references/08_plate_generation.md)
+- [09 · 分层 PSD / Layered PSD](../skills/img2live2d/references/09_psd.md)
+- [10 · 新工程与 Web 预览 / Character project and Studio](../skills/img2live2d/references/10_project_and_studio.md)

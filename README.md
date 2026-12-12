@@ -43,7 +43,9 @@ Skill 不含模型权限、API 密钥或额度。[在线体验](https://youngstu
 npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 ```
 
-制作前可用 [环境检查和离线自检](docs/tools.md) 确认安装。工具使用 Node.js 22+ 和 Python，测试环境为 Python 3.10。
+装好后可以[从自己的立绘开工](skills/img2live2d/references/10_project_and_studio.md)，也可以用[离线自检](docs/tools.md)先试一遍。工具使用 Node.js 22+ 和 Python，测试环境为 Python 3.10。
+
+补图中断时可以[接着上次做](skills/img2live2d/references/08_plate_generation.md)，已经验收的素材会复用。分好层后，同一份图层清单可以导出 PSD 和 Web 预览。录下转头、眨眼和表情切换，还能[逐帧回看](skills/img2live2d/references/07_motion_recording.md)。
 
 <details>
 <summary>手动安装 ZIP 包</summary>

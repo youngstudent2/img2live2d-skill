@@ -1,5 +1,7 @@
 # Stage 3 — Layer architecture, PSD export and pre-rig inspection
 
+To write a PSD from approved layers see [PSD export](09_psd.md). The same `layers.json` drives the [starter Web preview](10_project_and_studio.md).
+
 ## 1. Adapt the layer hierarchy to the plan
 
 Follow `rig_spec.json` and the [tier plan](00_presets_and_spec_matrix.md) for the layer budget, folder count and deliverables. Preserve bottom-to-top painter's order. Merge adjacent groups for smaller tiers and omit parts absent from the illustration. This ten-folder sample is intended for T5 and T6. Its horn, tail, clothing and hair details are character-specific examples.

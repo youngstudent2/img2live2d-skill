@@ -47,6 +47,22 @@ def check(archive):
         plan=json.loads(run("plan","--image",fixture/"master.png","--tier","T5",
                             "--expressions","16","--cook","off"))
         require(plan["qaGate"]["totalTransitions"]==480,"Incomplete transition plan")
+        project=root/"独立项目"
+        run("init","--project",project,"--fixture")
+        require(json.loads(run("check-access","--project",project))["sent"]==0,"Unexpected remote access")
+        require(json.loads(run("doctor","--project",project,"--require","studio,psd"))["passed"],
+                "Missing export capabilities")
+        handoff=json.loads(run("generate","--project",project))
+        job=project/handoff["tasks"][0]["job"]
+        require((job/"input.png").is_file() and (job/"request.json").is_file(),"Missing handoff files")
+        require(json.loads(run("psd","--project",project))["art_layers"]==10,"Wrong PSD inventory")
+        require(json.loads(run("validate-psd","--file",project/"export/model.psd","--project",project))
+                ["source_verified"],"PSD does not match source")
+        web=json.loads(run("build-web","--project",project))
+        require(web["drivenLayers"]>0 and (project/"web/studio.js").is_file(),"Web template incomplete")
+        require(json.loads(run("sweep","--rig",project/"web/rig.json","--profile",project/"qa_profile.json",
+                              "--trajectory",project/"trajectory.json","--out",project/"qa"))["passed"],
+                "Compiled Web mesh failed the mini-rig sweep")
         rec=root/"clip"
         run("record","--rig",fixture/"rig_v3.json","--profile",fixture/"qa_profile.json",
             "--trajectory",fixture/"trajectory.json","--out",rec)
@@ -59,7 +75,8 @@ def check(archive):
         with (moved/"solved.json").open("ab") as f:
             f.write(b" ")
         run("replay","--recording",moved,"--out",root/"corrupt",expected=2)
-        print(f"Standalone ZIP: {len(names)} entries, 6/6 faults, 480 planned pairs, 28/28 exact replay, modified input rejected")
+        print(f"Standalone ZIP: {len(names)} entries, 6/6 faults, offline handoff, PSD source pixels, Web rig, "
+              "480 planned pairs, 28/28 exact replay, modified input rejected")
 
 
 if __name__=="__main__":

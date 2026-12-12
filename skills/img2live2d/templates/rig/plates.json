@@ -1,0 +1,10 @@
+{
+  "master": "assets/master.png",
+  "route": "antigravity",
+  "tasks": [
+    {
+      "id": "clean_background",
+      "prompt": "Remove the foreground character and restore the hidden background. Preserve the canvas, framing, original background colors, line width and shading. Change only the occluded area. Do not add objects or lettering."
+    }
+  ]
+}

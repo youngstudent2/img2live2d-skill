@@ -1,4 +1,4 @@
-"""Inspect local prerequisites without network access, paid probes or reading credentials."""
+"""Check local prerequisites and API key presence. No network requests or secret output."""
 import argparse
 import importlib
 import json
@@ -11,10 +11,10 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def probe(command, cwd):
+def probe(command, cwd, allowed=(0,)):
     try:
         run = subprocess.run(command, cwd=cwd, capture_output=True, encoding='utf8', timeout=12)
-        if run.returncode == 0:
+        if run.returncode in allowed:
             return json.loads(run.stdout)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         pass
@@ -47,6 +47,19 @@ def readiness(project, access):
                 'rig_v3.json','trajectory.json','qa_profile.json') if not (fixture/key).is_file()]
     core = probe([sys.executable, str(ROOT/'scripts/vts/moc3_eval_bridge.py'), 'detect'], project)
     backend = core.get('backend','none')
+    # A configured project is more specific than an operator's declaration.
+    image = dict(model='Nano Banana 3',route=access,verified=False,
+                 evidence='operator declaration only' if access!='none' else 'not declared',
+                 next='Configure plates.json or declare the editing tool. No remote checks were made.')
+    generation = access!='none'
+    if (project/'plates.json').is_file():
+        result = probe([sys.executable,str(ROOT/'scripts/plates.py'),'check-access',
+                        '--project',str(project)],project,allowed=(0,1))
+        configured = result.get('access',{})
+        generation = bool(configured.get('handoff') or configured.get('keyPresent'))
+        image.update(route=configured.get('route','unavailable'),configuration=configured,
+                     evidence='local project configuration only',
+                     next='Run check-access --project DIR for details. No remote checks were made.')
     ready = {
         'qa': bool(sys.version_info >= (3,10) and int(runtime.get('version','0').split('.')[0]) >= 22
                    and modules['numpy'] and modules['PIL'] and not missing),
@@ -55,13 +68,14 @@ def readiness(project, access):
         'webgl': bool(runtime.get('playwright') and runtime.get('chromium')),
         'video': bool(shutil.which('ffmpeg') and shutil.which('ffprobe')),
         'vts': backend == 'official_cubism_core',
-        'generation': access != 'none',
+        'generation': generation,
+        'psd': bool(modules['PIL'] and (ROOT/'scripts/psd.py').is_file()),
+        'studio': bool(modules['PIL'] and all((ROOT/'templates/web-studio'/f).is_file()
+                       for f in ('index.html','studio.js','style.css'))),
     }
     return dict(ready=ready,python=sys.version.split()[0],node=runtime,packages=modules,
                 missingFixtureFiles=missing,cubismBackend=backend,
-                imageEditing=dict(model='Nano Banana 3',route=access,verified=False,
-                   evidence='operator declaration only' if access!='none' else 'not declared',
-                   next='Check the assistant’s image editing capability. No API calls or key inspection.'),
+                imageEditing=image,
                 install='python -m pip install -r requirements.txt (from the skill folder)')
 
 
@@ -70,7 +84,7 @@ def main():
     p.add_argument('--project',type=Path,default=Path.cwd())
     p.add_argument('--image-access',choices=['antigravity','api','none'],default='none',
                    help='Declare an available editing tool. This does not test credentials or billing.')
-    p.add_argument('--require',default='qa',help='Comma-separated capabilities: qa,assets,cook,webgl,video,vts,generation')
+    p.add_argument('--require',default='qa',help='Comma-separated capabilities: qa,assets,cook,psd,studio,webgl,video,vts,generation')
     args=p.parse_args()
     if not args.project.is_dir():
         p.error('Project directory not found')
