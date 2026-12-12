@@ -1,5 +1,6 @@
 """Build a static Pages artifact from one checked-in model. No production web dependencies."""
 from pathlib import Path
+from base64 import b64encode
 import json
 import shutil
 import subprocess
@@ -28,8 +29,15 @@ def build():
     OUT.mkdir(exist_ok=True)
     for file in ("main.css", "stage.js", "app.js", "mark.svg"):
         copy(SITE / file, OUT / file)
-    for image in (SITE / "art").glob("*.webp"):
-        copy(image, OUT / "art" / image.name)
+    copy(SITE / "art/kouhai.webp", OUT / "art/kouhai.webp")
+    # Keep the face picker independent of individual thumbnail network requests.
+    faces = {}
+    for key in expressions:
+        image = SITE / "art" / (key + ".webp")
+        if image.exists():
+            faces[key] = "data:image/webp;base64," + b64encode(image.read_bytes()).decode("ascii")
+    if set(faces) != set(expressions):
+        raise ValueError("Missing thumbnail, check the Studio preset names and run site/render-art.mjs")
     for page, base in [("index.html", "./"), ("demo/index.html", "../")]:
         src = (SITE / page).read_text(encoding="utf-8")
         for fragment in ("header", "backdrop", "symbols"):
@@ -39,6 +47,7 @@ def build():
         src = src.replace("{{base}}", base).replace("{{repo}}", GITHUB).replace("{{url}}", URL)
         src = src.replace("{{home}}", 'aria-current="page"' if base == "./" else "")
         src = src.replace("{{demo}}", 'aria-current="page"' if base == "../" else "")
+        src = src.replace("{{portraits}}", json.dumps(faces))
         target.write_text(src, encoding="utf-8")
     rig = json.loads((MODEL / "assets/rig_v3.json").read_bytes())
     for atlas in rig["atlases"]:

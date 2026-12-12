@@ -7,11 +7,12 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const poseLabels={smug:'常态',joy:'开心',vowelA:'大笑',wink:'眨眼',angry:'生气',sad:'委屈',shy:'害羞',shock:'惊讶',
   puff:'鼓嘴',blep:'吐舌',lean:'贴近',blink:'闭眼',grin:'呲牙',pout:'嘟嘴',vowelI:'发音 I',vowelUO:'发音 U'};
 if (demo) {
+  const portraits=JSON.parse($('#portraits').textContent);
   for (const [key,label] of Object.entries(poseLabels)) {
     const b=document.createElement('button');
     b.dataset.pose=key;
     const image=new Image(60,60);
-    image.src=new URL('art/'+key+'.webp',import.meta.url);
+    image.src=portraits[key];
     image.alt='';
     b.append(image,document.createTextNode(label));
     $('#faces').append(b);

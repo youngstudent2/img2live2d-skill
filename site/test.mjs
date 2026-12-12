@@ -72,5 +72,39 @@ try{
     assert.ok(Number(response.headers()['content-length'])>10000);
   }
   assert.deepEqual(errors,[]);
+  const mobile=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844},
+    deviceScaleFactor:2,reducedMotion:'reduce'});
+  mobile.on('pageerror',e=>errors.push(e.message));
+  await mobile.goto(new URL('demo/',root).href,{waitUntil:'domcontentloaded',timeout:90000});
+  await mobile.waitForSelector('.stage.ready',{timeout:90000});
+  const images=mobile.locator('#faces img');
+  assert.equal(await images.count(),16);
+  await images.evaluateAll(list=>Promise.all(list.map(i=>i.decode())));
+  assert.ok(await images.evaluateAll(list=>list.every(i=>i.naturalWidth===216 && i.naturalHeight===216)));
+  const freeze=mobile.locator('#freeze');
+  assert.equal(await freeze.getAttribute('aria-label'),'继续动作');
+  const crop={x:92,y:136,width:210,height:200};
+  const neutral=await mobile.screenshot({clip:crop});
+  await mobile.locator('[data-pose=puff]').tap();
+  await mobile.waitForTimeout(400);
+  assert.ok(!neutral.equals(await mobile.screenshot({clip:crop})));
+  await freeze.tap();
+  await mobile.locator('[data-pose=vowelUO]').tap();
+  await mobile.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+  await mobile.waitForTimeout(400);
+  if(dest) await mobile.screenshot({path:path.join(dest,'touch.png')});
+  const box=await mobile.locator('canvas').boundingBox();
+  const faces=await mobile.locator('#faces').boundingBox();
+  assert.ok(box.y>=-1 && box.height+box.y<=faces.y && faces.y+faces.height<=844, JSON.stringify({box,faces}));
+  const input=await mobile.context().newCDPSession(mobile);
+  for(const [type,x] of [['touchStart',90],['touchMove',160],['touchMove',280],['touchMove',360],['touchEnd',0]]){
+    await input.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:210}]:[]});
+    await mobile.waitForTimeout(120);
+  }
+  await mobile.locator('[data-mode=parts]').tap();
+  assert.ok(await mobile.locator('[data-view=face]').isDisabled());
+  await mobile.locator('[data-pose=shy]').tap();
+  assert.ok(await mobile.locator('[data-view=face]').isEnabled());
+  assert.deepEqual(errors,[]);
   console.log('Site interactions passed');
 }finally{await browser.close()}
