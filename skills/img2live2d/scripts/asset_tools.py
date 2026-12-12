@@ -487,16 +487,22 @@ def main():
     audit.add_argument("--scale", type=float, default=0.5)
     audit.add_argument("--min-overlap", type=int, default=160)
     audit.add_argument("--mae-margin", type=float, default=6.5)
+    audit.add_argument("--strict", action="store_true", help="Exit 1 for candidates requiring review or 2 when no pair was evaluated")
     args = parser.parse_args()
     if args.command != "zorder-audit":
         return _image_command(args)
     report = audit_static_zorder(args.master, args.rig, args.scale, args.min_overlap, args.mae_margin)
+    report["status"] = ("uncovered" if not report["evaluated_pairs"] else
+                        "review_required" if report["flagged_pairs"] else "passed")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{report['flagged_pairs']} flagged / {report['evaluated_pairs']} evaluated pairs at {args.scale:g}x")
     for p in report["findings"][:5]:
         print(f"  {p['lower']} below {p['upper']}: {p['overlap_px']} px, "
               f"MAE {p['mae_current']:.2f} -> {p['mae_swapped']:.2f}, severity {p['severity']:.1f}")
+    if args.strict:
+        return {"passed": 0, "review_required": 1, "uncovered": 2}[report["status"]]
+    return 0
 
 
 if __name__ == "__main__":

@@ -9,8 +9,40 @@ import subprocess
 import numpy as np
 from PIL import Image
 
-from artmesh import Pose, camera_view, compose, poly_mask, read_json, write_json
+from artmesh import Pose, bind_uv, camera_view, compose, cross, poly_mask, read_json, write_json
 from inspect_layers import components
+
+
+def digest(value):
+    payload = json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+
+def renderer_hash(renderer):
+    # Never fingerprint the candidate artwork: changing it is the point of a comparison.
+    files = ['artmesh.py']
+    if renderer == 'webgl':
+        files += ['webgl_driver.mjs', 'sweep_browser.js']
+    return digest([renderer, *[Path(__file__).with_name(f).read_text(encoding='utf-8') for f in files]])
+
+
+def motion_hash(pose):
+    """Hash effective draw order, solved geometry and opacity, not labels or unused controls."""
+    h = hashlib.sha256()
+    for name in pose.order:
+        visible, opacity = pose.state(name)
+        if type(visible) is not bool or type(opacity) not in (int,float) or not np.isfinite(opacity):
+            raise ValueError(f"Invalid visibility or opacity on {name}")
+        effective_alpha = round(255 * min(1, opacity))
+        if not visible or effective_alpha <= 0 or not len(pose.rig.tris[name]):
+            continue
+        if not np.isfinite(pose.pos[name]).all():
+            raise ValueError(f"Non-finite geometry on {name}")
+        h.update(json.dumps([name, effective_alpha]).encode())
+        # Quantize sub-pixel solver noise and canonicalize signed zero.
+        vertices = np.rint(pose.pos[name] * 10000).astype('<i8')
+        h.update(vertices.tobytes())
+    return h.hexdigest()
 
 
 def trajectory(rig,args):
@@ -25,11 +57,54 @@ def trajectory(rig,args):
         track = track['modes'][args.mode]
     if isinstance(track,list):
         track = {'frames':track}
+    if not isinstance(track, dict) or not isinstance(track.get('frames'), list):
+        raise ValueError("Expected a frames array")
     frames = track['frames']
-    fps = float(track.get('fps',30))
-    if not frames or not np.isfinite(fps) or fps<=0:
+    fps = track.get('fps',30)
+    if not frames or type(fps) not in (int,float) or not np.isfinite(fps) or fps<=0:
         raise ValueError("Empty or invalid fixed-clock trajectory")
-    return frames,fps
+    count = track.get('frameCount', len(frames))
+    if type(count) is not int or count != len(frames):
+        raise ValueError("Trajectory frameCount does not match the number of frames")
+    inputs = track.get('inputs')
+    if 'inputs' in track and (not isinstance(inputs,list) or len(inputs)!=count or
+                              any(not isinstance(x,dict) or not x for x in inputs)):
+        raise ValueError("Expected one non-empty input object per frame")
+    if any(not isinstance(f,dict) for f in frames):
+        raise ValueError("Missing or invalid trajectory frame")
+    indexed = any('index' in f for f in frames)
+    timed = any('time' in f for f in frames)
+    actions = []
+    # Strip optional capture metadata on copies; recording callers may reuse the source.
+    frames = [dict(f) for f in frames]
+    for i, frame in enumerate(frames):
+        if indexed and (type(frame.get('index')) is not int or frame['index'] != i):
+            raise ValueError(f"Missing or out-of-order trajectory frame at index {i}")
+        if timed and (type(frame.get('time')) not in (int,float) or
+                      not np.isclose(frame['time'],i/fps,rtol=0,atol=1e-6)):
+            raise ValueError(f"Discontinuous fixed-clock timestamp at frame {i}")
+        # The renderer only receives pose data. Clock metadata is validated above.
+        frame.pop('index',None)
+        frame.pop('time',None)
+        if 'pose' in frame and (not isinstance(frame['pose'],dict) or not frame['pose'] or
+                                'order' in frame or 'layers' in frame):
+            raise ValueError(f"Expected either pose controls or solved layers at frame {i}")
+        # A recorded controller input is independent of the model under test. For old
+        # mesh-only trajectories the ordered mesh instructions themselves are the inputs.
+        if inputs is not None:
+            pose=frame.get('pose',{})
+            if any(inputs[i][k]!=pose[k] for k in inputs[i].keys() & pose.keys()):
+                raise ValueError(f"Recorded controls disagree with pose at frame {i}")
+            inputs[i]={**inputs[i],**pose}
+            action = {'input': inputs[i]}
+        elif 'pose' in frame:
+            action = {'input':frame['pose']}
+        else:
+            action = {k:frame[k] for k in ('layers','order') if k in frame}
+        actions.append(digest(action))
+    if args.mode=='transitions' and len(set(actions)) < 2:
+        raise ValueError("Transitions require changing actions, not just frame labels")
+    return frames,float(fps),inputs,actions
 
 
 def changed_components(current,old):
@@ -104,23 +179,80 @@ def zone_result(z,pose,view,rgba,ids,solos,previous):
     return result
 
 
-def joint_result(j,pose,rest,view,alpha):
+def joint_side(j, side, pose, solo, xy, world, previous, index):
+    """Probe this layer alone so the other half of a joint cannot fill in missing art."""
+    anchor = j['side'+side]
+    name = anchor['layerId']
+    visible, opacity = pose.state(name)
+    x,y = np.floor(xy).astype(int)
+    radius = j.get('probeRadiusPx',2)
+    patch = solo[max(0,y-radius):y+radius+1,max(0,x-radius):x+radius+1,3]
+    pixels = int((patch>=j.get('minSideAlpha',26)).sum())
+    peak = int(patch.max())
+    # A rotating triangle keeps its area. Its square root measures linear scale
+    # without mistaking a rotation for a sudden change in size.
+    if 'triIndex' in anchor:
+        tri = pose.rig.tris[name][anchor['triIndex']]
+    else:
+        tri,_ = bind_uv(pose.rig,name,tuple(anchor['localUV']))
+    a,b,c = pose.pos[name][tri]
+    scale = float(np.sqrt(abs(cross(b-a,c-a))*.5))
+    missing = not visible or opacity<=0 or pixels<j.get('minSidePixels',1)
+    reason = next((e['reason'] for e in j.get('allowHidden',())
+                   if e['side']==side and index in e['frames']), None) if missing else None
+    failures = []
+    if missing and not reason:
+        failures.append('hidden' if not visible else 'transparent' if not peak else 'insufficientPixels')
+    state = dict(layerId=name,world=world.tolist(),visible=bool(visible),opacity=float(opacity),
+                 pixels=pixels,peakAlpha=peak,scale=scale,missing=missing,exemption=reason,failures=failures)
+    if previous and not missing and not previous['missing']:
+        old = previous['scale']
+        state['stepPx'] = float(np.linalg.norm(world-previous['world']))
+        state['scaleChange'] = abs(scale-old)/max(scale,old) if scale or old else 0.
+        state['alphaChange'] = abs(peak-previous['peakAlpha'])
+        for metric,limit in [('stepPx','maxStepPx'),('scaleChange','maxScaleChange'),
+                             ('alphaChange','maxAlphaChange')]:
+            if limit in j and state[metric] > j[limit]+1e-8:
+                failures.append(metric)
+    return state
+
+
+def joint_result(j,pose,rest,view,alpha,solos,index,previous):
     def ends(p):
         return np.array([p.anchor(a['layerId'],a) for a in (j['sideA'],j['sideB'])])
     rest_d = np.linalg.norm(np.diff(ends(rest),axis=0))
     world = ends(pose)
     cur_d = np.linalg.norm(np.diff(world,axis=0))
     error = float(abs(cur_d-rest_d))
-    a,b = view.screen(world)
-    coords = np.unique(np.floor(np.linspace(a,b,max(2,int(np.ceil(np.linalg.norm(a-b)*2))+1))).astype(int),axis=0)
-    if (coords<0).any() or (coords>=view.size).any():
+    screen = view.screen(world)
+    if not np.isfinite(screen).all() or (screen<0).any() or (screen>=view.size).any():
         raise ValueError("Joint outside camera: "+j['id'])
-    gaps = int((alpha[coords[:,1],coords[:,0]]<224).sum()) if j.get('checkGap') else 0
+    a,b = screen
+    coords = np.unique(np.floor(np.linspace(a,b,max(2,int(np.ceil(np.linalg.norm(a-b)*2))+1))).astype(int),axis=0)
+    sides = {}
+    for i,side in enumerate('AB'):
+        solo = solos[j['side'+side]['layerId']]
+        sides[side] = joint_side(j,side,pose,solo,screen[i],world[i],previous.get(side),index)
+    failures = [side+'.'+cause for side,s in sides.items() for cause in s['failures']]
+    # A pairwise test is meaningless while an endpoint is intentionally absent.
+    # The other endpoint still has to satisfy every visibility and movement limit.
+    exempt = any(s['exemption'] for s in sides.values())
+    gaps = 0
+    if not exempt:
+        if error>j['maxSeparationPx']+1e-8:
+            failures.append('separation')
+        if j.get('checkGap'):
+            y,x = coords[:,1],coords[:,0]
+            support = np.maximum(solos[sides['A']['layerId']][y,x,3],solos[sides['B']['layerId']][y,x,3])
+            gaps = int(((alpha[y,x]<224)|(support<j.get('minSideAlpha',26))).sum())
+            if gaps:
+                failures.append('gap')
     return dict(id=j['id'],type='joint',label=j['label'],cameraId=j['cameraId'],
                 layerIds=[j['sideA']['layerId'],j['sideB']['layerId']],world=world.tolist(),
                 bbox=[*coords.min(0).tolist(),*(coords.max(0)+1).tolist()],restDistPx=float(rest_d),
-                distancePx=float(cur_d),separationPx=error,gapPixels=gaps,severity=max(error,gaps),
-                passed=error<=j['maxSeparationPx']+1e-8 and gaps==0)
+                distancePx=float(cur_d),separationPx=error,gapPixels=gaps,sides=sides,
+                pairExempt=exempt,failures=failures,severity=max(0 if exempt else error,gaps,len(failures)),
+                passed=not failures)
 
 
 def png(image):
@@ -186,37 +318,61 @@ class Browser:
         self.proc.wait()
 
 
-def sweep(args,rig,profile):
-    frames,fps = trajectory(rig,args)
+def sweep(args,rig,profile,*,capture=None,model_hash=None,finish=None):
+    frames,fps,inputs,actions = trajectory(rig,args)
     if not profile['zones'] and not profile['joints']:
         raise ValueError("Sweep requires at least one zone or joint")
+    for joint in profile['joints']:
+        for spec in joint.get('allowHidden',()):
+            if max(spec['frames']) >= len(frames):
+                raise ValueError(f"Hidden-frame exemption outside trajectory: {joint['id']}")
     output = Path(args.out)
     if args.baseline and Path(args.baseline).resolve()==output.resolve():
         raise ValueError("Baseline and output directories must differ")
     fingerprint = hashlib.sha256(json.dumps([profile['cameras'],profile['zones'],profile['joints']],
                                             sort_keys=True).encode()).hexdigest()
+    trajectory_id = digest([fps,args.mode,actions])
+    renderer_id = renderer_hash(args.renderer)
     baseline = None
+    require_motion = args.mode=='transitions'
     if args.baseline:
         base = read_json(Path(args.baseline)/'summary.json')
         if (base['profileHash'],base['fps'],len(base['frames']),base['mode'])!=(fingerprint,fps,len(frames),args.mode):
             raise ValueError("Baseline cameras, rules or trajectory clock differ")
+        if base.get('renderer')!=args.renderer or base.get('rendererHash')!=renderer_id:
+            raise ValueError("Baseline renderer differs or lacks identity; regenerate the baseline")
+        if base.get('trajectoryHash')!=trajectory_id:
+            raise ValueError("Baseline actions differ or lack a trajectory fingerprint")
+        for i,f in enumerate(base['frames']):
+            if (f.get('index')!=i or f.get('time')!=i/fps or f.get('frameHash')!=actions[i]
+                    or not f.get('motionHash')):
+                raise ValueError(f"Missing or incompatible baseline evidence at frame {i}")
+        require_motion |= len({f['motionHash'] for f in base['frames']})>1
         baseline = [{r['id']:r for r in f['results']} for f in base['frames']]
     rules = profile['zones']+profile['joints']
     summary = dict(schemaVersion=1,renderer=args.renderer,mode=args.mode,fps=fps,profileHash=fingerprint,
+                   rendererHash=renderer_id,trajectoryHash=trajectory_id,
                    layerIndex=rig.ids,frames=[],checks={},failingFrames=[],passed=True)
+    if model_hash:
+        summary['modelHash'] = model_hash
     review,rest = Review(),Pose(rig)
+    previous_sides = {}
     browser = Browser(args,rig) if args.renderer=='webgl' else None
     try:
         for index,frame in enumerate(frames):
+            controls = inputs[index] if inputs is not None else frame.get('pose')
             if browser:
                 frame = browser.call(dict(op='pose',frame=frame,time=index/fps,index=index))
             elif 'pose' in frame:
                 raise ValueError("CPU trajectories require solved per-layer verts/offsets; Studio pose parameters require WebGL")
             pose = Pose(rig,frame)
+            if capture is not None:
+                capture(index, frame, controls, fps)
+            motion = motion_hash(pose)
             results,views,review_frame = [],{},{}
             for c in profile['cameras']:
                 rules_here = [r for r in rules if r['cameraId']==c['id']]
-                if not rules_here:
+                if not rules_here and not model_hash:
                     continue
                 wanted = set()
                 for r in rules_here:
@@ -226,11 +382,15 @@ def sweep(args,rig,profile):
                         wanted.update([r['anchorLayerId'],*r.get('frontLayers',[]),*r.get('backLayers',[])])
                 view = camera_view(pose,c)
                 rgba,ids,solo = browser.render(pose,view,wanted) if browser else compose(pose,view,wanted)
-                views[c['id']] = dict(origin=view.origin.tolist(),scale=view.scale,size=view.size)
+                views[c['id']] = dict(origin=view.origin.tolist(),scale=view.scale,size=view.size,
+                                      imageHash=hashlib.sha256(rgba.tobytes()).hexdigest())
                 review_frame[c['id']] = review.camera(rgba,ids,solo)
                 for r in rules_here:
-                    result = (joint_result(r,pose,rest,view,rgba[:,:,3]) if 'sideA' in r else
-                              zone_result(r,pose,view,rgba,ids,solo,baseline[index][r['id']] if baseline else None))
+                    if 'sideA' in r:
+                        result = joint_result(r,pose,rest,view,rgba[:,:,3],solo,index,previous_sides.get(r['id'],{}))
+                        previous_sides[r['id']] = result['sides']
+                    else:
+                        result = zone_result(r,pose,view,rgba,ids,solo,baseline[index][r['id']] if baseline else None)
                     results.append(result)
                     check = summary['checks'].setdefault(r['id'],dict(type=result['type'],cameraId=c['id'],passed=True,
                                                                      failingFrames=[],worstFrame=index,worst=result))
@@ -243,13 +403,22 @@ def sweep(args,rig,profile):
                         check.update(worst=result,worstFrame=index)
             if any(not r['passed'] for r in results):
                 summary['failingFrames'].append(index)
-            summary['frames'].append(dict(index=index,time=index/fps,label=frame.get('label',''),cameras=views,results=results))
+            evidence = dict(index=index,time=index/fps,label=frame.get('label',''),cameras=views,
+                            results=results,frameHash=actions[index],motionHash=motion)
+            if controls is not None:
+                evidence['input'] = controls
+            summary['frames'].append(evidence)
             review.frames.append(review_frame)
     finally:
         if browser:
             browser.close()
+    summary['distinctMotionFrames'] = len({f['motionHash'] for f in summary['frames']})
+    if require_motion and summary['distinctMotionFrames']<2:
+        raise ValueError("Expected motion but all solved frames are static")
     summary['passed'] = not summary['failingFrames']
     output.mkdir(exist_ok=True,parents=True)
+    if finish:
+        finish(summary)
     review.write(output/'report'/'index.html',summary)
     write_json(output/'summary.json',summary)
     return dict(passed=summary['passed'],frames=len(frames),failingFrames=summary['failingFrames'],out=str(output))

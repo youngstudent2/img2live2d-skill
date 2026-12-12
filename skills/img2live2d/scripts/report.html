@@ -5,21 +5,38 @@
 :root{color-scheme:dark;font:15px system-ui;background:#151920;color:#e3eaf2}body{max-width:1250px;margin:auto;padding:24px}
 h1{font-size:26px}button,select{font:inherit;padding:6px;margin:3px}section{display:flex;flex-wrap:wrap;gap:12px}
 figure{margin:0}img{width:180px;height:165px;object-fit:contain;image-rendering:pixelated;background:#242833}
-pre{white-space:pre-wrap}figcaption{padding:4px}button{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}figcaption{padding:4px}button{cursor:pointer}
+button[aria-current]{outline:2px solid #ef8b54}#faults{color:#ffad83}#notes{color:#f6d08c}
 </style>
-<h1>Live2D sweep review</h1><p id="verdict"></p><div id="checks"></div><hr>
-<button id="prev">← Previous</button><button id="next">Next →</button>
-<select id="camera" aria-label="Camera"></select><strong id="frame"></strong><section id="images"></section><output id="probe"></output><pre id="stats"></pre>
+<h1>Live2D sweep review</h1><p id="verdict"></p>
+<details><summary>Comparison fingerprints</summary><pre id="fingerprints"></pre></details>
+<div id="checks"></div><hr>
+<button id="prev">← Previous</button><button id="play">Play</button><button id="next">Next →</button>
+<input type="range" id="timeline" min="0" step="1" value="0" aria-label="Seek to frame">
+<select id="speed" aria-label="Speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select>
+<select id="camera" aria-label="Camera"></select><strong id="frame"></strong>
+<p id="faults" aria-live="polite"></p><p id="notes"></p>
+<section id="images"></section><output id="probe"></output><pre id="stats"></pre>
 <script>
 const data=/*PAYLOAD*/;
 const s=data.summary, el=id=>document.getElementById(id);
 const layerNames=Object.fromEntries(Object.entries(s.layerIndex).map(([name,id])=>[id,name]));
 let i=0;
-el('verdict').textContent=(s.passed?'PASS':'FAIL')+' · '+s.frames.length+' frames · '+s.fps+' fps · '+s.renderer;
+el('verdict').textContent=(s.passed?'PASS':'FAIL')+' · '+s.mode+' · '+s.frames.length+' frames · '+
+  s.distinctMotionFrames+' distinct poses · '+s.fps+' fps · '+s.renderer;
+if(s.coveragePassed===false) el('verdict').textContent+=' · Incomplete coverage (../coverage.json)';
+if(s.matchesRecording===false) el('verdict').textContent+=' · Replay differs (../replay.json)';
 for(const id of Object.keys(data.frames[0])) el('camera').add(new Option(id,id));
 function show(){
+  el('timeline').value=i;
   const camera=el('camera').value, v=data.frames[i][camera];
   el('frame').textContent='Frame #'+i+' · '+s.frames[i].label;
+  const results=s.frames[i].results.filter(r=>r.cameraId===camera);
+  el('fingerprints').textContent=JSON.stringify({renderer:s.rendererHash,trajectory:s.trajectoryHash,
+    frame:s.frames[i].frameHash,motion:s.frames[i].motionHash,rgba:s.frames[i].cameras[camera].imageHash},null,2);
+  el('faults').textContent=results.filter(r=>!r.passed).map(r=>r.label+' · '+(r.failures||[r.type]).join(', ')).join(' / ');
+  el('notes').textContent=results.flatMap(r=>Object.values(r.sides||{}))
+    .filter(side=>side.exemption).map(side=>'Exempt · '+side.layerId+' · '+side.exemption).join(' / ');
   el('prev').disabled=i===0;el('next').disabled=i===s.frames.length-1;
   el('images').replaceChildren();el('probe').textContent='';
   for(const [label,key] of [['RGBA',v.rgba],['Dark',v.dark],['Light',v.light],['Topmost layer ID',v.ids],...Object.entries(v.solos)]){
@@ -40,13 +57,32 @@ function show(){
       };
     }
   }
-  el('stats').textContent=JSON.stringify(s.frames[i].results.filter(r=>r.cameraId===camera),null,2);
+  el('stats').textContent=JSON.stringify({input:s.frames[i].input,results},null,2);
 }
 for(const [id,check] of Object.entries(s.checks)){
  const b=document.createElement('button'), r=check.worst;
- const detail=r.type==='joint'?'separation '+r.separationPx.toFixed(1)+'px':r.type==='must_cover'?'gap '+r.gapAreaPx+'px':r.type==='must_open'?'intrusion '+r.intrusionPx+'px':'wrong order '+r.wrongPx+'px';
+ const detail=r.type==='joint'?(r.failures.join(', ')||'separation '+r.separationPx.toFixed(1)+'px'):r.type==='must_cover'?'gap '+r.gapAreaPx+'px':r.type==='must_open'?'intrusion '+r.intrusionPx+'px':'wrong order '+r.wrongPx+'px';
  b.textContent=(check.passed?'PASS':'FAIL')+' · '+r.type+' · '+id+' · frame #'+check.worstFrame+' · '+detail;
  b.onclick=()=>{i=check.worstFrame;el('camera').value=check.cameraId;show()};el('checks').append(b);
+ if(check.failingFrames.length>1){
+   const choose=document.createElement('select');
+   choose.setAttribute('aria-label','Failing frames for '+id);
+   choose.add(new Option(check.failingFrames.length+' failing frames',''));
+   for(const index of check.failingFrames) choose.add(new Option('#'+index,index));
+   choose.onchange=()=>{if(choose.value!==''){i=Number(choose.value);el('camera').value=check.cameraId;show();choose.value=''}};
+   el('checks').append(choose);
+ }
 }
-el('prev').onclick=()=>{i--;show()};el('next').onclick=()=>{i++;show()};el('camera').onchange=show;show();
+let timer;
+function stop(){clearInterval(timer);timer=undefined;el('play').textContent='Play'}
+function play(){
+  stop();el('play').textContent='Pause';
+  timer=setInterval(()=>{i=(i+1)%s.frames.length;show()},1000/s.fps/Number(el('speed').value));
+}
+el('timeline').max=s.frames.length-1;
+el('timeline').oninput=e=>{stop();i=Number(e.target.value);show()};
+el('play').onclick=()=>timer?stop():play();
+el('speed').onchange=()=>{if(timer)play()};
+el('checks').addEventListener('click',stop);
+el('prev').onclick=()=>{stop();i--;show()};el('next').onclick=()=>{stop();i++;show()};el('camera').onchange=show;show();
 </script>

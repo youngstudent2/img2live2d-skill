@@ -1,8 +1,8 @@
-# Stage 3: 200–500 Layer Cubism Architecture, PSD Spec, Decomposition Craft & Pre-Rig Inspection
+# Stage 3 — Layer architecture, PSD export and pre-rig inspection
 
-## 1. Standard 10-Folder Cubism PSD Hierarchy (200–500 Layer Budget)
+## 1. Adapt the layer hierarchy to the plan
 
-Organize every layer bottom-to-top in exact Live2D Cubism painter's order across **10 Photoshop folder groups**. Budget **200–350 layers** for `T5` commercial rigs and up to **350–500 layers** for `T6` showcase rigs with fully independent toggleable jewelry/badges, multi-stratum hair strands, micro-speculars, and reference-baked expression sub-layers:
+Follow `rig_spec.json` and the [tier plan](00_presets_and_spec_matrix.md) for the layer budget, folder count and deliverables. Preserve bottom-to-top painter's order. Merge adjacent groups for smaller tiers and omit parts absent from the illustration. This ten-folder sample is intended for T5 and T6. Its horn, tail, clothing and hair details are character-specific examples.
 
 | Folder (Bottom → Top) | Typical Layer Count | Contents & Key Rules |
 | :--- | :---: | :--- |
@@ -64,9 +64,11 @@ When dividing bangs, twin-tails, or skirt pleats into vertical strips:
 - **Hands behind the head.** [Verify palm direction](04_qa_pitfalls_and_cook_gates.md#g-palm-direction-behind-the-head) before binding. Skin thresholding can leave original palm ink on the sleeve and cuff overlays. Hide the hand, inspect both hosts, and restrict any cleanup to the confirmed old contour. Scale the filter to the local line width. Protect the cuff seam, fingertips and natural gaps.
 - **Cast-Shadow Outline Exclusion**: When extracting cast shadows onto a receiver (e.g., skirt hem pink cast shadow onto thighs, collar fold shadow onto blouse), strictly exclude the receiver's silhouette rim/outline highlight (`~receiver_outline`)—otherwise a razor-thin pale skin line detaches and floats alongside the swinging skirt hem!
 
-### Rule 9 — Mandatory Pre-Rig Isolated Seam Inspection (`l2d inspect`) & Static Z-Order Audit
-**NEVER jump straight from splitting into rigging!** A neutral composite with `0.00` MAE still hides mask theft and underlayer residue. Before writing solver code:
-1. Launch the interactive pre-rig inspector over your aligned PNG folder or compiled `rig_v3.json`:
+### Rule 9 — Separate aligned-layer inspection from packed order checks
+
+First check the flat composite and requested toggles. A matching rest pose can still hide stolen edges or residue. Use `qaGate.preRigInspect` to decide whether to run steps 1–3, and `qaGate.zOrderAudit` to select the packed order audit. Commands below use the skill directory as the working directory. Supply project paths for the inputs and outputs.
+
+1. Launch the inspector on **aligned PNGs** with the same canvas size as the master. Filename order is back-to-front. The stem is the layer ID.
    ```bash
    node scripts/l2d.mjs inspect --layers-dir <aligned_layers_dir> --master <master_image> --serve
    ```
@@ -76,21 +78,26 @@ When dividing bangs, twin-tails, or skirt pleats into vertical strips:
    - **Drag-shifted front**: Temporarily offset the front layer by `15–40px` and toggle **Chroma Green**:
      - **Turns green** → real transparency: compare against `<master_image>` to distinguish an **illegal leak** from an **intentional natural hair/lace gap** (never paint over natural air gaps!).
      - **Stays white / tinted** → opaque pixel bleed baked onto a wrong layer: click the spot (`--pixel X,Y`) to identify the exact owning layer!
-3. Run automated pre-rig hygiene checks:
+3. Before packing, run outlier checks on aligned layers and check ownership where `qa_profile.json` defines `ownershipChecks`.
    ```bash
-   node scripts/l2d.mjs inspect --rig rig_v3.json --outliers
-   node scripts/l2d.mjs inspect --rig rig_v3.json --profile qa_profile.json --ownership
-   python scripts/asset_tools.py zorder-audit --master <master_image> --rig rig_v3.json --out zorder_report.json
+   node scripts/l2d.mjs inspect --layers-dir <aligned_layers_dir> --master <master_image> --outliers
+   node scripts/l2d.mjs inspect --layers-dir <aligned_layers_dir> --master <master_image> --profile <profile_file> --ownership
    ```
+4. Validate the PSD if requested. For `cubism_psd_only`, finish here after checking groups, rest and toggles. For animated outputs, generate **static meshes, packed atlases and `rig_v3.json`** before any packed order audit.
+5. When `qaGate.zOrderAudit` is enabled, audit the static draw order before binding motion. Use the same source master as the aligned-layer checks.
+   ```bash
+   python scripts/asset_tools.py zorder-audit --master <master_image> --rig <rig_file> --out <report_file> --strict
+   ```
+   Read the report. Exit 1 means candidate pairs require review. Exit 2 means no pairs were evaluated or the inputs were invalid. Examine the affected regions and record decisions. An unaudited stack cannot pass by omission.
 
 ---
 
 ## 3. 300-DPI RLE-Compressed Grouped PSD Writer & Mandatory Validator
 
-When exporting `<project_dir>/assets/<character>_commercial_4k.psd`:
+Only write a PSD for a plan with `deliverables.cubismPsd300Dpi` enabled. Use the selected layer and folder budget, even for a small portrait.
 1. Write valid PSD v1 header (`8BPS`, 4 channels RGBA, 8-bit depth, RGB color mode) + Resolution Info Resource (`0x03ED`, `300 DPI` fixed-point `300 << 16`).
 2. Emit Photoshop folder records bottom-to-top using `lsct` additional layer info blocks (`type=3` hidden bounding divider at folder bottom, `type=1/2` open/closed folder header at folder top).
 3. Encode every channel with **PackBits RLE** (`compression = 1`) for compact `~40–70 MB` 4K files (vs `> 1.5 GB` raw uncompressed).
 4. Map blend modes (`normal → b'norm'`, `multiply → b'mul '`, `add → b'lddg'`) and set clipping byte (`1`) on every layer with `clipBy != None`.
 5. **Mandatory Self-Validation**: Parse the exported `.psd` byte stream with a standalone verifier confirming:
-   - `valid: true`, exact `[W, H]` dimensions, target `art_layers` count, `folders == 10`, balanced open/close `lsct` markers, non-zero `clipped_layers`, `multiply_layers`, `add_layers`, and clean EOF alignment.
+   - `valid: true`, exact `[W, H]` dimensions, target `art_layers` count and planned `layerBudget.folders`. Check balanced `lsct` markers, the expected counts for clipping and each blend mode actually used, and clean EOF alignment.

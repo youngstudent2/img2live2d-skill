@@ -1,0 +1,62 @@
+{
+  "T1": {
+    "preset": "T1_low_cost", "minimumLongEdge": 1024,
+    "layers": [18, 35], "folders": [4, 5], "roiZones": [1, 2],
+    "corePlates": [0, 4], "cleanPlates": [0, 0], "multiView": 0, "references": [],
+    "motion": "head_only", "degrees": [15, 12, 12], "bodyDeg": 0, "lean": 0,
+    "expressions": 3, "features": [], "chains": 0,
+    "deliverable": "psd_and_studio", "atlas": 2048,
+    "qa": {"inspect": false, "sweep": false, "zorder": false, "math": 0, "corners": 0, "alphaHalo": false, "plates": 0, "critics": 0, "video": false},
+    "cook": {"auto": false, "profile": "manual", "maxRounds": null}
+  },
+  "T2": {
+    "preset": "T2_low_mid", "minimumLongEdge": 1536,
+    "layers": [45, 80], "folders": [6, 7], "roiZones": [3, 4],
+    "corePlates": [6, 10], "cleanPlates": [0, 0], "multiView": 0, "references": [],
+    "motion": "bust", "degrees": [22, 18, 18], "bodyDeg": 6, "lean": 0,
+    "expressions": 4, "features": [], "chains": 2,
+    "deliverable": "psd_and_studio", "atlas": 2048,
+    "qa": {"inspect": true, "sweep": false, "zorder": false, "math": 0, "corners": 4, "alphaHalo": false, "plates": 0, "critics": 0, "video": false},
+    "cook": {"auto": false, "profile": "manual", "maxRounds": null}
+  },
+  "T3": {
+    "preset": "T3_mid_cost", "minimumLongEdge": 2048,
+    "layers": [90, 140], "folders": [8, 8], "roiZones": [5, 7],
+    "corePlates": [14, 18], "cleanPlates": [0, 0], "multiView": 0, "references": [],
+    "motion": "half_body", "degrees": [30, 25, 25], "bodyDeg": 10, "lean": 0.4,
+    "expressions": 6, "features": ["sphericalEyes2x2"], "chains": 3,
+    "deliverable": "psd_studio_and_vts", "atlas": 2048,
+    "qa": {"inspect": true, "sweep": true, "zorder": false, "math": 1, "corners": 4, "alphaHalo": false, "plates": 6, "critics": 1, "video": false},
+    "cook": {"auto": false, "profile": "manual", "maxRounds": null}
+  },
+  "T4": {
+    "preset": "T4_mid_high", "minimumLongEdge": 3072,
+    "layers": [150, 210], "folders": [9, 10], "roiZones": [7, 7],
+    "corePlates": [20, 24], "cleanPlates": [2, 4], "multiView": 0, "references": [],
+    "motion": "full_body", "degrees": [35, 30, 30], "bodyDeg": 14, "lean": 0.7,
+    "expressions": 10, "features": ["sphericalEyes2x2", "mouth3x3x3", "arkit52", "formantLipSync"], "chains": 5,
+    "deliverable": "psd_studio_and_vts", "atlas": 4096,
+    "qa": {"inspect": true, "sweep": true, "zorder": true, "math": 10, "corners": 12, "alphaHalo": false, "plates": 8, "critics": 1, "video": false},
+    "cook": {"auto": true, "profile": "auto_bounded", "maxRounds": 5}
+  },
+  "T5": {
+    "preset": "T5_high_cost", "minimumLongEdge": 3072, "minimumShortEdge": 2048,
+    "layers": [220, 350], "folders": [10, 10], "roiZones": [7, 7],
+    "corePlates": [24, 24], "cleanPlates": [6, 9], "multiView": 0, "references": ["laugh", "grin", "pout", "smile_arcs"],
+    "motion": "full_body_closed_loop_ik", "degrees": [42, 38, 34], "bodyDeg": 18, "lean": 1,
+    "expressions": 16, "features": ["sphericalEyes2x2", "mouth3x3x3", "arkit52", "formantLipSync", "vbridger", "cubism5Primitives", "surfaceCageAndJacobian25D", "metallicSheen"], "chains": 5,
+    "deliverable": "psd_studio_and_vts", "atlas": 4096,
+    "qa": {"inspect": true, "sweep": true, "zorder": true, "math": 10, "corners": 12, "alphaHalo": true, "plates": 10, "critics": 2, "video": true},
+    "cook": {"auto": true, "profile": "auto_full", "maxRounds": 10}
+  },
+  "T6": {
+    "preset": "T6_ultimate", "minimumLongEdge": 4096, "minimumShortEdge": 2048,
+    "layers": [350, 500], "folders": [10, 10], "roiZones": [7, 7],
+    "corePlates": [24, 24], "cleanPlates": [6, 9], "multiView": 4, "references": ["laugh", "grin", "pout", "smile_arcs", "extreme_mouth"],
+    "motion": "full_body_closed_loop_ik", "degrees": [45, 40, 38], "bodyDeg": 18, "lean": 1,
+    "expressions": 16, "features": ["sphericalEyes2x2", "mouth3x3x3", "arkit52", "formantLipSync", "vbridger", "cubism5Primitives", "surfaceCageAndJacobian25D", "metallicSheen", "opticalFlowKeyformsV3"], "chains": 5,
+    "deliverable": "psd_studio_and_vts", "atlas": 4096,
+    "qa": {"inspect": true, "sweep": true, "zorder": true, "math": 10, "corners": 12, "alphaHalo": true, "plates": 10, "critics": 2, "video": true},
+    "cook": {"auto": true, "profile": "auto_marathon", "maxRounds": null}
+  }
+}

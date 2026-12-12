@@ -43,6 +43,8 @@ Skill 不含模型权限、API 密钥或额度。[在线体验](https://youngstu
 npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 ```
 
+制作前可用 [环境检查和离线自检](docs/tools.md) 确认安装。工具使用 Node.js 22+ 和 Python，测试环境为 Python 3.10。
+
 <details>
 <summary>手动安装 ZIP 包</summary>
 

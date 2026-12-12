@@ -81,6 +81,24 @@
       "additionalProperties": false,
       "default": {}
     },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requiredParameters": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^Param.+"},
+          "uniqueItems": true,
+          "description": "Additional single axes that must produce visible motion or an opacity change."
+        },
+        "expectedExpressionCount": {"type": "integer", "minimum": 0},
+        "expressionPx": {"type": "number", "exclusiveMinimum": 0, "default": 1.5},
+        "expressionOpacity": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.02},
+        "mixedPx": {"type": "number", "exclusiveMinimum": 0, "default": 6},
+        "mixedOpacity": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.1},
+        "axisOpacity": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 0.05}
+      }
+    },
     "canvas": {
       "type": "object",
       "properties": {

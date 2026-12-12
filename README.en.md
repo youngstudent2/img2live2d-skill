@@ -39,6 +39,8 @@ With Node.js and Git installed, run this command in your project folder and sele
 npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 ```
 
+Run the [environment check and offline self-test](docs/tools.md) before production. The tools use Node.js 22+ and Python, tested with Python 3.10.
+
 <details>
 <summary>Install from a ZIP instead</summary>
 

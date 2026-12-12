@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {readJSON,metadata} from './options.mjs';
+import {readJSON,metadata,solverKind} from './options.mjs';
 
 const bipolar = [-1, 0, 1], unit = [0, 1];
 const rows = [
@@ -134,6 +134,59 @@ function parameterTable(motion, manifest) {
   return [...table.values()];
 }
 
+// Resolve both Studio keys and Cubism IDs against the same table as the baker.
+// Collect all unknown keys in a single pass so custom rigs need one mapping edit.
+export function checkPresetBindings(manifest,spec,poses) {
+  const table=parameterTable(spec.motionRange??{},manifest);
+  const byId=new Map(table.map(p=>[p.id,p]));
+  const bindings=new Map();
+  for(const {id,key} of table){
+    for(const alias of [id,key]){
+      if(bindings.has(alias)&&bindings.get(alias)!==id)
+        throw Error('Ambiguous parameter mapping: '+alias+' -> '+bindings.get(alias)+' / '+id);
+      bindings.set(alias,id);
+    }
+  }
+  const unknown=new Map();
+  for(const [name,pose] of Object.entries(poses)){
+    if(!pose||typeof pose!=='object'||Array.isArray(pose))
+      throw Error('Expected an expression object for '+name);
+    const exp3=Object.hasOwn(pose,'Parameters');
+    const rows=exp3?pose.Parameters:
+      Object.entries(pose).map(([Id,Value])=>({Id,Value}));
+    if(!Array.isArray(rows))throw Error('Expected an expression Parameters array for '+name);
+    const ids=new Set();
+    for(const row of rows){
+      if(typeof row?.Id!=='string'||!row.Id||!Number.isFinite(row.Value))
+        throw Error('Invalid expression value '+name+' / '+row?.Id);
+      const id=bindings.get(row.Id);
+      if(!id){
+        if(!unknown.has(row.Id))unknown.set(row.Id,{first:name,values:[]});
+        unknown.get(row.Id).values.push(row.Value);
+        continue;
+      }
+      if(exp3&&row.Id!==id)throw Error('Expected Cubism ID '+id+' for '+name+' / '+row.Id);
+      if(ids.has(id))throw Error('Duplicate expression parameter '+name+' / '+id);
+      if(exp3&&!['Add','VTS_Add','Overwrite','Multiply'].includes(row.Blend??'Add'))
+        throw Error('Unknown expression blend '+name+' / '+id+': '+row.Blend);
+      // Ordinary Studio presets contain absolute values. Silent clipping would
+      // compare two equally clamped poses and hide a mismatch with the source.
+      const parameter=byId.get(id);
+      if((!exp3||row.Blend==='Overwrite')&&
+         (row.Value<parameter.min-1e-6||row.Value>parameter.max+1e-6))
+        throw Error('Expression outside parameter range: '+name+' / '+id+' = '+row.Value+
+                    ', expected ['+parameter.min+', '+parameter.max+']');
+      ids.add(id);
+    }
+  }
+  if(unknown.size){
+    const details=Array.from(unknown,([key,{first,values}])=>
+      key+' ['+Math.min(...values)+', '+Math.max(...values)+'] (first preset: '+first+')');
+    throw Error('Unmapped expression parameters: '+details.join(', ')+
+      '. Map each Studio key in vts_manifest.json parameters with its Cubism ID, key, bounds and default.');
+  }
+}
+
 // Least squares maps the neutral pivot into posed canvas space. Rotation and scale
 // are computed about the centroids, so an anchor outside the mesh works as well.
 export function fitSimilarity(base,posed,pivot,canvas,rollWeight=1){
@@ -180,7 +233,7 @@ export async function createVtsReference(options) {
   const solverFile=config.solverModule??'src/engine/rig-solver.js';
   let layers,solver;
   const adapter=options.adapter??config.adapterModule;
-  if(!adapter && fs.existsSync(path.resolve(project,solverFile))){
+  if(solverKind({...options,manifest})==='studio'){
     const ArtMesh=(await load(config.artMeshModule??'src/engine/webgl-artmesh.js'))[config.artMeshExport??'ArtMeshLayer'];
     const Solver=(await load(solverFile))[config.solverExport??'CommercialRigSolver'];
     const gl=new Proxy({},{get:()=>()=>{}});

@@ -5,9 +5,9 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {CLI_HELP,optionsFromCLI,python,readJSON,scripts} from './options.mjs';
-import {createVtsReference} from './solver_adapter.mjs';
-import {measureParity} from './parity.mjs';
+import {CLI_HELP,optionsFromCLI,python,readJSON,scripts,requireFile,solverKind,metadata} from './options.mjs';
+import {createVtsReference,checkPresetBindings} from './solver_adapter.mjs';
+import {measureParity,verificationPlan,checkParity} from './parity.mjs';
 
 function inputHashes(o){
   const rig=readJSON(o.rig), sources=new Set([o.rig]);
@@ -16,7 +16,7 @@ function inputHashes(o){
   for(const file of ['rig_spec.json','assets/expressions.json'])add(path.join(o.project,file));
   for(const tex of rig.atlases){
     const projectFile=path.resolve(o.project,tex);
-    sources.add(fs.existsSync(projectFile)?projectFile:path.resolve(path.dirname(o.rig),tex));
+    sources.add(requireFile(fs.existsSync(projectFile)?projectFile:path.resolve(path.dirname(o.rig),tex),'Rig atlas'));
   }
   const config=o.manifest.solver??{};
   for(const file of [o.adapter??config.adapterModule,config.artMeshModule??'src/engine/webgl-artmesh.js',
@@ -66,6 +66,17 @@ function publish(staging,output,model,pack){
 
 export async function build(options){
   const o={...options}, ephemeral=!o.work;
+  requireFile(o.rig,'Rig');
+  if(o.master)requireFile(o.master,'--master');
+  const source=solverKind(o);
+  if(source==='static_fixture'&&(o.pack||o.parity))
+    throw Error('Static fixtures cannot be packaged or verified as moving VTS models.');
+  o.parity=source!=='static_fixture';
+  const specFile=path.join(o.project,'rig_spec.json');
+  const spec=fs.existsSync(specFile)?readJSON(specFile):{};
+  const meta=metadata(o.project,o.manifest,readJSON(o.rig));
+  const plan=verificationPlan(o.manifest,spec,meta,source);
+  checkPresetBindings(o.manifest,spec,meta.poses);
   const hashes=inputHashes(o);
   fs.mkdirSync(o.output,{recursive:true});
   o.work??=fs.mkdtempSync(path.join(os.tmpdir(),'vts-work-'));
@@ -81,6 +92,7 @@ export async function build(options){
     python('vts_asset_prep.py',[...common,'--rig',o.rig,'--atlas-size',String(o.atlasSize),...manifest],{stdio:'inherit'});
     const args=['--project',o.project,'--model',o.model,'--work',o.work,'--rig',o.rig,...manifest,...o.nativeArgs,'--eval-backend',o.backend];
     if(o.adapter)args.push('--adapter',o.adapter);
+    if(source==='static_fixture')args.push('--allow-static');
     if(o.skip)args.push('--base-only');
     execFileSync(process.execPath,[path.join(scripts,'moc3_baker.mjs'),...args],{stdio:'inherit'});
     const prefix=path.join(o.work,o.model),file=path.join(staging,o.model,o.model+'.moc3');
@@ -96,10 +108,14 @@ export async function build(options){
     const model3=readJSON(path.join(staging,o.model,o.model+'.model3.json')).FileReferences;
     const alpha=ref.prepared.alpha0NonBlackPct;
     if(JSON.stringify(inputHashes(o))!==JSON.stringify(hashes))throw Error('Project inputs changed during export');
-    const gates={neutral:parity.neutralPx<=.05 && parity.neutralOpacity<=.002,
-      singleAxis:parity.facePx<=1 && parity.bodyPx<=1.5,straightAlpha:alpha.every(p=>p>95),
-      nativeJs:parity.nativeJsMaxPx===null?null:parity.nativeJsMaxPx<.01};
+    const {gates,inactive}=checkParity(plan,parity,model3.Expressions);
+    gates.straightAlpha=alpha.length>0 && alpha.every(p=>p>95);
+    gates.nativeBinary=native.path?verified.valid===true && (verified.nanVerts??0)===0
+      && (native.backend!=='official_cubism_core'||verified.csmHasMocConsistency===1):null;
+    const failed=Object.keys(gates).filter(k=>gates[k]===false);
     const report={model:o.model,mode:o.mode,inputHashes:hashes,backend:native.backend,verification:verified,benchmark,parity,gates,
+      plan,inactive,failed,fullParityRequired:source!=='static_fixture',offlineEvaluation:native.path?'native_moc3':'baked_data_only',
+      liveVTS:'not_run',iconSource:o.master?'master':'rig_composite',
       correctiveEvaluator:o.skip?'skipped':o.backend==='js'||!native.path?'js':native.backend,
       mocBytes:fs.statSync(file).size,mocSHA256:createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
       artMeshes:baked.meshes.length,parameters:baked.parameters.length,metallicGlints:ref.prepared.metalOverlays.length,
@@ -109,8 +125,10 @@ export async function build(options){
       alpha0NonBlackPct:alpha,premultipliedAlpha:ref.prepared.premultipliedAlpha,
       zip:o.pack?{valid:true,bytes:fs.statSync(path.join(staging,o.model+'_VTS_share.zip')).size}:null};
     fs.writeFileSync(path.join(staging,'_vts_build_report.json'),JSON.stringify(report,null,2)+'\n');
-    if(!gates.neutral || !gates.straightAlpha || (o.parity && (!gates.singleAxis || gates.nativeJs===false)))
-      throw Error('VTS export failed verification: '+JSON.stringify({gates,parity,alpha}));
+    if(failed.length){
+      if(!ephemeral)fs.writeFileSync(prefix+'.failed.json',JSON.stringify(report,null,2)+'\n');
+      throw Error('VTS export failed verification: '+JSON.stringify({failed,inactive,gates,parity,alpha}));
+    }
     publish(staging,o.output,o.model,o.pack);
     console.log(JSON.stringify({...report,inputHashes:undefined},null,2));
     return report;

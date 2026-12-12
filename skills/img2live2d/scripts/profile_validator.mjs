@@ -50,5 +50,18 @@ export function validateProfile(profile) {
     if (!cameras.has(rule.cameraId)) throw new Error('Unknown camera: ' + rule.cameraId);
     if (rule.frontLayers?.some(name => rule.backLayers.includes(name))) throw new Error('Overlapping front/back layer sets');
   }
+  for (const joint of profile.joints) {
+    const pixels=(2*(joint.probeRadiusPx ?? 2)+1)**2;
+    if ((joint.minSidePixels ?? 1)>pixels) throw Error(joint.id+': minSidePixels exceeds probe size');
+    const used=new Set();
+    for (const exemption of joint.allowHidden ?? []) {
+      if (!exemption.reason.trim()) throw Error(joint.id+': a hidden side requires a reason');
+      for (const frame of exemption.frames) {
+        const key=exemption.side+':'+frame;
+        if (used.has(key)) throw Error(joint.id+': duplicate hidden exemption '+key);
+        used.add(key);
+      }
+    }
+  }
   return profile;
 }

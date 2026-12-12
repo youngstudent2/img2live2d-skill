@@ -160,6 +160,8 @@ def build(out, repo, tag):
         skill = collect(root / SKILL, ".")
         require("SKILL.md" in skill, "Missing skill entry point")
         bundle(out, "img2live2d", {**skill, "LICENSE": root / "LICENSE"})
+        subprocess.run([sys.executable, "-B", str(root / "tests/check_skill_bundle.py"),
+                        str((out / "img2live2d-skill.zip").resolve())], check=True)
 
         # Already validated, including the archive SHA-256 and embedded license, by verify_example.
         shutil.copyfile(model / VTS, out / "kouhai-vts.zip")

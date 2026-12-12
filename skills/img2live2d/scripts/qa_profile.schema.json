@@ -316,7 +316,62 @@
         },
         "checkGap": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Also test the composite alpha along the line joining the two anchors. Each side is checked separately even if this is false."
+        },
+        "probeRadiusPx": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 2,
+          "description": "Radius of the square probe around each anchor in camera pixels."
+        },
+        "minSidePixels": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Minimum supported pixels in each side's own rendered layer, after clipping and opacity."
+        },
+        "minSideAlpha": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255,
+          "default": 26
+        },
+        "maxStepPx": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maximum displacement per frame for either anchor in model pixels."
+        },
+        "maxScaleChange": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Absolute change in square root of anchor triangle area, divided by the larger of the two adjacent values."
+        },
+        "maxAlphaChange": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Maximum difference between consecutive local peak alpha samples."
+        },
+        "allowHidden": {
+          "type": "array",
+          "description": "Explicit side and zero-based frame exemptions for intentionally missing material. Each application is reported.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "side": { "enum": ["A", "B"] },
+              "frames": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 0 },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "reason": { "type": "string", "minLength": 1 }
+            },
+            "required": ["side", "frames", "reason"],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

@@ -22,6 +22,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+      - name: Install offline verification dependencies
+        run: python3 -m pip install -r skills/img2live2d/requirements.txt
       - name: Build and verify the six ZIPs from the tagged commit
         run: |
           python3 scripts/package_release.py --tag "$GITHUB_REF_NAME" --output "$RUNNER_TEMP/packages"

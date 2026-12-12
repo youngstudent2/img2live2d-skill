@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "cameras": [
+    {
+      "id": "hem",
+      "label": "hem",
+      "anchor": {
+        "layerId": "shirt_hem",
+        "localUV": [
+          0.5,
+          0.7058823529411765
+        ]
+      },
+      "spanPx": 56,
+      "width": 56,
+      "height": 56
+    },
+    {
+      "id": "bow",
+      "label": "bow",
+      "anchor": {
+        "layerId": "cardigan_flap",
+        "localUV": [
+          0.5,
+          0.5
+        ]
+      },
+      "spanPx": 48,
+      "width": 48,
+      "height": 48
+    },
+    {
+      "id": "locks",
+      "label": "locks",
+      "anchor": {
+        "layerId": "hair_back_fill",
+        "localUV": [
+          0.5,
+          0.5
+        ]
+      },
+      "spanPx": 54,
+      "width": 54,
+      "height": 54
+    },
+    {
+      "id": "tail",
+      "label": "tail",
+      "anchor": {
+        "layerId": "tail_base",
+        "localUV": [
+          0.9230769230769231,
+          0.5
+        ]
+      },
+      "spanPx": 52,
+      "width": 52,
+      "height": 52
+    }
+  ],
+  "zones": [
+    {
+      "id": "hem-seam",
+      "label": "hem-seam",
+      "type": "must_cover",
+      "cameraId": "hem",
+      "anchorLayerId": "shirt_hem",
+      "localPoly": [
+        [
+          0.07692307692307693,
+          0.5882352941176471
+        ],
+        [
+          0.9230769230769231,
+          0.5882352941176471
+        ],
+        [
+          0.9230769230769231,
+          1.0
+        ],
+        [
+          0.07692307692307693,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": "short-loop",
+      "label": "short-loop",
+      "type": "z_order",
+      "cameraId": "bow",
+      "anchorLayerId": "cardigan_flap",
+      "localPoly": [
+        [
+          0.4375,
+          0.11904761904761904
+        ],
+        [
+          0.8125,
+          0.11904761904761904
+        ],
+        [
+          0.8125,
+          0.3333333333333333
+        ],
+        [
+          0.4375,
+          0.3333333333333333
+        ]
+      ],
+      "frontLayers": [
+        "cardigan_flap"
+      ],
+      "backLayers": [
+        "bow_short_loop"
+      ],
+      "rule": "back_hidden_by_front"
+    },
+    {
+      "id": "long-tail",
+      "label": "long-tail",
+      "type": "z_order",
+      "cameraId": "bow",
+      "anchorLayerId": "cardigan_flap",
+      "localPoly": [
+        [
+          0.09375,
+          0.4523809523809524
+        ],
+        [
+          0.3125,
+          0.4523809523809524
+        ],
+        [
+          0.3125,
+          0.8571428571428571
+        ],
+        [
+          0.09375,
+          0.8571428571428571
+        ]
+      ],
+      "frontLayers": [
+        "bow_long_tail"
+      ],
+      "backLayers": [
+        "cardigan_flap"
+      ],
+      "rule": "front_over_back"
+    },
+    {
+      "id": "lock-seam",
+      "label": "lock-seam",
+      "type": "must_cover",
+      "cameraId": "locks",
+      "anchorLayerId": "hair_back_fill",
+      "localPoly": [
+        [
+          0.42,
+          0.16666666666666666
+        ],
+        [
+          0.56,
+          0.16666666666666666
+        ],
+        [
+          0.56,
+          0.75
+        ],
+        [
+          0.42,
+          0.75
+        ]
+      ]
+    },
+    {
+      "id": "natural-slit",
+      "label": "natural-slit",
+      "type": "must_open",
+      "cameraId": "locks",
+      "anchorLayerId": "hair_back_fill",
+      "localPoly": [
+        [
+          0.56,
+          0.16666666666666666
+        ],
+        [
+          0.68,
+          0.16666666666666666
+        ],
+        [
+          0.68,
+          0.75
+        ],
+        [
+          0.56,
+          0.75
+        ]
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "id": "tail-seam",
+      "label": "Tail seam",
+      "cameraId": "tail",
+      "sideA": {
+        "layerId": "tail_base",
+        "localUV": [
+          0.9230769230769231,
+          0.5
+        ]
+      },
+      "sideB": {
+        "layerId": "tail_tip",
+        "localUV": [
+          0.07407407407407407,
+          0.5
+        ]
+      },
+      "maxSeparationPx": 2,
+      "checkGap": true
+    }
+  ],
+  "ownershipChecks": [
+    {
+      "id": "ribbon-material",
+      "label": "Ribbon over knit",
+      "frontLayer": "bow_long_tail",
+      "underLayers": [
+        "cardigan_flap"
+      ],
+      "shiftPx": [
+        27,
+        0
+      ],
+      "expectedUnderRef": "under_clean",
+      "anchorLayerId": "cardigan_flap",
+      "localPoly": [
+        [
+          0.0625,
+          0.40476190476190477
+        ],
+        [
+          0.8125,
+          0.40476190476190477
+        ],
+        [
+          0.8125,
+          0.9047619047619048
+        ],
+        [
+          0.0625,
+          0.9047619047619048
+        ]
+      ]
+    }
+  ]
+}

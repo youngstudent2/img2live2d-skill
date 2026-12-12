@@ -1,13 +1,19 @@
 """Python worker. l2d.mjs validates the profile schema before dispatch."""
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from artmesh import Rig, read_json, write_json
-from inspect_layers import ownership, outliers, pixel
-from inspect_server import serve
-from sweep import sweep
+try:
+    from artmesh import Rig, read_json, write_json
+    from inspect_layers import ownership, outliers, pixel
+    from inspect_server import serve
+    from sweep import sweep
+except ImportError as exc:
+    print(f'QA dependency unavailable ({exc}). Run python -m pip install -r requirements.txt '
+          'in the installed skill folder, then run doctor.',file=sys.stderr)
+    sys.exit(2)
 
 
 def check_links(rig,profile):
@@ -48,31 +54,50 @@ def main():
     inspect.add_argument('--min-area',type=int,default=20)
     inspect.add_argument('--max-ratio',type=float,default=.05)
     inspect.add_argument('--port',type=int,default=0)
-    run = sub.add_parser('sweep',epilog=(
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument('--rig',required=True)
+    common.add_argument('--profile',required=True)
+    common.add_argument('--out',required=True)
+    common.add_argument('--mode',choices=['seams','boundary','transitions'],default='seams')
+    common.add_argument('--renderer',choices=['cpu','webgl'],default='cpu')
+    common.add_argument('--studio-url',help='Studio page for pose inputs. Solved WebGL tracks also run offline.')
+    run = sub.add_parser('sweep',parents=[common],epilog=(
         'A trajectory is {fps, frames:[{layers:{ID:{verts:[x,y,...],offset:[dx,dy],opacity,visible}},order:[IDs]}]}. '
         'Frame properties are optional; verts are absolute model pixels and offsets apply afterward. '
         'Use {modes:{seams:TRACK,boundary:TRACK,transitions:TRACK}} to select distinct tracks. '
         'Without --trajectory, load trajectory.json beside the rig or the rig.sweepPoses track. '
         'WebGL also accepts {pose:{...}} via window.l2dSolveFrame(params,time,index). '
         'Summary component bboxes and centroids use camera pixels; frame.cameras records each camera transform.'))
-    run.add_argument('--rig',required=True)
     run.add_argument('--baseline')
     run.add_argument('--trajectory')
-    run.add_argument('--mode',choices=['seams','boundary','transitions'],default='seams')
-    run.add_argument('--renderer',choices=['cpu','webgl'],default='cpu')
-    run.add_argument('--studio-url',help='Live page for the WebGL2 adapter')
-    for p in (inspect,run):
-        p.add_argument('--profile',required=p is run)
-        p.add_argument('--out',required=p is run)
-        p.add_argument('--node',default='node',help=argparse.SUPPRESS)
+    inspect.add_argument('--profile')
+    inspect.add_argument('--out')
+    for command in ('record','motion-audit'):
+        record = sub.add_parser(command,parents=[common],
+            description='Save solved frames, rig, atlases, checks and a report into a new directory.')
+        record.add_argument('--trajectory',required=True,help='Fixed-clock JSON or a motion_capture.js recording')
+        record.add_argument('--spec',required=command=='motion-audit',help='Check each declared camera against rig_spec.json')
+        record.add_argument('--baseline',help='Prior sweep or recording directory')
+    replay = sub.add_parser('replay',description='Re-render a frozen recording offline and compare every frame.')
+    replay.add_argument('--recording',required=True)
+    replay.add_argument('--out',required=True)
+    coverage = sub.add_parser('coverage',description='Audit pose, directed pair, angle and camera evidence across one or more runs.')
+    coverage.add_argument('--summary',action='append',required=True,help='Path to summary.json, repeat for additional clips')
+    coverage.add_argument('--spec',required=True)
+    coverage.add_argument('--out',help='New JSON report file')
     args = parser.parse_args()
+    args.node = os.environ.get('L2D_NODE','node')
+    if args.command in ('record','replay','motion-audit','coverage'):
+        from motion import execute
+        result = execute(args,check_links)
+        print(json.dumps(result,ensure_ascii=False,allow_nan=False))
+        return 0 if result['passed'] else 1
     rig = Rig(args.rig,getattr(args,'layers_dir',None),getattr(args,'master',None))
     profile = read_json(args.profile) if args.profile else None
     if profile:
         check_links(rig,profile)
     if args.command=='sweep':
-        if args.renderer=='webgl' and not args.studio_url:
-            parser.error('--renderer webgl needs --studio-url URL')
+        args.studio_url = args.studio_url or 'about:blank'
         result = sweep(args,rig,profile)
     elif args.serve:
         serve(args,rig,profile)
@@ -98,6 +123,6 @@ def main():
 if __name__=='__main__':
     try:
         sys.exit(main())
-    except (ValueError,KeyError,IndexError,OSError) as exc:
+    except (ValueError,KeyError,IndexError,OSError,TypeError,AttributeError) as exc:
         print(f'QA input/render error: {exc}',file=sys.stderr)
         sys.exit(2)

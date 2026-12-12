@@ -21,14 +21,15 @@ Options:
   --rig FILE             Path to rig_v3.json (default: assets/rig_v3.json)
   --manifest FILE        Optional vts_manifest.json (default: <project>/vts_manifest.json)
   --adapter FILE         Optional custom JS solver adapter module
-  --master FILE          Master artwork PNG for 512x512 VTS icon.png crop
+  --master FILE          Master PNG for icon.png (otherwise composite the rig)
+  --allow-static         Permit a solver-free test fixture only (no ZIP or parity certification)
   --out DIR              Export directory (default: <project>/export/vts)
   --work DIR             Persistent work directory (default: ephemeral temp dir)
   --atlas-size N         Atlas resolution: 4096 or 2048 (default: 4096)
   --default-mode MODE    Default active .vtube.json mode: face | mouse (default: face)
   --pack-zip             Also package clean <model>_VTS_share.zip with alternate preset & README
   --skip-correctives     Skip preset corrective pass (alias: --base-only)
-  --parity-check         Fail build if single-axis parity or native/JS delta exceeds gate
+  --parity-check         Require a dynamic model (all dynamic exports enforce full offline parity)
   --eval-backend MODE    Corrective evaluator: auto | js (default: auto)
   --core-dll FILE        Explicit path to Live2DCubismCore.dll
   --harness FILE         Explicit path to PurismCore harness executable
@@ -36,7 +37,7 @@ Options:
 
 export function optionsFromCLI(argv=process.argv.slice(2)) {
   const flags = Object.fromEntries('project model rig manifest adapter master out work atlas-size default-mode core-dll harness eval-backend'.split(' ').map(k=>[k,{type:'string'}]));
-  for(const k of ['pack-zip','skip-correctives','base-only','parity-check']) flags[k]={type:'boolean'};
+  for(const k of ['pack-zip','skip-correctives','base-only','parity-check','allow-static']) flags[k]={type:'boolean'};
   flags.help={type:'boolean',short:'h'};
   const {values:v}=parseArgs({args:argv,options:flags});
   if(v.help)return {help:true};
@@ -57,7 +58,30 @@ export function optionsFromCLI(argv=process.argv.slice(2)) {
   return {project,manifest,manifestPath,model,rig,output,mode,backend,work:v.work&&path.resolve(v.work),
     master:v.master&&path.resolve(v.master),adapter:v.adapter,atlasSize:Number(v['atlas-size']??manifest.atlasSize??4096),
     nativeArgs:['core-dll','harness'].flatMap(k=>v[k]?['--'+k,path.resolve(v[k])]:[]),
-    pack:v['pack-zip'],skip:v['skip-correctives']||v['base-only'],parity:v['parity-check']};
+    pack:v['pack-zip'],allowStatic:v['allow-static'],skip:v['skip-correctives']||v['base-only'],parity:v['parity-check']};
+}
+
+export function requireFile(file,label) {
+  if (!fs.statSync(file,{throwIfNoEntry:false})?.isFile()) throw Error(label+' file not found: '+file);
+  return file;
+}
+
+export function solverKind(o) {
+  const c=o.manifest?.solver??{};
+  const resolved=p=>path.resolve(o.project,p);
+  for(const key of ['solverModule','artMeshModule','studioModule','adapterModule']){
+    if(c[key]!=null) requireFile(resolved(c[key]),'solver.'+key);
+  }
+  if(o.adapter!=null) requireFile(resolved(o.adapter),'--adapter');
+  if(o.adapter||c.adapterModule) return 'adapter';
+  const file=resolved(c.solverModule??'src/engine/rig-solver.js');
+  if(fs.existsSync(file)){
+    requireFile(file,'Rig solver');
+    requireFile(resolved(c.artMeshModule??'src/engine/webgl-artmesh.js'),'ArtMesh');
+    return 'studio';
+  }
+  if(o.allowStatic) return 'static_fixture';
+  throw Error('Missing rig solver: '+file+'. Provide --adapter or solver.solverModule. Use --allow-static only for a static fixture.');
 }
 export function python(script,args,options={}) {
   return execFileSync(process.env.PYTHON??(process.platform==='win32'?'python':'python3'),

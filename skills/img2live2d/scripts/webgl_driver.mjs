@@ -13,7 +13,8 @@ for(const dir of [process.cwd(),path.dirname(path.resolve(rigPath)),path.dirname
   catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error}
 }
 if(!chromium)throw Error('WebGL requires optional playwright-core in the project or NODE_PATH. Use --renderer cpu for standalone runs.');
-const choices=[process.env.CHROMIUM_PATH,chromium.executablePath()];
+const choices=[process.env.CHROMIUM_PATH,chromium.executablePath(),'/usr/bin/google-chrome',
+  '/usr/bin/chromium','/usr/bin/chromium-browser','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 for(const root of [process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA].filter(Boolean)){
   choices.push(path.join(root,'Google','Chrome','Application','chrome.exe'),path.join(root,'Microsoft','Edge','Application','msedge.exe'));
 }

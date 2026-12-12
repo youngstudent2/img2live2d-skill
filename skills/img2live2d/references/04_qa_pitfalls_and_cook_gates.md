@@ -2,14 +2,14 @@
 
 Never judge a Live2D rig on static neutral composites or full-body thumbnails alone. A model with `0.00` neutral MAE can still harbor mask theft, underlayer residue, broken dual-Z-order crossings, or 2-frame mid-rebound splits that only appear during real motion.
 
----
+Use `rig_spec.json → qaGate` to select the required checks. The full matrix below describes the high-detail workflow. The math and visual review steps require a project-specific solver, tracking probes and human or independent review. See [motion recording](./07_motion_recording.md) for the portable commands.
 
 ## 1. The 5-Layer Portable QA Architecture
 
 | QA Layer | Tools / Entrypoint | What It Catches | Mandatory Pass Bar |
 | :--- | :--- | :--- | :--- |
 | **Layer 0: Pre-Rig Asset & Seam Isolation** | `scripts/l2d.mjs inspect` (`--serve`, `--outliers`, `--ownership`) + `scripts/asset_tools.py` (`lint`, `detect-outline`, `zorder-audit`) | Mask theft, underlayer residue, floating specks, double-outline 4K lift stains, static 0° Z-order inversions, accidental deletion of natural hair/lace gaps | `0` ownership hits, `0` unintended outlier islands, `0` flagged Z-order inversions, clean 3-view (front-only / back-only / drag-shift) check on light/dark/chroma-green backdrops |
-| **Layer 1: `<4s` 10-Gate Zero-Render Math Gate** | `dynamic_qa_gate.mjs` (runs real rig solver in Node against `rig_v3.json`) | (1) `0.0000px` visible rest drift, (2) peak-spring sibling & armpit seam slip, (3) 2.5D Jacobian perspective scale error, (4) rigid multi-bar hairpin crossing lock, (5) wink/smile mid-socket drop & crossfade jump, (6) 360° chin-arc smoothness, Pitch-Up forehead rollback & behind-head wrist-cuff lock at `Yaw ±42°`, (7) costume attachment & shadow visibility stations, (8) neck/collar/choker geometry stations, (9) headdress crown-weld slip (`<= 4px`), (10) Pitch-Down V-chin taper & face `det(J) > 0` | **10/10 math gates `PASS`** (`0.0000px` neutral drift, Jacobian `<= 8.5%`, crown-weld `<= 4px`, `0` inverted face triangles across all 4 oblique corners) |
+| **Layer 1: `<4s` 10-Gate Zero-Render Math Gate** | Example-project `dynamic_qa_gate.mjs` (runs real rig solver in Node against `rig_v3.json`) | (1) `0.0000px` visible rest drift, (2) peak-spring sibling & armpit seam slip, (3) 2.5D Jacobian perspective scale error, (4) rigid multi-bar hairpin crossing lock, (5) wink/smile mid-socket drop & crossfade jump, (6) 360° chin-arc smoothness, Pitch-Up forehead rollback & behind-head wrist-cuff lock at `Yaw ±42°`, (7) costume attachment & shadow visibility stations, (8) neck/collar/choker geometry stations, (9) headdress crown-weld slip (`<= 4px`), (10) Pitch-Down V-chin taper & face `det(J) > 0` | **10/10 math gates `PASS`** (`0.0000px` neutral drift, Jacobian `<= 8.5%`, crown-weld `<= 4px`, `0` inverted face triangles across all 4 oblique corners) |
 | **Layer 2: Portable `l2d sweep` + Alpha/Halo CI + 12-Corner Sweep** | `scripts/l2d.mjs sweep` (`--mode seams\|boundary\|transitions`) + 19-pose transparent alpha/halo CI + 12-corner boundary capture | Per-frame `must_cover` seam leaks (absolute + shifted-hole detection), `must_open` over-painting of natural hair/lace slits, `z_order` solid-ID crossing inversions, 2-frame mid-rebound `joints` splits, exterior dark-halo blobs, hard slider-limit boundary tears | `0` failing zones/joints across all frames, `0` newly opened interior holes or exterior halo regressions, `12/12` extreme corners clean |
 | **Layer 3: 10-Plate Studio Visual QA + Dual Blind Critics** | Deterministic capture (`?cook=1&autorun=rNN`) + `cook_eval.py` (strictly neutral labels!) + `>= 2` fresh zero-context blind critics | Composition/light/color/material parity (`S01`–`S03`), extreme 9-grid (`S04`), exploded/CDT integrity (`S05`), 2×2 eyelids (`S06`), emotions & synergy (`S07`), proportional LeanZ / VBridger / NB3 toggle proof (`S08`), 4-corner oblique + macro smile/pin (`S09`), peak-spring macro seams & 2.5D props (`S10`), live HUD cursor isolation | `0` console/HTTP errors; `S01`–`S03` `>= 98/98/98/98/97`; `S04`, `S06`–`S10` `>= 9.3/10`; `S05` & Live HUD `PASS`; **`11/11` unanimous (`0 P0 / 0 P1`)** |
 | **Layer 4: 24fps Dual-Camera Continuous Video Regression + Tool Self-Test** | Full preset timeline (`close-up` + `full-body overview`) + directed expression pair transitions `N*(N-1)` + `scripts/l2d.mjs selftest` | Velocity spikes, frame-1 preset teleports, expression-pair residual layers (e.g., closed-eye→shock, open-mouth→pout), overview edge-clipping (`切框`), mid-rebound material separation, tool regression | `0` edge-clipping, `0` invalid vertices, frozen neutral `RGB MAE <= 1.0/255`, all directed pairs & material stations clean, **`6/6` `l2d selftest` scenarios `PASS`** |
@@ -31,7 +31,9 @@ Instead, define character-agnostic, **part-local** (`localUV` or `triIndex + bar
 - **`joints`**: Tracks two opposing material anchors (`sideA`, `sideB`) across every forward, reverse, and spring-rebound frame (`maxSeparationPx`, optional `checkGap`), catching 2-frame mid-rebound tears missed by settled stills.
 - **`ownershipChecks`**: Shifts `frontLayer` by `shiftPx` over `underLayers` to distinguish **mask theft** (`stolen` pixels carried away by the front layer) from **underlayer residue** (`residue` ghosts left behind on the under-layer), even when neutral rest RGBA MAE is `0.00`!
 
-### B. Exact Bundled CLI Commands
+### B. Bundled CLI commands
+
+Run from a full checkout or remove the `skills/img2live2d/` prefix inside an installed skill. Replace paths with project files. Use the actual running Studio URL if supplying pose inputs. After assembling a static rig, `zorder-audit --strict` returns 2 for no comparable pairs, 1 for flagged candidates and 0 for a clean audit.
 ```bash
 # 1. Pre-rig interactive layer inspection (3 views: front-only, back-only, drag-shift + light/dark/chroma-green)
 node skills/img2live2d/scripts/l2d.mjs inspect --layers-dir ./assets/aligned --master ./assets/master.png --serve
@@ -42,11 +44,11 @@ node skills/img2live2d/scripts/l2d.mjs inspect --rig ./assets/rig_v3.json --outl
 node skills/img2live2d/scripts/l2d.mjs inspect --rig ./assets/rig_v3.json --profile ./qa_profile.json --ownership
 
 # 3. Per-frame seam / boundary / expression-transition sweep (CPU ArtMesh raster or live WebGL2 Studio)
-node skills/img2live2d/scripts/l2d.mjs sweep --rig ./assets/rig_v3.json --profile ./qa_profile.json --mode seams --out ./qa/sweep-seams
-node skills/img2live2d/scripts/l2d.mjs sweep --rig ./assets/rig_v3.json --profile ./qa_profile.json --renderer webgl --studio-url http://127.0.0.1:4174/ --out ./qa/sweep-webgl
+node skills/img2live2d/scripts/l2d.mjs sweep --rig ./assets/rig_v3.json --profile ./qa_profile.json --trajectory ./trajectory.json --mode seams --out ./qa/sweep-seams
+node skills/img2live2d/scripts/l2d.mjs sweep --rig ./assets/rig_v3.json --profile ./qa_profile.json --trajectory ./trajectory.json --renderer webgl --out ./qa/sweep-webgl
 
 # 4. Asset hygiene, outline cleanup, seamless blending & static 0° Z-order audit
-python skills/img2live2d/scripts/asset_tools.py zorder-audit --master ./assets/master.png --rig ./assets/rig_v3.json --out ./qa/zorder.json
+python skills/img2live2d/scripts/asset_tools.py zorder-audit --master ./assets/master.png --rig ./assets/rig_v3.json --out ./qa/zorder.json --strict
 python skills/img2live2d/scripts/asset_tools.py strip-outline --base ./sleeve.png --foreground ./hand.png --out ./sleeve_clean.png
 python skills/img2live2d/scripts/asset_tools.py guard --base ./collar.png --mask ./master_fg_fill.png --out ./collar_clean.png
 python skills/img2live2d/scripts/asset_tools.py laplacian --base ./face_plump.png --patch ./master_4k.png --mask ./vis_skin.png --out ./face_final.png
@@ -107,7 +109,7 @@ Freeze the current rig and capture a close-up of both [face-framing locks](03_pr
 
 Replay at playback speed and frame by frame. For frame-rate complaints, compare the same timed input at several rates, such as 30, 60 and 120 fps, at common timestamps. Keep a synchronized before/after clip, a frozen neutral pair and a regression check that catches the original defect. Record the side, layer IDs, pose and timestamp of any remaining issue. These measurements require solved mesh positions or tracked landmarks in the project.
 
-**Tool coverage.** Record motion in the project. The bundled `l2d replay` command currently prints a notice and exits successfully without recording. For an existing track, use `l2d sweep` with `--trajectory "$TRACK" --mode seams` and profile `joints` to check seam separation. Measure drape and lag separately.
+**Tool coverage.** Record the solved frames and controls with [`record` and `replay`](./07_motion_recording.md). For seam separation, configure `joints` with probes on both sides. Use temporal thresholds for abnormal changes between ticks. Measure drape, lag and settling time with project-specific landmarks.
 
 **Native delivery.** Use the [live VTS shake test](06_live_vts_motion.md#reproduce-the-shake) and [same-pose measurements](06_live_vts_motion.md#measure-the-result). Record the command stop and the actual head return separately. Replay the moving tip against the same pose with hair dynamics isolated. Report the second swing and seam slip as separate observations.
 

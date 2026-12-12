@@ -1,6 +1,6 @@
 # Stage 7: Native Cubism 5.0 (`.moc3`) & VTube Studio Runtime Export + 4-Layer Verification
 
-Convert a verified WebGL2 Studio rig (`rig_v3.json` + straight-alpha source atlases + rig solver + physics + expressions) into a **commercial-grade, drop-in Cubism 5.0 (`.moc3`, ABI v5) + VTube Studio (VTS) runtime package**—without manual Live2D Cubism Editor re-rigging—and verify it across **4 independent layers** up to live 60 FPS VTube Studio runtime.
+Convert a verified WebGL2 Studio rig into a Cubism 5.0 (`.moc3`, ABI v5) runtime package. The exporter runs offline checks. Report live VTube Studio behavior and measured FPS only after a separate client test.
 
 > **Portability Contract**: Never hardcode local drive letters, Steam installation paths, MSVC build paths, user home paths, or character names into export scripts. Use the bundled one-command toolchain under `scripts/vts/` (`build_vts.mjs`), pass paths via CLI flags or `<project_dir>/vts_manifest.json`, and rely on automatic 3-tier evaluator detection (`Live2DCubismCore.dll` -> `purism_harness` -> pure-JS).
 
@@ -25,12 +25,39 @@ node skills/img2live2d/scripts/vts/build_vts.mjs \
 3. **3-Tier Cross-Platform Evaluator Fallback (`moc3_eval_bridge.py` + `evalBakedInJS`)**:
    - **Tier 1 (Windows with VTS installed)**: Auto-detects official `Live2DCubismCore.dll` via Steam registry/`libraryfolders.vdf` (zero hardcoded drive letters) for real `csmHasMocConsistency == 1`, exact PEVL evaluation, and `Idle` / `ALL_MOVING` CPU `ms/frame` benchmarking.
    - **Tier 2 (Optional `PurismCore`)**: Uses `--harness` / `PURISM_HARNESS` when provided.
-   - **Tier 3 (Zero-Binary Fallback — Linux/macOS/CI without VTS or MSVC)**: Evaluates `baked.json` + `pos.bin` directly in pure JavaScript (`< 0.001 px` parity vs official Core!) so `.moc3` & `.zip` export succeeds everywhere!
+   - **Tier 3 (no native evaluator)** checks `baked.json` and `pos.bin` in JavaScript. The output package remains unverified at the binary and client levels.
 4. **Cubism 5.0 Binary & Dual-Preset Bundle (`moc3_writer.py`, `compile_moc3_from_baked.py`, `vts_bundle_exporter.py`)**: Enforces all 5 official Core 5.0 invariants, auto-scales `.vtube.json` tracking ranges to actual baked parameter bounds, computes framing `SavedModelPosition`, saves BOTH `face` and `mouse` presets to `<out>/_presets/`, and places **strictly ONE** active `<model>.vtube.json` in `<out>/<model>/` (eliminating duplicate entries in VTS!).
 5. **Share ZIP & Report (`pack_vts_share.py`, `parity.mjs`)**: Auto-crops `512×512 icon.png` around `rig.anchors.faceCenter`, packages `<model>/` + sibling alternate-preset folder + bilingual `README_VTS_IMPORT.txt` (excluding `_qa/` and tokens), verifies ZIP CRC, and writes `<out>/_vts_build_report.json`.
 
 ### Optional `<project_dir>/vts_manifest.json` Contract & AI-Only Boundaries
-`build_vts.mjs` works out of the box with **zero manifest** on standard `img2live2d` projects. Add `<project_dir>/vts_manifest.json` (validated against [vts_manifest.schema.json](../scripts/vts/vts_manifest.schema.json)) whenever a character needs custom accessory toggle lists, specific `metallicGlints`, custom `hitAreas`, custom `expressions`, custom `physicsZones`, or a custom `solver.adapterModule`.
+The default solver is `src/engine/rig-solver.js`. With a custom rig, pass `--adapter <project-relative-file>` or configure the solver in [vts_manifest.json](../scripts/vts/vts_manifest.schema.json). Missing explicit files fail the build. The preflight rejects unmapped preset keys, duplicate bindings, invalid blend modes and absolute values outside their parameter ranges before packing atlases. Only use `--allow-static` for a deliberately solver-free static fixture. Such a fixture cannot use `--pack-zip` or `--parity-check`. If `--master` is omitted, the icon uses the rig composite. An explicit `--master` path is resolved from the working directory.
+
+### Offline acceptance
+
+Before packing atlases, the exporter checks the chosen presets against the Studio keys and Cubism IDs. A missing binding reports the key, observed value range and first affected preset. For example, if the solver uses `laughWeight` from 0 to 1, map it in the manifest as `"parameters": {"ParamLaughWeight": {"key": "laughWeight", "min": 0, "max": 1, "default": 0, "keys": [0, 0.5, 1]}}`. Use the solver's actual bounds and default. An observed range alone cannot determine them. Raw `.exp3.json` rows must use Cubism IDs. Verify the control visibly changes the rig before relying on a new mapping.
+
+For a VTS deliverable, `rig_spec.json` can specify `expressions.count` and an optional list of preset IDs in `expressions.names`. Include a default pose if it is an actual preset. Exclude generated accessory switches and the neutral test frame. Every nonzero `motionRange` field requires a corresponding single-axis response. The body range covers X and Z. Without a project specification, declare any additional mandatory controls and expression count in the manifest.
+
+```json
+{
+  "verification": {
+    "requiredParameters": ["ParamAngleX", "ParamMouthOpenY"],
+    "expectedExpressionCount": 16,
+    "axisOpacity": 0.05,
+    "expressionPx": 1.5,
+    "expressionOpacity": 0.02,
+    "mixedPx": 6,
+    "mixedOpacity": 0.10
+  }
+}
+```
+
+The two required parameters and 16 presets above illustrate one character. The five tolerances shown are defaults in canvas pixels and absolute opacity units. Set project-specific budgets before testing. Preserve the original failure and justify any change to a tolerance.
+
+- A dynamic export needs measurable motion. Each mandatory axis must move a visible vertex by more than `0.01 px` or change opacity by more than `0.002` relative to neutral. Check `parity.axisResponse` and `inactive` for dead bindings.
+- All dynamic builds, including unpacked output, enforce neutral, single-axis, expression and mixed-pose checks. Each preset stays active while the checker cancels individual head or torso offsets, turns the character in opposite directions at half range, then recenters it. A separate turn, reverse and return sequence runs even without presets. The checker compares visible vertices and opacity to the source solver. These are discrete samples. Check interpolation, draw order and physics in motion separately.
+- On failure the previous published model stays in place. Use a fresh `--work <dir>` to keep `<model>.failed.json` for failed numerical checks. Look for the failing gate and the `mixedPxWorst` or `mixedOpacityWorst` mesh, input values and step.
+- Read `_vts_build_report.json`. `offlineEvaluation: native_moc3` means the binary was evaluated by the reported backend. `baked_data_only` and `verification.status: unverified_no_native_core` mean no native binary verification. `zip.valid` records archive integrity. The exporter always records `liveVTS: not_run`. Record client evidence separately.
 
 **Where AI still participates (4 lightweight boundaries)**:
 1. Authoring `<project_dir>/vts_manifest.json` in Stage 5 for brand-new character rigs with custom accessories/glints/physics.
@@ -39,7 +66,7 @@ node skills/img2live2d/scripts/vts/build_vts.mjs \
 4. Subjective post-playtest tuning of Physics3 softness or mouse `Smoothing` when requested by the user.
 
 ### Standalone Self-Test
-Verify the entire portable VTS toolchain on a non-humanoid 10-layer synthetic fixture (testing official Core, forced pure-JS fallback, manifest-free static rig, jaw split, metallic overlay, and SciPy-free atlas fill):
+Run the 10-layer synthetic fixture from a full checkout. It tests the available evaluator, fallback, static opt-in, missing inputs, expression inventory, inactive controls, coupled tracking errors, jaw splitting and metallic overlays.
 ```bash
 node tests/mini-rig/test_vts_export.mjs
 ```
@@ -177,7 +204,7 @@ Do **not** declare a `.moc3` / VTS export ship-ready until all 4 layers pass wit
 | Layer | What It Verifies | Pass Bar |
 | :--- | :--- | :--- |
 | **Layer 1: Binary & Schema** | `PurismCore` ABI v5 (`verify`) + official `Live2DCubismCore.dll` (`csmHasMocConsistency`) + full JSON cross-ref (`.model3`, `.physics3`, `.cdi3`, `.exp3`, `.vtube`) | `valid=true`, `mocVersion=5`, `nanVerts=0`, `csmHasMocConsistency=1`, `0` cross-ref errors |
-| **Layer 2: Solver Parity & CPU** | Headless vertex/opacity evaluation across Neutral, single axes, diagonals, all Studio presets, stacked accessory toggles, and combined cursor corners + official DLL CPU benchmark | Neutral `≤ 0.05 px`; Facial single-axis/presets `≤ 0.35–1.0 px`; Body single-axis `≤ 1.5 px`; Official DLL vs Purism `< 0.001 px`; `Idle ≤ 0.35 ms`, `ALL_MOVING ≤ 1.25 ms` |
+| **Layer 2: Solver Parity & CPU** | Offline vertex and opacity samples across neutral, single axes, exported presets, toggles, reverse turns and returns to center. Check stacked toggles and cursor corners separately. | Neutral ≤ 0.05 px and 0.002 opacity, single-axis face ≤ 1 px and body ≤ 1.5 px, native/JS displacement < 0.01 px where available. See offline acceptance for preset and mixed-pose thresholds. Official DLL CPU benchmarks are diagnostic. |
 | **Layer 3: Offline Cubism Render** | Headless WebGL2 render fed strictly by Cubism C API outputs (`UNPACK_PREMULTIPLY_ALPHA_WEBGL = true`) + zero-context blind visual QA on `V01_neutral_sbs.png` & `V02_moc3_poses_sheet.png` | Neutral native RGB MAE vs Studio WebGL2 `≤ 0.25 / 255`; blind critic `≥ 9.0 / 10`, zero dark seams / mask leaks |
 | **Layer 4: Live VTube Studio Runtime** | Live VTS Public API (`ws://127.0.0.1:8001`) using zero-dep raw RFC6455 client (`scripts/vts_api_client.py`) + `Player.log` check + live FPS + optional `VTubeStudioCam` visual inspection | `[CubismMoc] .moc3 consistency check passed.`; exact ArtMesh/param/mask/Physics3 counts; all expressions & stacked toggles activate; moving FPS steady at target (`~59–60 FPS` on 60Hz VTS) |
 

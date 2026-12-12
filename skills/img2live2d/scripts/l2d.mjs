@@ -9,23 +9,37 @@ const local = path => fileURLToPath(new URL(path,import.meta.url));
 const help = `l2d inspect (--rig FILE | --layers-dir DIR) [--master PNG] (--serve | --pixel X,Y | --outliers | --ownership --profile FILE)
 l2d sweep --rig FILE --profile FILE --out DIR [--trajectory FILE] [--baseline DIR] [--mode seams|boundary|transitions] [--renderer cpu|webgl --studio-url URL]
 l2d selftest [--keep-temp]
-l2d replay    Phase 3 trajectory recording and replay`;
+l2d doctor [--project DIR] [--require generation,webgl,vts]
+l2d plan --image FILE --tier T1..T6 [--expressions NAME,NAME,...] [--out DIR]
+l2d record --rig FILE --profile FILE --trajectory FILE --out NEW_DIR
+l2d replay --recording DIR --out NEW_DIR
+l2d motion-audit --rig FILE --profile FILE --trajectory FILE --spec rig_spec.json --out NEW_DIR
+l2d coverage --summary FILE [--summary FILE ...] --spec rig_spec.json [--out FILE]
+Use l2d <command> --help for options. Exit 0 = pass, 1 = findings, 2 = invalid/unavailable.`;
 
 async function run() {
-  if (command==='replay') { console.log('Phase 3 will add interactive trajectory recording and replay. Use l2d sweep --trajectory FILE for fixed-clock playback.'); return 0; }
-  if (!['inspect','sweep','selftest'].includes(command)) {
+  const handlers = new Map([
+    ['doctor','doctor.py'],['plan','plan.py'],['selftest','../fixtures/mini-rig/inject_faults.py'],
+    ...['inspect','sweep','record','replay','coverage','motion-audit'].map(key=>[key,'qa_cli.py'])
+  ]);
+  if (!handlers.has(command)) {
     console.log(help); return !command || ['--help','-h'].includes(command) ? 0 : 2;
   }
   const profileIndex=args.indexOf('--profile');
   const profile=profileIndex>=0?args[profileIndex+1]:args.find(a=>a.startsWith('--profile='))?.slice(10);
   if(profile) validateProfile(JSON.parse(readFileSync(profile,'utf8').replace(/^\uFEFF/,'')));
+  if(command==='replay'){
+    const index=args.indexOf('--recording');
+    const dir=index>=0 ? args[index+1] : args.find(a=>a.startsWith('--recording='))?.slice(12);
+    if(dir) validateProfile(JSON.parse(readFileSync(dir+'/profile.json','utf8').replace(/^\uFEFF/,'')));
+  }
   const candidates=process.env.L2D_PYTHON?[[process.env.L2D_PYTHON]]:process.platform==='win32'?[['python'],['py','-3'],['python3']]:[['python3'],['python']];
-  const py=candidates.find(([exe,...prefix])=>spawnSync(exe,[...prefix,'-c','import sys; sys.exit(sys.version_info.major != 3)'],{windowsHide:true,stdio:'ignore'}).status===0);
-  if(!py)throw Error('Python 3 is required. Set L2D_PYTHON to its executable.');
-  const script=command==='selftest'?'../../../tests/mini-rig/inject_faults.py':'qa_cli.py';
-  const options=command==='selftest'?['--node',process.execPath,...args]:[command,'--node',process.execPath,...args];
+  const py=candidates.find(([exe,...prefix])=>spawnSync(exe,[...prefix,'-c','import sys; sys.exit(sys.version_info < (3,10))'],{windowsHide:true,stdio:'ignore'}).status===0);
+  if(!py)throw Error('Python 3.10 or newer is required. Set L2D_PYTHON to its executable.');
+  const script=handlers.get(command);
+  const options=script==='qa_cli.py'?[command,...args]:args;
   const child=spawn(py[0],[...py.slice(1),local(script),...options],{windowsHide:true,
-    env:{...process.env,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',PYTHONDONTWRITEBYTECODE:'1'},stdio:['pipe','inherit','inherit']});
+    env:{...process.env,L2D_NODE:process.execPath,PYTHONUTF8:'1',PYTHONIOENCODING:'utf-8',PYTHONDONTWRITEBYTECODE:'1'},stdio:['pipe','inherit','inherit']});
   const stop=()=>{if(command==='inspect'&&args.includes('--serve'))child.stdin.end();else child.kill()};
   process.once('SIGINT',stop);process.once('SIGTERM',stop);
   return await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>resolve(code??2))});

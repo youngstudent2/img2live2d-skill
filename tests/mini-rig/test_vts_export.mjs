@@ -6,7 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {python,readJSON,scripts} from '../../skills/img2live2d/scripts/vts/options.mjs';
 import {evalBakedInJS,evalBakedPoses,readPEVL} from '../../skills/img2live2d/scripts/vts/bake_preset_correctives.mjs';
-import {fitSimilarity} from '../../skills/img2live2d/scripts/vts/solver_adapter.mjs';
+import {fitSimilarity,checkPresetBindings} from '../../skills/img2live2d/scripts/vts/solver_adapter.mjs';
+import {checkParity,verificationPlan} from '../../skills/img2live2d/scripts/vts/parity.mjs';
 
 const project=path.dirname(fileURLToPath(import.meta.url)), tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vts-mini-'));
 const run=(exe,args)=>execFileSync(exe,args,{encoding:'utf8',stdio:['ignore','pipe','inherit']});
@@ -30,7 +31,7 @@ try{
       }));
     }};
   }`);
-  const config={atlasSize:2048,
+  const config={atlasSize:2048,verification:{requiredParameters:['ParamAngleX','ParamBodyAngleZ'],expectedExpressionCount:1},
     parameters:{ParamAngleX:{min:-22,max:22},ParamBodyAngleZ:{min:-6,max:6}},
     frames:{headRefLayer:rig.layers[0].id,bodyRefLayer:rig.layers[1].id},
     hitAreas:[{name:'Front',layerId:rig.layers[0].id}]};
@@ -50,6 +51,21 @@ try{
     assert.equal(report.correctiveEvaluator,mouse||!native.path?'js':native.backend);
     assert.ok(report.parity.neutralPx<=.05 && report.parity.neutralOpacity<=.002);
     assert.ok(report.parity.bodyPx<=1.5);
+    assert.equal(report.liveVTS,'not_run');
+    assert.equal(report.offlineEvaluation,native.path?'native_moc3':'baked_data_only');
+    assert.equal(report.iconSource,mouse?'rig_composite':'master');
+    assert.ok(report.gates.motion&&report.gates.mixed&&report.gates.expressions);
+    assert.equal(report.gates.nativeBinary,native.path?true:null);
+    assert.deepEqual(report.failed,[]);
+    assert.ok(report.parity.mixedPoseCount>=8);
+    assert.ok(report.parity.axisResponse.ParamAngleX.px>4);
+    assert.deepEqual(report.plan.presetNames,['turn']);
+    // A valid export still fails a spec requiring an inactive additional axis.
+    const axisSpec={...report.plan,requiredParameters:['ParamAngleY']};
+    const inactive=checkParity(axisSpec,report.parity,[{Name:'turn'}]);
+    assert.deepEqual(inactive.inactive,['ParamAngleY']);
+    assert.equal(inactive.gates.motion,false);
+    assert.equal(checkParity(report.plan,report.parity,[]).gates.expressionInventory,false);
     assert.equal(report.physics,0);
     assert.ok(baked.parameters.some(p=>p.id==='ParamAccessoryHide'));
     assert.ok(report.alpha0NonBlackPct.every(p=>p>95));
@@ -124,15 +140,110 @@ with zipfile.ZipFile(archive) as z:
   await test('js');
   const out=path.join(tmp,'static'),absent=path.join(tmp,'absent');
   run(process.execPath,[path.join(scripts,'build_vts.mjs'),'--project',project,'--model','static_fixture',
-    '--out',out,'--atlas-size','2048','--core-dll',absent,'--harness',absent]);
+    '--out',out,'--atlas-size','2048','--core-dll',absent,'--harness',absent,'--allow-static']);
   const report=readJSON(path.join(out,'_vts_build_report.json'));
   assert.equal(report.verification.status,'unverified_no_native_core');
+  assert.equal(report.offlineEvaluation,'baked_data_only');
+  assert.equal(report.plan.solver,'static_fixture');
+  assert.equal(report.parity.mixedPoseCount,3);
+  assert.equal(report.gates.motion,null);
+  assert.equal(report.liveVTS,'not_run');
   assert.equal(report.correctiveEvaluator,'js');
   assert.equal(report.expressions,0);
   assert.equal(report.physics,0);
   assert.ok(!readJSON(path.join(out,'static_fixture','static_fixture.cdi3.json')).Parameters.some(p=>p.Id==='ParamAccessoryHide'));
   assert.equal(report.parity.neutralPx,0);
   console.log('Manifest-free static rig passed without either native backend.');
+  // Use a clean directory so these failures cannot accidentally read the example solver.
+  const bad=path.join(tmp,'negative'), work=path.join(bad,'work'), dest=path.join(bad,'output');
+  fs.mkdirSync(bad);
+  for(const name of ['rig_v3.json',...rig.atlases])fs.copyFileSync(path.join(project,name),path.join(bad,name));
+  const preset={expressions:{source:'manifest',presets:{turn:{ParamAngleX:11,ParamBodyAngleZ:3}}}};
+  const badManifest=path.join(bad,'vts_manifest.json');
+  const writeConfig=value=>fs.writeFileSync(badManifest,JSON.stringify(value));
+  const fail=(name,args,pattern,pack=true)=>{
+    const cmd=[path.join(scripts,'build_vts.mjs'),'--project',bad,'--model',name,'--work',work,'--out',dest,
+      '--atlas-size','2048',...(pack?['--pack-zip']:[]),...args];
+    assert.throws(()=>execFileSync(process.execPath,cmd,{encoding:'utf8',stdio:'pipe'}),
+      e=>e.status===1&&pattern.test(e.stderr),name+' must fail for '+pattern);
+    for(const rel of [name,name+'_VTS_share.zip','_vts_build_report.json'])
+      assert.equal(fs.existsSync(path.join(dest,rel)),false,'Published failed export: '+rel);
+  };
+  fail('absent',[],/Missing rig solver/);
+  fail('static_zip',['--allow-static'],/Static fixtures cannot be packaged/);
+  fail('static_parity',['--allow-static','--parity-check'],/Static fixtures cannot be packaged/,false);
+  fail('missing_master',['--master',absent],/--master file not found/);
+  fail('missing_adapter',['--allow-static','--adapter',absent],/--adapter file not found/);
+  writeConfig({...preset,solver:{solverModule:'does-not-exist.js'}});
+  fail('misspelled',['--allow-static'],/solver\.solverModule file not found/);
+  writeConfig({...preset,verification:{expectedExpressionCount:2}});
+  fail('wrong_count',['--adapter',adapter],/expects 2 expression presets/);
+  const extra={smile:{laughWeight:0,jawDamping:.68},laugh:{laughWeight:1,jawDamping:0}};
+  writeConfig({expressions:{source:'manifest',presets:extra}});
+  fail('unmapped',['--adapter',adapter],/Unmapped expression parameters: laughWeight \[0, 1\].*jawDamping \[0, 0\.68\]/);
+  assert.equal(fs.existsSync(work),false,'Preset check must run before atlas packing');
+  assert.equal(fs.existsSync(dest),false);
+  checkPresetBindings({parameters:{
+    ParamLaughWeight:{key:'laughWeight',min:0,max:1},ParamJawDamping:{key:'jawDamping',min:0,max:1}
+  }},{},extra);
+  assert.throws(()=>checkPresetBindings({}, {}, {turn:{Parameters:[{Id:'angleX',Value:4}]}}),/Expected Cubism ID ParamAngleX/);
+  assert.throws(()=>checkPresetBindings({}, {}, {turn:{angleX:1,ParamAngleX:2}}),/Duplicate expression parameter/);
+  assert.throws(()=>checkPresetBindings({}, {}, {turn:{angleX:220}}),/outside parameter range/);
+  assert.throws(()=>checkPresetBindings({}, {}, {turn:{Parameters:[{Id:'ParamAngleX',Value:4,Blend:'typo'}]}}),/Unknown expression blend/);
+  writeConfig(preset);
+  const badSpec=path.join(bad,'rig_spec.json');
+  fs.writeFileSync(badSpec,JSON.stringify({expressions:{count:1,names:['another']}}));
+  fail('wrong_names',['--adapter',adapter],/expressions.names mismatch/);
+  fs.writeFileSync(badSpec,JSON.stringify({expressions:{count:1,names:['turn']}}));
+  const noMotion={poses:{turn:{}},accessories:{head:new Set(['x']),body:new Set()}};
+  const declared=verificationPlan({}, {motionRange:{yawDeg:20,bodyDeg:6,bodyLeanZ:0},
+    expressions:{count:1,names:[]}}, noMotion, 'adapter');
+  assert.deepEqual(declared.requiredParameters,['ParamAngleX','ParamBodyAngleX','ParamBodyAngleZ']);
+  assert.deepEqual(declared.toggles,['hide_head_acc']);
+  const broken=path.join(bad,'coupling.mjs');
+  // This joint effect is correct in the authored pose, but wrong once tracking
+  // cancels one angle and the preset selector is still active.
+  fs.writeFileSync(broken,`export function createSolverAdapter({rig}){
+    return {solve(p){
+      const active=p.angleX>5 && p.bodyAngleZ>1;
+      return rig.layers.map((l,i)=>({id:l.id,visible:true,opacity:i===0&&active?0:1,
+        positions:l.mesh.verts.map((v,k)=>v+(i===1&&active&&k%2===0?30:0))}));
+    }};
+  }`);
+  for(const skip of [false,true]){
+    const name=skip?'uncorrected':'coupled';
+    fail(name,['--adapter',broken,...(skip?['--skip-correctives']:['--parity-check'])],/VTS export failed verification/);
+    const failure=readJSON(path.join(work,name+'.failed.json'));
+    assert.equal(failure.gates.neutral,true);
+    assert.equal(failure.gates.singleAxis,true);
+    assert.equal(failure.gates.expressions,!skip);
+    assert.equal(failure.gates.mixed,false);
+    const key=skip?'expression':'mixed';
+    assert.ok(failure.parity[key+'Px']>29);
+    assert.equal(failure.parity[key+'Opacity'],1);
+    if(!skip)assert.match(failure.parity.mixedPxWorst.step,/cancel|center/);
+    else assert.equal(failure.gates.motion,false);
+  }
+  // Tracking without any authored expression must still exercise both diagonals.
+  writeConfig({expressions:{source:'none'}});
+  fs.writeFileSync(badSpec,JSON.stringify({expressions:{count:0,names:[]}}));
+  fs.writeFileSync(broken,`export function createSolverAdapter({rig}){
+    return {solve(p){
+      const coupling=p.angleX>5 && p.bodyAngleZ>1 ? 30 : 0;
+      return rig.layers.map((l,i)=>({id:l.id,visible:true,opacity:1,
+        positions:l.mesh.verts.map((v,k)=>v+(i===1&&k%2===0?p.angleX*.1+coupling:0))}));
+    }};
+  }`);
+  // Even an unpacked folder without --parity-check must block bad motion.
+  fail('tracking_only',['--adapter',broken],/VTS export failed verification/,false);
+  const tracking=readJSON(path.join(work,'tracking_only.failed.json'));
+  assert.deepEqual(tracking.failed,['mixed']);
+  if(native.path)assert.equal(tracking.gates.nativeJs,true);
+  assert.equal(tracking.parity.mixedPoseCount,3);
+  assert.equal(tracking.parity.expressionPoseCount,0);
+  assert.ok(tracking.parity.mixedPx>29);
+  assert.equal(tracking.parity.mixedPxWorst.step,'turn');
+  console.log('VTS negative controls passed: solver, master, adapter, motion, expressions and tracking.');
   const effects=path.join(tmp,'effects'), altered=structuredClone(rig);
   fs.mkdirSync(effects);
   altered.layers[1].shader='metallic';
