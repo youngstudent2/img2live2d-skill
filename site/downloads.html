@@ -1,7 +1,7 @@
 <main class="guide-page library" id="main">
   <div class="library-lead">
     <h1>{{下载|Downloads}}</h1>
-    <p>{{做自己的模型，下载 Skill。直接用小恶魔学妹开播，选 VTube Studio 模型，无需 API。|Get the skill to make your own character. To stream with Little Devil Kouhai, get the VTube Studio model. No API needed for playback.}}</p>
+    <p>{{v1.4.0 · 做自己的模型，下载 Skill。用小恶魔学妹开播，从四个模型包中选一个，把解压后的模型文件夹放进 Live2DModels。|v1.4.0 · Get the skill to rig your own character. To stream with Little Devil Kouhai, pick one of the four model packages and move the extracted model folder into Live2DModels.}}</p>
     <a class="go" href="../docs/">{{安装与使用|Getting started}} <svg><use href="#arrow"/></svg></a>
     <img src="../art/kouhai.webp" alt="">
   </div>
@@ -10,10 +10,19 @@
       <div><h2>{{安装 Skill|Install the skill}}</h2><p class="requirement">{{制模需要通过 Antigravity 或 API 调用 Nano Banana 3。|Creating a model requires Nano Banana 3 through Antigravity or an API.}}</p></div>
       <span>ZIP <svg><use href="#download"/></svg></span></a>
     <a id="vts" class="file" href="{{repo}}/releases/latest/download/kouhai-vts.zip">
-      <div><h2>{{VTube Studio 模型|VTube Studio model}}</h2><p>{{把 kouhai_v3 文件夹放进 Live2DModels。附快捷键表。|Place kouhai_v3 in Live2DModels. Includes a hotkey guide.}}</p></div>
+      <div><h2>VTube Studio · 4K</h2><p>{{常规面捕选这个。解压后的模型目录为 kouhai_v3_live_braid。|Start here for standard tracking. The model folder is kouhai_v3_live_braid.}}</p></div>
+      <span>ZIP <svg><use href="#download"/></svg></span></a>
+    <a id="vts-2k" class="file" href="{{repo}}/releases/latest/download/kouhai-vts-2k.zip">
+      <div><h2>VTube Studio · 2K</h2><p>{{同一套常规面捕，纹理更小，适合显存有限的设备。|Standard tracking with smaller textures for devices with less video memory.}}</p></div>
+      <span>ZIP <svg><use href="#download"/></svg></span></a>
+    <a id="vbridger" class="file" href="{{repo}}/releases/latest/download/kouhai-vbridger.zip">
+      <div><h2>VBridger · 4K</h2><p>{{已用 VBridger 驱动 VTube Studio 时选这个版本。|Choose this profile if you drive VTube Studio with VBridger.}}</p></div>
+      <span>ZIP <svg><use href="#download"/></svg></span></a>
+    <a id="vbridger-2k" class="file" href="{{repo}}/releases/latest/download/kouhai-vbridger-2k.zip">
+      <div><h2>VBridger · 2K</h2><p>{{保留 VBridger 映射，使用较小的纹理。|The same VBridger mapping with smaller textures.}}</p></div>
       <span>ZIP <svg><use href="#download"/></svg></span></a>
     <a id="web" class="file" href="{{repo}}/releases/latest/download/kouhai-web.zip">
-      <div><h2>{{本地 Web Studio|Local Web Studio}}</h2><p>{{用 Node.js 22 或更高版本运行。可在本地调试动作。|Run the interactive studio locally with Node.js 22 or later.}}</p></div>
+      <div><h2>{{本地 Web Studio|Local Web Studio}}</h2><p>{{用 Node.js 22 或更高版本运行。可调试 23 种表情和转头动作。|Try 23 expressions and head turns locally with Node.js 22 or later.}}</p></div>
       <span>ZIP <svg><use href="#download"/></svg></span></a>
     <a id="psd" class="file" href="{{repo}}/releases/latest/download/kouhai-psd.zip">
       <div><h2>{{分层 PSD|Layered PSD}}</h2><p>{{原始立绘和分组 PSD，可在绘图软件里查看图层。|Original artwork and a grouped PSD for inspecting the layers.}}</p></div>
@@ -22,8 +31,9 @@
       <div><h2>{{拆件与补画素材|Layers and source art}}</h2><p>{{逐层 PNG、表情素材和补全图，适合研究遮挡。|Individual PNGs, expression inputs and reconstructed artwork.}}</p></div>
       <span>ZIP <svg><use href="#download"/></svg></span></a>
     <a id="project" class="file" href="{{repo}}/releases/latest/download/kouhai-full-project.zip">
-      <div><h2>{{完整工程|Full project}}</h2><p>{{包含上面的内容、绑定与导出脚本、检查记录和网站源码。|All the above, rigging and export scripts, tests and site source.}}</p></div>
+      <div><h2>{{完整工程|Full project}}</h2><p>{{含示例素材、绑定与导出脚本、检查记录和网站源码。|Example artwork, rigging and export scripts, checks and site source.}}</p></div>
       <span>ZIP <svg><use href="#download"/></svg></span></a>
+    <p>{{每个原生包内有 23 种表情、2 个饰品开关和备用鼠标配置。小键盘 0–9 默认控制其中 10 种表情，其余可在 VTube Studio 里绑定。|Each native package includes 23 expressions, two accessory toggles and a backup mouse profile. Numpad 0–9 triggers ten expressions. Bind the rest in VTube Studio.}}</p>
     <div class="more-links"><a href="{{repo}}/releases/latest/download/SHA256SUMS.txt">{{SHA-256 校验值|SHA-256 checksums}}</a><a href="{{repo}}/releases">{{所有版本|All releases}}</a></div>
     <p>{{代码与文档采用 MIT 许可。小恶魔学妹允许个人直播变现，禁止转售模型。|Code and docs use MIT. Monetized personal streaming is allowed. Model resale is prohibited.}} <a href="../artwork-license.txt">{{素材许可|Artwork terms}}</a></p>
     <p>{{工程提供 PSD、绑定数据、编译脚本和运行时模型，不含 Cubism Editor 的 .cmo3 文件。|Includes PSD, rig data, build scripts and runtime model. A Cubism Editor .cmo3 file is not included.}}</p>

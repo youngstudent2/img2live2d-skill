@@ -13,7 +13,8 @@ INVENTORY = ROOT / "manifest.json"
 ZIP = "vts/kouhai_v3_VTS_share.zip"
 ENGINES = {"hair.mjs", "hair_data.mjs", "tail.mjs", "tail_weights.mjs", "seams.mjs", "rig-solver.js",
            "webgl-artmesh.js", "physics.js", "deformer-3d.js", "garment-volume.js", "blendshape-order.js",
-           "mesh-glue.js"}
+           "mesh-glue.js", "eyes-refit.mjs", "head-refit.mjs", "hem-refit.mjs", "strap-refit.mjs",
+           "hair-join.mjs", "jewel-detail.mjs", "sleeve-detail.mjs"}
 
 
 def require(condition, message):
@@ -28,7 +29,7 @@ def read(name):
 def digest(file):
     sha = hashlib.sha256()
     # Match the Git archive and the motion report on Windows checkouts.
-    if file.suffix in {".js", ".mjs", ".css", ".html", ".py"}:
+    if file.relative_to(ROOT).parts[0] != "assets" and file.suffix in {".js", ".mjs", ".css", ".html", ".py"}:
         return hashlib.sha256(file.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     with file.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -55,6 +56,9 @@ def inventory():
 
 
 def check_web(files):
+    for category in ("audio", "vision"):
+        for name, sha in read(f"assets/{category}/sha256.json").items():
+            require(files.get(f"assets/{category}/{name}") == sha, "Changed inference resource: " + name)
     sources = read("source-credits.json")
     plates = read("assets/nb3_v3_manifest.json")
     require(len(plates) == 43 and plates.keys() == sources["inputs"].keys(), "Input inventory mismatch")
@@ -84,7 +88,7 @@ def check_web(files):
     recorder = (ROOT / "src/ui/demo-recorder.js").read_text(encoding="utf-8")
     catalog = recorder.split("export const EXPRESSION_CATALOG = [", 1)[-1].split("];", 1)[0]
     ids = re.findall(r"key:\s*'([A-Za-z0-9]+)'", catalog)
-    require(len(ids) == len(set(ids)) == 16, "Unexpected Studio catalog")
+    require(len(ids) == len(set(ids)) == 23, "Unexpected Studio catalog")
     binding = read("qa/binding.json")
     roll = binding["roll"]
     require(roll["frames"] == 122 and roll["stepDeg"] == .01 and 0 < roll["maxStepPx"] < .5,
@@ -95,10 +99,10 @@ def check_web(files):
             all(files.get(k) == v for k, v in binding["sha256"].items()),
             "Web rig or QA changed. Rerun node scripts/check_binding.mjs --write-report")
     stats = binding["stats"]
-    require(len(binding["expressions"]) == 16 and set(ids) == set(binding["expressions"])
+    require(len(binding["expressions"]) == 23 and set(ids) == set(binding["expressions"])
             and binding["fps"] == 60 and binding["primary"] == {"expression": "smug", "frames": 600}
             and len(set(binding["selected"])) == 14 and binding["neutralSamples"] == 3
-            and stats["frames"] == 827 and stats["restMaxPx"] == stats["facialMaxPx"] == 0
+            and stats["frames"] == 925 and stats["restMaxPx"] == stats["facialMaxPx"] == 0
             and stats["newInversions"] == stats["tailInversions"]["after"] == 0
             and 0 <= stats["armMeanAbsErrorPx"]["after"] < stats["armMeanAbsErrorPx"]["before"]
             and len(binding["pins"]) == 3 and {p["label"] for p in binding["pins"]} == {"fringe", "neck", "waist"}
@@ -108,46 +112,86 @@ def check_web(files):
 
 
 def check_native(files, ids):
+    from native_release import PACKAGES, extras, sha
+
     report = read("vts/verification.json")
-    archive = report["archive"]
-    require(archive["sha256"] == files[ZIP] and archive["bytes"] == (ROOT / ZIP).stat().st_size,
-            "Native report is stale")
-    prefix = "kouhai_v3/"
-    model, vt = "kouhai_v3.model3.json", "kouhai_v3.vtube.json"
-    mouse = "备用配置_鼠标9轴跟手版/" + vt
-    with ZipFile(ROOT / ZIP) as z:
-        require(z.testzip() is None, "Bad ZIP CRC")
-        names = z.namelist()
-        require(len(names) == len(set(names)) == archive["files"] == 30, "Duplicate or missing entries in VTS package")
-        require(z.read("LICENSE-ARTWORK.md") == (ROOT / "LICENSE-ARTWORK.md").read_bytes(),
-                "VTS terms differ from artwork terms")
-        refs = json.loads(z.read(prefix + model))["FileReferences"]
-        files_in_model = {model, vt, "icon.png", refs["Moc"], refs["Physics"], refs["DisplayInfo"], *refs["Textures"]}
-        moc = z.read(prefix + refs["Moc"])
-        require(moc[:5] == b"MOC3\x05" and len(refs["Textures"]) == 3, "MOC or textures")
-        model_sha = hashlib.sha256(moc).hexdigest()
-        diagnostics = read("vts/tracking-diagnostics.json")
-        require(model_sha == diagnostics["modelSha256"], "Tracking report is stale")
-        if "hairMotion" in report:
-            motion = report["hairMotion"]
-            physics_sha = hashlib.sha256(z.read(prefix + refs["Physics"])).hexdigest()
-            require(motion.get("modelSha256", model_sha) == model_sha and
-                    motion.get("physicsSha256", physics_sha) == physics_sha, "Native hair motion report is stale")
-        expected = set(ids) | {"hide_body_acc", "hide_head_acc"}
-        expressions = refs["Expressions"]
-        require(len(expressions) == 18 and {e["Name"] for e in expressions} == expected, "Preset mismatch")
-        for item in expressions:
-            require(item["File"] == "expressions/" + item["Name"] + ".exp3.json", "Invalid preset reference")
-            files_in_model.add(item["File"])
-        require(all(re.fullmatch(r"[A-Za-z0-9_./-]+", f) and ".." not in f.split("/") for f in files_in_model),
-                "Invalid native path")
-        require(set(names) == {prefix + f for f in files_in_model} | {mouse, "导入与热键说明.txt", "LICENSE-ARTWORK.md"},
-                "Unexpected or missing files in VTS package")
-        face, pointer = (json.loads(z.read(n)) for n in (prefix + vt, mouse))
-        keys = face["Hotkeys"]
-        require(face["FileReferences"]["Model"] == pointer["FileReferences"]["Model"] == model, "Profile model")
-        require(keys == pointer["Hotkeys"] and len(keys) == 18 and
-                {entry["File"] for entry in keys} == {k + ".exp3.json" for k in expected}, "Hotkey mapping")
+    tracking = read("vts/tracking-diagnostics.json")
+    comparison = tracking["comparison"]
+    require(tracking["modelSha256"] == report["modelSha256"] and comparison["csmHasMocConsistency"] == 1
+            and comparison["poses"] == 278 and comparison["drawables"] == 266
+            and comparison["renderOrderSamples"] == 278 * 266 and comparison["renderOrderMismatches"] == 0
+            and tracking["braids"]["poses"] == 228, "Stale or incomplete offline model comparison")
+    require(set(report["archives"]) == PACKAGES.keys() and ZIP == "vts/" + next(iter(PACKAGES))
+            and {k for k in files if k.startswith("vts/") and k.endswith(".zip")} ==
+            {"vts/" + k for k in PACKAGES}, "Native release inventory mismatch")
+    require(len(ids) == report["expressionPresets"] == 23 and report["accessorySwitches"] == 2
+            and report["boundNumpadKeys"] == 10, "Unexpected native feature count")
+    expected = set(ids) | {"hide_body_acc", "hide_head_acc"}
+    profiles = set()
+    for name, key in PACKAGES.items():
+        path = "vts/" + name
+        archive = report["archives"][name]
+        size = 2048 if key.endswith("_2k") else 4096
+        require(archive["model"] == key and archive["textureSize"] == size and archive["sha256"] == files[path]
+                and archive["bytes"] == (ROOT / path).stat().st_size, f"Stale archive report for {name}")
+        prefix = key + "/"
+        model, vt = key + ".model3.json", key + ".vtube.json"
+        with ZipFile(ROOT / path) as z:
+            names = z.namelist()
+            require(len(names) == len(set(names)) == archive["files"] == 37, f"Duplicate or missing files in {name}")
+            # Reading each member to EOF also checks CRCs. Never extract untrusted paths.
+            raw = {n: z.read(n) for n in names}
+            refs = json.loads(raw[prefix + model])["FileReferences"]
+            face = json.loads(raw[prefix + vt])
+            require(face["Name"] == key and face["ModelID"] == archive["profile"] and
+                    face["FileReferences"]["Model"] == model and face["FileReferences"]["Icon"] == "icon.png",
+                    f"Profile mismatch for {name}")
+            profiles.add(face["ModelID"])
+            added = extras(key, face)
+            require(all(raw[n] == data for n, data in added.items()), f"Terms, instructions or mouse profile in {name}")
+            expressions = refs["Expressions"]
+            require(len(expressions) == len(expected) == 25 and {e["Name"] for e in expressions} == expected
+                    and all(e["File"] == "expressions/" + e["Name"] + ".exp3.json" for e in expressions),
+                    f"Preset mismatch for {name}")
+            require(refs["Moc"] == key + ".moc3" and refs["Physics"] == key + ".physics3.json"
+                    and refs["DisplayInfo"] == key + ".cdi3.json" and
+                    refs["Textures"] == [f"{key}.{size}/texture_{i:02}.png" for i in range(3)],
+                    f"Invalid runtime references in {name}")
+            assets = {model, vt, "icon.png", refs["Moc"], refs["Physics"], refs["DisplayInfo"],
+                      *refs["Textures"], *(e["File"] for e in expressions)}
+            require(len(assets) == archive["entries"] == 34 and
+                    set(names) == {prefix + f for f in assets} | added.keys(), f"Unexpected file in {name}")
+            moc = raw[prefix + refs["Moc"]]
+            require(moc[:5] == b"MOC3\x05" and sha(moc) == report["modelSha256"], f"MOC mismatch for {name}")
+            textures = [raw[prefix + p] for p in refs["Textures"]]
+            require([sha(t) for t in textures] == report["textureSha256"][str(size)] and
+                    all(t.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II", t[16:24]) == (size, size)
+                        for t in textures), f"Texture mismatch for {name}")
+            cdi = json.loads(raw[prefix + refs["DisplayInfo"]])
+            params = {p["Id"] for p in cdi["Parameters"]}
+            require(len(params) == comparison["params"] == 53 and len(cdi["Parts"]) == comparison["parts"] == 13
+                    and all(p["Id"] in params for e in expressions
+                            for p in json.loads(raw[prefix + e["File"]])["Parameters"]), f"Parameter mismatch for {name}")
+            physics = raw[prefix + refs["Physics"]]
+            config = json.loads(physics)
+            chains = config["PhysicsSettings"]
+            require(sha(physics) == archive["physicsSha256"] and config["Meta"]["Fps"] == 60 and len(chains) == 18
+                    and all(i["Source"]["Id"] in params for c in chains for i in c["Input"])
+                    and {o["Destination"]["Id"] for c in chains for o in c["Output"]} ==
+                    {p for p in params if p.startswith("ParamPhys")}, f"Physics mismatch for {name}")
+            keys = face["Hotkeys"]
+            assigned = {h["Triggers"]["Trigger1"] for h in keys if h["Triggers"]["Trigger1"]}
+            require(len(keys) == len({h["HotkeyID"] for h in keys}) == archive["hotkeys"] == 25 and
+                    all(h["Action"] == "ToggleExpression" for h in keys) and
+                    {h["File"] for h in keys} == {k + ".exp3.json" for k in expected} and
+                    assigned == {f"N{i}" for i in range(10)} and sum(bool(h["Triggers"]["Trigger1"]) for h in keys) == 10,
+                    f"Hotkey mismatch for {name}")
+            settings = face["ParameterSettings"]
+            vb = "_vb_" in key
+            require(len(settings) == archive["bindings"] == (28 if vb else 27)
+                    and all(s["OutputLive2D"] in params for s in settings)
+                    and any(s["Input"] == "MouthShrug" for s in settings) == vb, f"Tracking mismatch for {name}")
+    require(len(profiles) == 4, "Model IDs must be unique across tracking inputs and resolutions")
 
 
 def main():
@@ -167,7 +211,7 @@ def main():
         changed = [p for p in files.keys() | pinned.keys() if files.get(p) != pinned.get(p)]
         require(not changed, "Changed, missing or unlisted files: " + ", ".join(sorted(changed)))
         require(report == release, "Release metadata mismatch")
-    print(f"Verified {len(files)} files, 43 plates and hand paint, 265 layers, 12 Web atlases, 16 presets and 2 VTS toggles.")
+    print(f"Verified {len(files)} files, 43 plates and hand paint, 265 layers, 12 Web atlases, 23 presets and 2 VTS toggles across 4 native packages.")
 
 
 if __name__ == "__main__":

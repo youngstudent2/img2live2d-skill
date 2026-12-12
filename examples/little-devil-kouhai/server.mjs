@@ -10,6 +10,8 @@ const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json',
+  '.wasm': 'application/wasm', '.task': 'application/octet-stream',
+  '.tflite': 'application/octet-stream', '.map': 'application/json',
   '.png': 'image/png', '.md': 'text/plain; charset=utf-8',
   '.psd': 'application/octet-stream', '.zip': 'application/zip',
 };
@@ -25,6 +27,7 @@ const server = createServer(async (req, res) => {
   if (url === '/favicon.ico') return res.writeHead(204).end();
   const name = url === '/' ? 'index.html' : url.slice(1);
   if (!files.has(name) && !/^src\/(ui|engine)\/[a-z0-9_-]+\.m?js$/.test(name)
+      && !/^assets\/(?:vision|audio)\/(?:wasm\/)?[a-z0-9_-]+\.(?:js|mjs|wasm|task|tflite|js\.map)$/.test(name)
       && !/^assets\/atlas_\d+\.png$/.test(name)) return res.writeHead(404).end();
   try {
     const file = resolve(root, name);

@@ -11,7 +11,7 @@ import { EXPRESSIONS } from '../src/ui/studio.js';
 import { EXPRESSION_CATALOG } from '../src/ui/demo-recorder.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const { values: { plates } } = parseArgs({options:{plates:{type:'string'}}});
+const { values: { plates } } = parseArgs({options:{plates:{type:'string'},showcase:{type:'boolean'}}});
 if (plates) {
   await mkdir(path.dirname(plates), { recursive: true });
   await mkdir(plates);
@@ -43,7 +43,12 @@ try {
   });
   const errors = [], atlases = new Set(), modules = new Set();
   page.on('pageerror', error => errors.push(error.message));
-  page.on('console', event => { if (event.type() === 'error') errors.push(event.text()); });
+  page.on('console', event => {
+    // The WASM runtime logs this successful CPU initialization via stderr.
+    if (event.type() === 'error' && event.text() !== 'INFO: Created TensorFlow Lite XNNPACK delegate for CPU.') {
+      errors.push(event.text());
+    }
+  });
   page.on('requestfailed', req => errors.push(req.url()));
   page.on('response', res => {
     if (res.status() >= 400) errors.push(res.status() + ' ' + res.url());
@@ -54,7 +59,7 @@ try {
   await page.route('**/*', route => new URL(route.request().url()).origin === origin
     ? route.continue() : route.abort('blockedbyclient'));
   await page.goto(origin);
-  await page.waitForFunction(() => window.__COOK__ && document.querySelectorAll('.expr-btn').length === 16);
+  await page.waitForFunction(() => window.__COOK__ && document.querySelectorAll('.expr-btn').length === 23);
   const metrics = await page.evaluate(() => window.__COOK__.getMetrics());
   assert.equal(metrics.layerCount, 265);
   assert.equal(metrics.groupCount, 10);
@@ -67,6 +72,9 @@ try {
   assert.deepEqual([...buttons].sort(), Object.keys(EXPRESSIONS).sort());
   assert.deepEqual([...buttons].sort(), EXPRESSION_CATALOG.map(entry => entry.key).sort());
   for (const id of buttons) {
+    if (await page.locator('#extra-expressions [data-expr="' + id + '"]').count()) {
+      await page.locator('#more-expressions').click();
+    }
     await page.locator('.expr-btn[data-expr="' + id + '"]').click();
     assert.equal(await page.locator('.expr-btn.active').getAttribute('data-expr'), id);
   }
@@ -85,6 +93,22 @@ try {
   await page.waitForFunction(() => document.querySelector('#speech-state').textContent === '未开启'
     && document.querySelector('#speech-meter').value === 0);
   assert.equal(await preview.getAttribute('aria-pressed'), 'false');
+  // Start the actual bundled classifier on silence. No audio device or network.
+  const classification = await page.evaluate(async () => {
+    const worker = new Worker('./src/engine/laughter-worker.js');
+    try {
+      return await new Promise((resolve, reject) => {
+        worker.onerror = e => reject(Error(e.message));
+        worker.onmessage = ({data}) => {
+          if (data.error) reject(Error(data.error));
+          else if (data.ready) worker.postMessage({pcm:new Float32Array(15600), at:1});
+          else resolve(data);
+        };
+        setTimeout(() => reject(Error('Audio test timeout')), 30000);
+      });
+    } finally { worker.terminate(); }
+  });
+  assert.ok(Number.isFinite(classification.laugh) && classification.laugh < .5);
   const deviceRequests = await page.evaluate(() => window.__deviceRequests);
   assert.equal(deviceRequests, 0);
   const downloads = await page.locator('a[download]').evaluateAll(items => items.map(item => item.href));
@@ -109,6 +133,17 @@ try {
     await page.evaluate(() => window.__COOK__.captureAll());
     assert.equal(saved.size, 45);
     assert.ok(saved.has('S01_full.png') && saved.has('S05_wire.png'));
+  }
+  if (process.argv.includes('--showcase')) {
+    const { review } = await import('./check_showcase.mjs');
+    await page.route('**/scripts/expression_regression_browser.js', route => route.fulfill({
+      contentType:'text/javascript', body:'export function installExpressionCapture(s){window.studio=s}'
+    }));
+    await page.goto(origin + '/?cook=1&regression=expressions');
+    await page.waitForFunction(() => window.studio);
+    const dir = path.join(root, 'build/showcase');
+    await mkdir(dir, {recursive:true});
+    await review(page,dir,{},false,true);
   }
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({browser:browser.version(), ...metrics, buttons, downloads:downloads.length,

@@ -68,8 +68,17 @@ export class VowelMicLipSync {
       const error = await ready;
       if (session !== this.session) return;
       if (error) throw error;
-      this.attachAnalyser(ctx.createMediaStreamSource(stream));
+      const source = ctx.createMediaStreamSource(stream);
+      this.attachAnalyser(source);
       this.active = true;
+      // Auxiliary classification must never block the low-latency lip driver.
+      if (ctx.audioWorklet && typeof Worker !== 'undefined') {
+        import('./laughter.js').then(({ LaughterDetector }) => {
+          if (session !== this.session || !this.active) return;
+          this.detector = new LaughterDetector();
+          return this.detector.start(ctx,source);
+        }).catch(() => { if (session === this.session) this.laughError = true; });
+      }
     } catch (error) {
       if (session !== this.session) return;
       this.stop();
@@ -82,6 +91,9 @@ export class VowelMicLipSync {
   stop() {
     this.session++;
     this.active = this.loading = false;
+    this.detector?.stop();
+    this.detector = null;
+    this.laughError = false;
     this.stream?.getTracks().forEach(t => t.stop());
     this.ctx?.close().catch(() => {});
     this.stream = this.track = this.ctx = this.analyser = this.samples = this.spectrum = null;
@@ -154,7 +166,9 @@ export class VowelMicLipSync {
     if (active || !this.speaking) {
       this.form = lerp(this.form, active ? shape : 0.25, 1 - Math.exp(-dt / (active ? 52 : 86)));
     }
-    return { open: this.open, form: this.form, speaking: this.speaking };
+    return { open: this.open, form: this.form, speaking: this.speaking,
+      laughter: valid ? this.detector?.value(now) ?? 0 : 0,
+      laughStatus: this.detector?.status ?? (this.laughError ? '笑声分析不可用' : '') };
   }
 }
 
@@ -176,6 +190,7 @@ export class WebcamFaceTracker {
   }
 
   resetPose() {
+    this.scores = null;
     this.tracked = false;
     this.baseTz = this.lastFace = this.lastUpdate = this.lastSample = null;
     this.lastTime = this.lastDetect = -1;
@@ -184,8 +199,9 @@ export class WebcamFaceTracker {
   }
 
   async createLandmarker(current) {
-    const { FaceLandmarker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs');
-    const fileset = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm');
+    const { FaceLandmarker, FilesetResolver } = await import('../../assets/vision/vision_bundle.mjs');
+    const asset = file => new URL('../../assets/vision/' + file, import.meta.url).href;
+    const fileset = await FilesetResolver.forVisionTasks(asset('wasm'));
     if (!current()) return null;
     // Older Studio servers serve WASM as octet-stream. Hand the runtime
     // typed bytes once instead of fetching it again on compile or GPU retry.
@@ -197,7 +213,7 @@ export class WebcamFaceTracker {
         if (!current()) return null;
         try {
           return await FaceLandmarker.createFromOptions({ ...fileset, wasmBinaryPath: url }, {
-            baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate },
+            baseOptions: { modelAssetPath: asset('face_landmarker.task'), delegate },
             runningMode: 'VIDEO', numFaces: 1,
             outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true,
           });
@@ -325,6 +341,7 @@ export class WebcamFaceTracker {
     if (this.lastFace != null && nowMs - this.lastFace >= 120) {
       if (this.tracked) this.status?.('等待人脸，已回正');
       this.tracked = false;
+      this.scores = null;
       this.baseTz = this.lastSample = null;
       const elapsed = Math.min(dt, nowMs - this.lastFace - 120);
       for (const [key, rest] of Object.entries(this.neutral)) {
@@ -336,6 +353,7 @@ export class WebcamFaceTracker {
   }
 
   solve(bs, m, points, dt) {
+    this.scores = bs;
     const r = this.result;
     const blend = (key, value, ms) => {
       r[key] = lerp(r[key], value, 1 - Math.exp(-dt / ms));
@@ -411,87 +429,55 @@ export class WebcamFaceTracker {
 }
 
 export class SSRIdleDriver {
-  sample(t) {
-    const cycle = t % 20.0;
-    // Flagship VTuber lively showcase idle: wide BV1Hw411W7Fy 00:11 elliptical 9-axis arc, forward lean, wink+blep, puffed-cheek sulk, skyward stretch!
-    let angleX = Math.sin(t * 0.72) * 32 + Math.sin(t * 1.45) * 6.5;
-    let angleY = Math.cos(t * 0.72) * 20.0 + Math.sin(t * 0.42) * 6.0;
-    let angleZ = -Math.sin(t * 0.72) * 18.0 + Math.sin(t * 1.44) * 6.0;
-    let bodyLeanZ = Math.sin(t * 0.38) * 0.16;
-    let eyeBallX = Math.sin(t * 0.85 + 0.25) * 0.68;
-    let eyeBallY = Math.sin(t * 0.52) * 0.34;
-    let eyeOpenL = 1.0, eyeOpenR = 1.0, eyeSmile = 0.0, eyeSmileL = null, eyeSmileR = null;
-    let mouthOpen = 0.0, mouthForm = 0.28, mouthMood = 0.0;
-    let mouthX = 0.0, cheekPuff = 0.0, tongueOut = 0.0, mouthShrug = 0.0;
-    let browLY = 0.0, browRY = 0.0, shyBlush = 0.0, eyeSparkle = 0.0;
-
-    if (cycle > 3.2 && cycle < 6.0) {
-      // Beat 1: Close-Up Forward Lean + Big Tilt Wink + Impish Tongue-Out Blep!
-      const p = Math.sin(((cycle - 3.2) / 2.8) * Math.PI);
-      bodyLeanZ = p * 0.88;
-      eyeOpenL = 1.0;
-      eyeOpenR = 1.0 - p * 0.99;
-      eyeSmileL = p * 0.16;
-      eyeSmileR = p * 0.88;
-      eyeSmile = 0.5 * (eyeSmileL + eyeSmileR);
-      angleZ += p * 16;
-      angleX -= p * 10;
-      angleY -= p * 8;
-      browLY += p * 0.34;
-      browRY -= p * 0.08;
-      tongueOut = p * 0.88;
-      mouthX = p * 0.35;
-      eyeSparkle = p * 0.65;
-      shyBlush = p * 0.28;
-    } else if (cycle > 8.2 && cycle < 11.0) {
-      // Beat 2: Energetic AEIOU Chuckle + Big Head Toss (whips twintails & wings!)
-      const env = Math.sin(((cycle - 8.2) / 2.8) * Math.PI);
-      mouthOpen = env * (0.48 + 0.44 * (0.5 + 0.5 * Math.sin(t * 11.0)));
-      mouthForm = Math.sin(t * 3.8) * 0.78;
-      mouthMood = env * 0.55;
-      angleY += env * 12;
-      angleZ += Math.sin(t * 2.8) * 14 * env;
-      eyeSmile = env * 0.55;
-      browLY += env * 0.38;
-      browRY += env * 0.38;
-      eyeSparkle = env * 0.5;
-    } else if (cycle > 12.6 && cycle < 15.6) {
-      // Beat 3: VBridger Puffed-Cheek Sulky Pout + Shy Lean!
-      const env = Math.sin(((cycle - 12.6) / 3.0) * Math.PI);
-      cheekPuff = env * 0.92;
-      mouthX = -env * 0.48;
-      mouthShrug = env * 0.45;
-      shyBlush = env * 0.90;
-      bodyLeanZ = env * 0.42;
-      angleY -= env * 16;
-      angleX += env * 14;
-      angleZ -= env * 12;
-      browLY -= env * 0.28;
-      browRY -= env * 0.28;
-      mouthForm = -0.58 * env;
-    } else if (cycle > 16.6 && cycle < 19.2) {
-      // Beat 4: Skyward Look-Up & Back-Lean Stretch (shows off NB3 bare neck & collarbones!)
-      const env = Math.sin(((cycle - 16.6) / 2.6) * Math.PI);
-      angleY += env * 24;
-      bodyLeanZ = -env * 0.52;
-      mouthOpen = env * 0.28;
-      mouthForm = 0.45;
-      browLY += env * 0.32;
-      browRY += env * 0.32;
+  // The showcase owns choreography. Studio owns all face, mouth and
+  // jaw settings. Each beat reaches the real preset before releasing.
+  constructor(presets) {
+    this.presets = presets;
+    this.cues = [
+      ['blep', 3.2, 6.0], ['vowelA', 8.2, 11.0],
+      ['puff', 12.6, 15.6], ['joy', 16.6, 19.2],
+    ];
+    for (const [name] of this.cues) {
+      if (!presets?.[name]) throw Error('Missing showcase expression '+name);
     }
+  }
 
-    return {
-      angleX: clamp(angleX, -42, 42),
-      angleY: clamp(angleY, -38, 38),
-      angleZ: clamp(angleZ, -38, 38),
-      bodyAngleX: clamp(angleX * 0.54, -28, 28),
-      bodyAngleY: clamp(angleY * 0.50, -22, 22),
-      bodyAngleZ: clamp(angleZ * 0.56, -24, 24),
-      bodyLeanZ: clamp(bodyLeanZ, -1, 1),
-      eyeOpenL, eyeOpenR, eyeSmile, eyeSmileL: eyeSmileL ?? eyeSmile, eyeSmileR: eyeSmileR ?? eyeSmile, eyeBallX, eyeBallY,
-      browLY, browRY, mouthOpen, mouthForm, mouthMood,
-      mouthX, cheekPuff, tongueOut, mouthShrug,
-      shyBlush, eyeSparkle,
-    };
+  sample(seconds) {
+    const t = seconds % 20, a = t * Math.PI / 10;
+    const cue = this.cues.find(([,start,end]) => t >= start && t < end);
+    const [id,start,end] = cue ?? ['smug',0,20];
+    const u = clamp(Math.min(t-start,end-t) / ((end-start)*.34),0,1);
+    const mix = cue ? u*u*(3-2*u) : 0;
+    this.active = mix > .08 ? id : 'smug';
+    const rest = this.presets.smug, peak = this.presets[id];
+    const p = {};
+    for (const key of Object.keys(rest)) {
+      const fallback = key === 'eyeSmileL' || key === 'eyeSmileR' ? 'eyeSmile' : key;
+      p[key] = lerp(rest[key] ?? rest[fallback], peak[key] ?? peak[fallback], mix);
+    }
+    // Time the turns to the 20s loop. Keep the full sweep between
+    // expressions. At the puff apex return to the approved lip angle.
+    const x = 32*Math.sin(2*a) + 5.5*Math.sin(5*a);
+    const y = 19*Math.cos(2*a) + 6*Math.sin(a);
+    const z = -17*Math.sin(2*a) + 5*Math.sin(4*a);
+    const close = id === 'puff' || id === 'blep';
+    const turn = 1-mix*(close ? 1 : .69);
+    const stretch = id === 'joy' ? mix : 0;
+    p.angleX = clamp(p.angleX+x*turn,-40,40);
+    p.angleY = clamp(p.angleY+y*turn+stretch*20,-34,34);
+    p.angleZ = clamp(p.angleZ+z*turn,-30,30);
+    p.bodyAngleX = p.angleX*.54;
+    p.bodyAngleY = p.angleY*.50;
+    p.bodyAngleZ = p.angleZ*.56;
+    p.bodyLeanZ += .16*Math.sin(a)*(1-mix)-.52*stretch;
+    p.eyeBallX = .60*Math.sin(3*a+.25)*turn;
+    p.eyeBallY = .32*Math.sin(2*a)*turn;
+    // A brief second breath in the laugh. The approved maximum, lip
+    // family and chin damping stay tied to the same vowelA preset.
+    if (id === 'vowelA') {
+      const beat = Math.sin((t-(start+end)*.5)*5.6);
+      p.mouthOpen *= 1-.16*beat*beat;
+    }
+    return p;
   }
 }

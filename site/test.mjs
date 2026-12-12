@@ -33,6 +33,8 @@ try{
     await page.mouse.move(500,360);
     await page.mouse.move(920,450,{steps:6});
     await page.locator('#freeze').click();
+    assert.equal(await page.locator('#freeze').getAttribute('aria-label'),'继续动作');
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await page.waitForTimeout(420);
     const bounds=await page.locator('canvas').boundingBox();
     const crop=()=>page.screenshot({clip:{x:Math.floor(bounds.x+bounds.width*.25),y:Math.floor(bounds.y+bounds.height*.20),
@@ -52,7 +54,7 @@ try{
     }
     if(part){
       const poses=button('data-pose');
-      assert.equal(await poses.count(),16);
+      assert.equal(await poses.count(),23);
       for(const pose of await poses.all()){
         await pose.click();
         assert.equal(await pose.getAttribute('aria-pressed'),'true');
@@ -78,7 +80,7 @@ try{
   await mobile.goto(new URL('demo/',root).href,{waitUntil:'domcontentloaded',timeout:90000});
   await mobile.waitForSelector('.stage.ready',{timeout:90000});
   const images=mobile.locator('#faces img');
-  assert.equal(await images.count(),16);
+  assert.equal(await images.count(),23);
   await images.evaluateAll(list=>Promise.all(list.map(i=>i.decode())));
   assert.ok(await images.evaluateAll(list=>list.every(i=>i.naturalWidth===216 && i.naturalHeight===216)));
   const freeze=mobile.locator('#freeze');

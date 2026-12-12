@@ -1,7 +1,7 @@
 /* The gallery uses one stage. Thumbnails are short, on-demand renders. */
 .gallery{
   --gutter:clamp(28px,4vw,82px);
-  --frame:clamp(80px,min(9.3vw,17.2svh),158px);
+  --frame:clamp(75px,min(7.4vw,calc((100svh - var(--header) - 176px)/5)),134px);
   max-width:calc(var(--max) - 2 * var(--edge));
   width:calc(100% - 2 * var(--edge));
   min-height:calc(100svh - var(--header));margin:auto;
@@ -18,7 +18,7 @@
 #cycle svg{width:17px;height:17px}
 #cycle[aria-pressed=true]{background:#442839;color:#ffc9de;border-color:var(--pink)}
 .gallery-panel{grid-row:3;padding-bottom:24px}
-.gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,1vw,14px)}
+.gallery-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(7px,1vw,14px)}
 .gallery-grid button{
   overflow:hidden;position:relative;isolation:isolate;
   border-radius:12px;background:#261b26;min-height:66px;
@@ -58,7 +58,7 @@
 @media(max-width:900px){
   .gallery{
     --stage-h:clamp(305px,43svh,560px);
-    --frame:clamp(66px,min(22vw,calc((100svh - var(--header) - var(--stage-h) - 140px)/4)),144px);
+    --frame:clamp(66px,min(22vw,calc((100svh - var(--header) - var(--stage-h) - 140px)/5)),144px);
     display:flex;flex-direction:column;align-items:stretch;
   }
   .gallery-intro,.gallery-panel{width:min(100%,620px);margin-inline:auto}
@@ -92,11 +92,11 @@
   }
   #now-face{font-size:16px}
   #counter{font-size:12px}
-  .gallery{--frame:clamp(66px,min(22vw,calc((100svh - var(--header) - var(--stage-h) - 108px)/4)),122px)}
+  .gallery{--frame:clamp(66px,min(22vw,calc((100svh - var(--header) - var(--stage-h) - 108px)/6)),122px)}
   #cycle{padding:0 11px;font-size:13px}
   .gallery-grid span{font-size:12px;padding:12px 0 3px}
   .gallery-grid button{border-radius:9px}
-  .gallery-grid{gap:7px}
+  .gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
   #angles{padding:3px;gap:0}
   #angles button{font-size:13px}
   .gallery-stage .status{top:21%}

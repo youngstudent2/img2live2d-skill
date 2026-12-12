@@ -36,9 +36,13 @@ Start from one character illustration. Depending on scope, deliver a layered Cub
 
 ## Repairing an existing rig
 
+For missing ornaments, leftover silhouettes, doubled seams or an automatic showcase that revives a corrected face, follow [layer isolation and playback checks](./references/15_layer_ownership_and_showcase.md). Preserve the failed baseline and exercise the actual mode controls.
+
+For a narrated test, loose prop, split limb, exposed background, duplicated ink, flat clothing or a regression specific to one export, use [moving contact checks](./references/14_motion_contacts.md). Record each timestamp, model, input and view. Diagnose the first faulty stage, then add a check there. Preserve the old pose and inspect the same motion again on the assembled release.
+
 Reuse the current spec and reproduce the reported shot before changing artwork. For [expression repairs](./references/04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs), capture the real preset and a neutral face under identical head and body motion. Separate mouth placement, jaw travel and switching artifacts. For [moving seams](./references/04_qa_pitfalls_and_cook_gates.md#c-chroma-green-vs-opaque-bleed-decision-tree), check visible layer ownership as well as transparency. Keep a focused repair distinct from full release certification.
 
-For [live speech and expression mismatches across inputs](./references/12_live_speech.md), compare the corrected preset with the result at the same head angle. Trace how each input selects the expression and applies its mouth shape and jaw settings. Verify natural speech separately from deliberate laughter. Every path that displays a laugh must reproduce the corrected version.
+For [live speech and expression mismatches across inputs](./references/12_live_speech.md), compare the corrected preset with the result at the same head angle. Trace how each input selects the expression and applies its mouth shape and jaw settings. Verify natural speech separately from deliberate laughter. Every path that displays a laugh must reproduce the corrected version. For narrated tests, [align the recording with the tracker preview](./references/12_live_speech.md#review-a-narrated-tracking-test) and [check automatic triggers on held-out clips](./references/12_live_speech.md#verify-automatic-expressions).
 
 For [stiff or separating sidelocks](./references/03_pro_rigging_and_synergy.md#face-framing-hair), trace each visible curl across the painted layers. Keep the roots and clips attached, share one bend along each continuous lock, and tune gravity separately from spring lag. [Replay a tilt, reversal and hold](./references/04_qa_pitfalls_and_cook_gates.md#e-hair-motion-regression) to check drape, seam slip and settling.
 
@@ -62,6 +66,8 @@ Load **only** the reference manual needed for your current stage to keep context
 | **Stage 3** | [02_cubism_layer_architecture.md](./references/02_cubism_layer_architecture.md) | Layer ownership, occlusion, texture packing and PSD structure |
 | **Stage 4–5** | [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md) | 6 branchless WebGL2 shaders (`metallic` mid-tone glint + `uEdgeFade`), 6 Pro 3D Pillars, `projectShadow` inverse-projected cast shadows, seamless armpit/garment joints, 2.5D cages & Jacobians, Cubism-5 reusable engine primitives, mid-socket winks, 5-chain synergy, and ARKit 52 / formant lip-sync |
 | **Stage 4–6** | [12_live_speech.md](./references/12_live_speech.md) | Build and test natural speech, consistent expressions across inputs, microphone gain, camera lip closure, mixed input and recovery |
+| **Stages 1–7** | [14_motion_contacts.md](./references/14_motion_contacts.md) | Plan seams, bind hardware and cloth, measure moving contacts and verify each packaged version |
+| **Stages 2–7** | [15_layer_ownership_and_showcase.md](./references/15_layer_ownership_and_showcase.md) | Check missing or duplicate ink and compare automatic playback with approved expressions |
 | **Stage 6** | [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gates.md) | Identify failures and choose inspections |
 | **Stage 6** | [07_motion_recording.md](./references/07_motion_recording.md) | Record, replay and check camera, angle and expression coverage |
 | **All Web projects** | [11_studio_delivery.md](./references/11_studio_delivery.md) | Browser checks, two-speed review and evidence tied to the delivered build |
@@ -108,6 +114,7 @@ For an offline smoke test use `node scripts/l2d.mjs init --fixture --project ../
 1. Inspect `<master_image>` (`W × H`), corner `bg_med`, raw foreground `master_fg`, and **interior-filled foreground hull** `master_fg_fill = binary_fill_holes(master_fg)` (prevents punching holes through bright off-white fabrics!).
 2. Classify pose topology: open standing/A-pose (standard FK) vs. closed-loop hands-behind-head / crossed arms / kneeling pose (**Dual-Anchor Closed-Loop Arm IK**).
 3. Draft a **Pre-Split Interface Map** listing every adjacent boundary that moves relatively (front part, back part, attachment pivot, expected reveal, and any **dual-Z-order crossings** where one prop passes both behind and in front of a neighbor).
+   On each moving boundary, [assign the ink, backing and shadow](./references/14_motion_contacts.md#before-splitting) and record how the joint can move. Reserve material for diagonal turns, delayed cloth and opposite limb motion.
 4. Slice the overlapping ROIs specified by `inpaintDepth.roiRange`. Prioritize moving interfaces. Save the crop transforms in `<project_dir>/assets/rois/roi_map.json`.
 
 ### Stage 2 — Parallel Generative Split & Deep Occlusion Completion
@@ -148,9 +155,11 @@ For every generated Web project, including T1, complete the [Studio checks](./re
 Load [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gates.md) and [07_motion_recording.md](./references/07_motion_recording.md).
 1. Check mesh limits, physics and stationary alignment with project-specific solver probes. `dynamic_qa_gate.mjs` is an example-project tool. Adapt it to the character if needed.
 2. Run `sweep` on the actual seam, boundary and transition tracks. Configure anchors on both sides of moving joints. Check alpha, halo and framing on the final renderer.
+   Use [verify_motion_contacts.py](./scripts/verify_motion_contacts.py) with [matched measurements](./references/14_motion_contacts.md#trace-format) for pins, soft contacts, coverage and depth. Inspect the worst frame and the adjacent frames. Repeat on the combined model at the shipped texture sizes, including crossed axes and real input ranges.
 3. Record real preset transitions, diagonal turns, lean, sudden stops and rebound. Use `motion-audit` for a complete take or `coverage` across compatible recordings. A 16-preset, two-camera plan requests 240 ordered switches per camera at 24 fps. Inspect the flagged frames and repeat the same motion after each repair.
 4. Use the requested neutral-labeled plates, live HUD and blind reviews. Inspect facial proportion, lip centering and style in close-up. A matching replay can still contain visible errors.
-5. Trace suspect pixels in the failing pose and check the active driver. Use the [expression repair workflow](./references/04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs) for facial defects. Repeat the failing motion and show matched stills and a synchronized clip for motion-dependent changes.
+5. For split details, run [verify_layer_ownership.py](./scripts/verify_layer_ownership.py) on registered layers and independent masks. For automatic demos, check every entry and exit, compare rendered peaks with the approved pose and cross the loop boundary at two frame rates. See [examples and limits](./references/15_layer_ownership_and_showcase.md).
+6. Trace suspect pixels in the failing pose and check the active driver. Use the [expression repair workflow](./references/04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs) for facial defects. Repeat the failing motion and show matched stills and a synchronized clip for motion-dependent changes.
 
 ### Stage 7 — Cubism and VTube Studio export
 

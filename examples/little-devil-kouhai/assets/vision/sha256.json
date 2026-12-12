@@ -1,0 +1,10 @@
+{
+  "face_landmarker.task": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+  "LICENSE": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8",
+  "vision_bundle_mjs.js.map": "6b4c0edf6cee4741020d55f9a3831c773b70122238297bd19b7acd745b333089",
+  "vision_bundle.mjs": "92ba6016fd0fc8bbce237086dec6212f72a03b06d0a5ecfdc71ddc724ccdbabb",
+  "wasm/vision_wasm_internal.js": "2b120e1c7272905719f7893e5f09e033ead468b46b510e6b490d93e3d94ec69c",
+  "wasm/vision_wasm_internal.wasm": "35d67ac01df034a04a38cb0533d6438595bcc65c485aed61dd47c86c6c3839cd",
+  "wasm/vision_wasm_nosimd_internal.js": "d206ba4e27c42a5863b4001c6d9366345f4507979cd6efd087a149ef7781ccd3",
+  "wasm/vision_wasm_nosimd_internal.wasm": "17c2bff095305fcae98faa0817cbf72f13df9baf76f2067992a8624ef54d18cb"
+}

@@ -106,9 +106,9 @@ h1 em{font:inherit;font-family:Arial,system-ui,sans-serif;color:var(--pink);font
 .line h2{font-size:17px;font-weight:600}
 .line span{color:var(--pink);font:14px ui-monospace,monospace}
 .line:after{content:"";height:1px;flex:1;background:var(--rule)}
-#faces{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-#faces button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;padding:7px 0 6px;border:1px solid #ffffff12;border-radius:12px;background:#241f26;color:#d1c8d0;line-height:1.4;min-width:0}
-#faces img{width:clamp(42px,min(4.5vw,6.6svh),70px);height:auto;aspect-ratio:1;border-radius:50%;background:#563649;transition:transform .22s}
+#faces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#faces button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;padding:5px 0;border:1px solid #ffffff12;border-radius:12px;background:#241f26;color:#d1c8d0;line-height:1.4;min-width:0}
+#faces img{width:clamp(39px,min(4.2vw,5.8svh),62px);height:auto;aspect-ratio:1;border-radius:50%;background:#563649;transition:transform .22s}
 #faces button[aria-pressed=true]{border-color:var(--pink);color:#ffafca;background:#442839}
 #faces button:hover{border-color:#ffa7c3aa}
 #faces button:hover img{transform:scale(1.045)}
@@ -186,7 +186,7 @@ h1 em{font:inherit;font-family:Arial,system-ui,sans-serif;color:var(--pink);font
  .dock{bottom:calc(18px + env(safe-area-inset-bottom))}
  .seg button{min-width:63px}
  .seg button,.demo .seg button{height:44px}
- .demo .stage{height:clamp(300px,47svh,525px)}
+ .demo .stage{height:clamp(300px,45svh,525px)}
  .demo .dock{gap:7px}
  .demo .seg{padding:3px}
  .demo .seg button{min-width:clamp(44px,14vw,62px);font-size:13px}
@@ -196,8 +196,9 @@ h1 em{font:inherit;font-family:Arial,system-ui,sans-serif;color:var(--pink);font
  .panel h1{font-size:26px}
  .panel p{font-size:14px;margin-top:6px}
  .line{margin:16px 0 10px}
- #faces{gap:7px}
- #faces img{width:clamp(36px,min(12vw,5svh),54px)}
+ #faces{gap:5px}
+ #faces img{width:clamp(30px,min(10vw,3.8svh),52px)}
+ #faces button{font-size:clamp(10px,2.85vw,12px)}
  .panel .button{padding:0 6px;font-size:14px;gap:6px}
 }
 @media(max-width:365px){

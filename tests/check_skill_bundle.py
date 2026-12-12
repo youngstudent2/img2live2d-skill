@@ -41,6 +41,9 @@ def check(archive):
             require(p.returncode==expected,f"{args[0]} returned {p.returncode}: {p.stderr} {p.stdout[:800]}")
             return p.stdout
 
+        for check in ("motion_contacts", "layer_ownership"):
+            subprocess.run([sys.executable, "-B", skill/"scripts"/f"test_{check}.py"],
+                           cwd=root, env=env, check=True, timeout=60)
         require((skill/"requirements.txt").is_file(),"No requirements.txt")
         require(json.loads(run("doctor"))["ready"]["qa"],"QA environment not ready")
         require("6/6" in run("selftest"),"Incomplete fault injection")

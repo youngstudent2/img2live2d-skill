@@ -3,11 +3,12 @@
 import {chromium} from '../examples/little-devil-kouhai/node_modules/playwright-core/index.mjs';
 import {browserPath} from '../examples/little-devil-kouhai/scripts/local_browser.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {resolve, sep} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 const dir = new URL('./loops/', import.meta.url);
-const output = new URL('../_site/', import.meta.url);
+const output = process.argv[2] ? pathToFileURL(resolve(process.argv[2])+sep) : new URL('../_site/', import.meta.url);
 await mkdir(dir, {recursive: true});
 const browser = await chromium.launch({headless:true, executablePath:browserPath(), args:['--enable-unsafe-swiftshader']});
 try {

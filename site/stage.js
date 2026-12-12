@@ -1,7 +1,7 @@
 import {WebGLArtMeshRenderer} from './engine/webgl-artmesh.js';
 import {CommercialLive2DPhysics} from './engine/physics.js';
 import {CommercialRigSolver} from './engine/rig-solver.js';
-import expressions from './presets.js';
+import expressions, {mouth} from './presets.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t*t*(3-2*t);
@@ -14,15 +14,8 @@ function preset(name) {
 }
 
 // Keep the expression artwork selected through the vowel change, as in Studio.
-const mouth = {
-  smug:'closed_smirk_line', shy:'closed_smirk_line', blink:'closed_smirk_line',
-  joy:'cavity_mask', wink:'cavity_mask', lean:'cavity_mask', blep:'cavity_mask',
-  angry:'form_pout', sad:'form_pout', puff:'form_pout', pout:'form_pout',
-  grin:'form_I_grin', vowelI:'form_I_grin', shock:'form_U_O_shape', vowelUO:'form_U_O_shape',
-  vowelA:'expr_laugh'
-};
 function transition(from,to,last) {
-  const a = last?.family ?? 'mouth_'+mouth[from], b = 'mouth_'+mouth[to];
+  const a = last?.family ?? mouth[from], b = mouth[to];
   const start = last?.opening ?? 1;
   if (!last && (a === b || [a,b].includes('mouth_expr_laugh') && [a,b].includes('mouth_closed_smirk_line'))) return null;
   const vowels = ['mouth_form_I_grin','mouth_form_U_O_shape'];

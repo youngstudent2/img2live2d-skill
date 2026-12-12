@@ -1,0 +1,8 @@
+{
+  "audio_bundle.mjs": "ea4cc2b0f41e915901e1a904eb99d79b3e238c19b3f9fb43e94e7f1586260f1c",
+  "yamnet.tflite": "4d8b4a53282dc83ef04e3e7dbc4fbc98082e34e44ed798e16c3a0cdd4c584faf",
+  "wasm/audio_wasm_internal.js": "9f8d59a241abaa0d3b69dad5a094b843e9f0fdf6d2b7349d3d40541e9679725e",
+  "wasm/audio_wasm_internal.wasm": "a57c300fa8fe6756396c1718ddbe4d134e1361e973087ce192bcdab3eea528d1",
+  "wasm/audio_wasm_nosimd_internal.js": "b9cd5366d4b460d58f151b02ce0ec5784e13130ffb67396cbb532a52ad14c966",
+  "wasm/audio_wasm_nosimd_internal.wasm": "cdd5c603a5225d85dbb30944fa1e66c46a76790ec246682c4f3d88c571b5a3a6"
+}

@@ -4,6 +4,7 @@ import { CommercialRigSolver } from '../engine/rig-solver.js';
 import { PixelAttributionInspector, canvas4KToScreen, screenToCanvas4K } from '../engine/pixel-inspector.js';
 import { SSRIdleDriver, VowelMicLipSync, WebcamFaceTracker } from '../engine/tracking.js';
 import { createDemoRecorder } from './demo-recorder.js';
+import { LiveExpression } from '../engine/live-expression.js';
 
 const PARAM_SPECS = [
   { key: 'angleX', label: '头部左右转 AngleX (±42°)', min: -42, max: 42, step: 0.5, def: 0 },
@@ -62,11 +63,20 @@ const EXPRESSIONS = {
   vowelUO: { ...BASE_EXPR_ZERO, jawDamping: 0.87, eyeOpenL: 0.90, eyeOpenR: 0.96, eyeSmile: 0.28, browLY: 0.38, browRY: -0.10, browAngle: 0.24, mouthOpen: 0.78, mouthForm: -0.92, shyBlush: 0.38, angleZ: -10 },
   grin:    { ...BASE_EXPR_ZERO, jawDamping: 0.83, mouthOpen: 0.52, mouthForm: 0.95, eyeSmile: 0.45 },
   pout:    { ...BASE_EXPR_ZERO, mouthForm: -0.78, mouthMood: -0.82, cheekPuff: 0.52 },
+  smirk:   { ...BASE_EXPR_ZERO, jawDamping: 0.76, eyeOpenL: 0.80, eyeOpenR: 0.98, eyeSmile: 0.24, browLY: -0.17, browRY: 0.38, mouthX: 0.36, mouthMood: 0.23, mouthForm: 0.55, angleZ: -4 },
+  holdSmile: { ...BASE_EXPR_ZERO, eyeOpenL: 0.58, eyeOpenR: 0.58, eyeSmile: 0.77, browLY: 0.13, browRY: 0.13, mouthMood: 0.26, mouthForm: 0.54, cheekPuff: 0.19, shyBlush: 0.14 },
+  deadpan: { ...BASE_EXPR_ZERO, eyeOpenL: 0.50, eyeOpenR: 0.50, browLY: -0.18, browRY: -0.18, browAngle: -0.05, mouthForm: 0.02, mouthMood: -0.10, angleY: -3 },
+  puzzled: { ...BASE_EXPR_ZERO, jawDamping: 0.83, eyeOpenL: 1.02, eyeOpenR: 0.83, browLY: 0.58, browRY: -0.18, browAngle: 0.20, mouthOpen: 0.14, mouthForm: -0.37, mouthX: -0.10, angleZ: 11 },
+  disdain: { ...BASE_EXPR_ZERO, eyeOpenL: 0.63, eyeOpenR: 0.54, browLY: -0.34, browRY: -0.22, browAngle: -0.48, mouthX: -0.24, mouthForm: -0.30, mouthMood: -0.56, angleY: 5, angleZ: -6 },
+  giggle:  { ...BASE_EXPR_ZERO, jawDamping: 0.80, eyeOpenL: 0.43, eyeOpenR: 0.51, eyeSmile: 0.78, browLY: 0.20, browRY: 0.28, mouthOpen: 0.21, mouthForm: 0.53, mouthMood: 0.34, mouthX: 0.12, shyBlush: 0.18, angleZ: 5 },
+  laughEyes: { ...BASE_EXPR_ZERO, eyeOpenL: 0.0, eyeOpenR: 0.0, eyeSmile: 1.0, browLY: 0.20, browRY: 0.20, browAngle: 0.18, mouthOpen: 0.40, mouthForm: 0.30, mouthMood: 0.27, laughWeight: 1, shyBlush: 0.18, angleY: 4 },
 };
 
 // The artwork visible at rest in each button pose. Direct voice and webcam
 // input keep using the continuous phoneme controls in the solver.
 const PRESET_MOUTH = {
+  smirk: 'mouth_closed_smirk_line', holdSmile: 'mouth_closed_smirk_line', deadpan: 'mouth_closed_smirk_line',
+  puzzled: 'mouth_cavity_mask', disdain: 'mouth_form_pout', giggle: 'mouth_cavity_mask', laughEyes: 'mouth_expr_laugh',
   smug: 'mouth_closed_smirk_line', shy: 'mouth_closed_smirk_line', blink: 'mouth_closed_smirk_line',
   joy: 'mouth_cavity_mask', wink: 'mouth_cavity_mask', lean: 'mouth_cavity_mask', blep: 'mouth_cavity_mask',
   angry: 'mouth_form_pout', sad: 'mouth_form_pout', puff: 'mouth_form_pout', pout: 'mouth_form_pout',
@@ -280,9 +290,12 @@ async function boot() {
 
   let physics = new CommercialLive2DPhysics();
   const solver = new CommercialRigSolver(rigData, renderer);
-  const idleDriver = new SSRIdleDriver();
+  const idleDriver = new SSRIdleDriver(EXPRESSIONS);
+  let showcaseTime = 0;
+  let beforeShowcase = null;
   const mic = new VowelMicLipSync();
   const cam = new WebcamFaceTracker();
+  const performanceMixer = new LiveExpression();
 
   const totalTris = renderer.orderedLayers.reduce((acc, m) => acc + m.triCount / 3, 0);
   document.getElementById('meta-layer-count').textContent = `${rigData.layers.length} 图层`;
@@ -464,6 +477,15 @@ async function boot() {
   });
 
   function setDriveMode(mode) {
+    if (driveMode !== 'idle' && mode === 'idle') {
+      beforeShowcase = { ...targetParams };
+      showcaseTime = 0;
+    } else if (driveMode === 'idle' && mode !== 'idle') {
+      if (beforeShowcase) Object.assign(targetParams, beforeShowcase);
+      targetParams.laughWeight = exprOffset.laughWeight;
+      targetParams.jawDamping = exprOffset.jawDamping;
+      beforeShowcase = null;
+    }
     driveMode = mode;
     document.querySelectorAll('#drive-mode-seg .seg-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.mode === mode);
@@ -547,6 +569,8 @@ async function boot() {
     targetParams.laughWeight = exprOffset.laughWeight;
     targetParams.jawDamping = exprOffset.jawDamping;
     document.querySelectorAll('.expr-btn').forEach((b) => b.classList.toggle('active', b.dataset.expr === name));
+    const extraSelected = document.querySelector('#extra-expressions .active');
+    document.getElementById('more-expressions').textContent = extraSelected ? extraSelected.textContent + ' ▴' : '更多表情 ▴';
     // Isolate preset clicks on bottom HUD dock from inheriting extreme bottom-edge cursor Pitch Down!
     pointer.inside = false;
     pointer.nx = 0;
@@ -569,6 +593,22 @@ async function boot() {
     emotionDock.append(button);
   }
   document.querySelectorAll('.expr-btn').forEach((b) => b.addEventListener('click', () => applyExpression(b.dataset.expr)));
+  const more = document.getElementById('more-expressions');
+  const extra = document.getElementById('extra-expressions');
+  const toggleExtras = show => {
+    extra.hidden = !show;
+    more.setAttribute('aria-expanded',String(show));
+  };
+  more.onclick = () => toggleExtras(extra.hidden);
+  extra.addEventListener('click', e => {
+    if (e.target.closest('.expr-btn')) toggleExtras(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !extra.hidden) { toggleExtras(false); more.focus(); }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!extra.hidden && !extra.contains(e.target) && !more.contains(e.target)) toggleExtras(false);
+  });
   document.getElementById('btn-reset-params').addEventListener('click', () => {
     for (const s of PARAM_SPECS) { targetParams[s.key] = s.def; params[s.key] = s.def; }
     applyExpression('smug');
@@ -702,6 +742,8 @@ async function boot() {
   const stateEl = document.getElementById('speech-state');
   const meter = document.getElementById('speech-meter');
   const preview = document.getElementById('btn-try-speech');
+  const autoExpression = document.getElementById('auto-expression');
+  const smileMeter = document.getElementById('live-expression');
   const trim = document.getElementById('mic-trim');
   const gain = document.getElementById('mic-gain');
   gain.oninput = () => {
@@ -1202,7 +1244,8 @@ async function boot() {
       targetParams.gloom = exprOffset.gloom ?? 0;
       targetParams.tearAmt = exprOffset.tearAmt ?? 0;
     } else if (driveMode === 'idle') {
-      const idl = idleDriver.sample(t);
+      const idl = idleDriver.sample(showcaseTime);
+      showcaseTime = (showcaseTime + dt) % 20;
       Object.assign(targetParams, idl);
       const idlEs = idl.eyeSmile ?? 0;
       targetParams.eyeSmileL = idl.eyeSmileL ?? idlEs;
@@ -1214,29 +1257,19 @@ async function boot() {
     const face = cam.active ? cam.update(now) : null;
     const audio = mic.active ? mic.sample(now) : previewSample(dt);
     const live = Boolean(face || audio);
-    const goal = live ? { ...targetParams } : targetParams;
-    if (face) {
-      Object.assign(goal, face);
-      goal.bodyAngleX = clamp(face.angleX * 0.52, -28, 28);
-      goal.bodyAngleZ = clamp(face.angleZ * 0.54, -24, 24);
-    }
-    if (audio) {
-      const voice = clamp(audio.open / 0.14, 0, 1);
-      const hasFace = face && cam.tracked;
-      // Follow visible articulation during quiet stretches. Do not take
-      // the max of two independently amplified inputs on every frame.
-      goal.mouthOpen = hasFace ? lerp(face.mouthOpen, audio.open, 0.68 * voice) : audio.open;
-      goal.mouthForm = lerp(hasFace ? face.mouthForm : 0.25, audio.form, hasFace ? voice * 0.44 : voice);
-    }
+    const trackedFace = face && cam.tracked ? face : null;
+    if (!live || (!trackedFace && !audio)) performanceMixer.reset();
+    // Preserve the selected dock preset for exit. A live input during SSR
+    // uses this beat's actual pose, never the preset selected before entry.
+    const showcase = driveMode === 'idle';
+    const goal = live ? performanceMixer.resolve(targetParams, showcase ? idleDriver.active : currentExpression,
+      showcase ? targetParams : exprOffset,
+      trackedFace || (!audio ? face : null), trackedFace ? cam.scores : null, audio, dt, autoExpression.checked) : targetParams;
     // Phrase ownership spans brief closures. Never pin the jaw open for
     // the duration of a phrase or bring back a tongue-out pose mid-word.
     if (!live) speakingUntil = -Infinity;
     else if (goal.mouthOpen > 0.075) speakingUntil = now + 125;
     const speaking = live && (!!audio?.speaking || now < speakingUntil);
-    if (speaking && audio) {
-      for (const key of ['tongueOut', 'cheekPuff', 'mouthShrug', 'mouthX']) goal[key] *= face ? 0.28 : 0;
-      goal.mouthMood *= 0.18;
-    }
 
     // Ease into a dock change so the first frame doesn't take most of a head turn.
     // Normal tracking and slider response resume once the new preset has settled.
@@ -1262,18 +1295,42 @@ async function boot() {
     const liveMouth = live || closing || driveMode === 'idle';
     if (live || closing) {
       params.liveSpeech = true;
+      if (live) {
+        params.liveSmile = goal.liveSmile;
+        params.liveLaugh = goal.liveLaugh;
+        params.liveLaughBlend = goal.liveLaughBlend;
+      }
       params.mouthOpen = clamp(params.mouthOpen, 0, face ? 0.60 : 0.54);
       params.mouthForm = clamp(params.mouthForm, -0.65, 0.68);
     } else if (params.liveSpeech) {
       delete params.liveSpeech;
+      delete params.liveLaugh;
+      delete params.liveLaughBlend;
+      delete params.liveSmile;
     }
+    const liveLabel = !live ? '' : params.liveLaugh ? '大笑' :
+      trackedFace ? '笑意 ' + Math.round(params.liveSmile*100) + '%' :
+      audio?.laughStatus || '';
+    if (smileMeter.textContent !== liveLabel) smileMeter.textContent = liveLabel;
     if (liveMouth) mouthSwitch = null;
     params.mouthHandoff = advanceMouthSwitch(dt);
+    if (showcase && !live && !closing) {
+      // Exchange the lip drawings on a shared closed line, just like a
+      // dock selection. Measure the eased weights so release works at any fps.
+      const cues = [['vowelA', params.laughWeight], ['puff', params.cheekPuff],
+                    ['blep', params.tongueOut], ['joy', params.mouthOpen / EXPRESSIONS.joy.mouthOpen]];
+      const [id, weight] = cues.find(([,v])=>v>.006) ?? ['smug',0];
+      if (id !== 'smug' && weight < .40) {
+        const outgoing = weight < .085;
+        const u = clamp(outgoing ? (.085-weight)/.079 : (weight-.085)/.315, 0, 1);
+        params.mouthHandoff = {family:PRESET_MOUTH[outgoing ? 'smug' : id],opening:u*u*(3-2*u)};
+      }
+    }
     for (const key of ['laughWeight', 'jawDamping']) {
       // Lip articulation must never drag the entire chin down, even on the
       // first loud frame or after switching away from a laughing preset.
       params[key] = live || closing ? (key === 'jawDamping' ? 0.91 : 0)
-        : lerp(params[key], driveMode === 'idle' ? 0 : targetParams[key], r2);
+        : lerp(params[key], targetParams[key], r2);
     }
 
     displaySpeech(live, speaking);
@@ -1350,5 +1407,5 @@ async function boot() {
   }
 }
 
-export { EXPRESSIONS };
+export { EXPRESSIONS, PRESET_MOUTH };
 if (typeof document !== 'undefined') boot();

@@ -1,390 +1,77 @@
 {
-  "runtime": "PurismCore 1.1.0 ABI v5, offline MOC evaluation + Chromium WebGL2",
+  "modelSha256": "2b7125b8a695bfa902e1199c492e9def9bba0aa5e6bee7421d629e4b0b813779",
+  "textureSha256": {
+    "4096": [
+      "374cebd644c3e4d38e9b13c625f58cad1dccc069c74dc4cf086b987130aeb83e",
+      "9ce6382f7c87e754b96359e4197411a7b98fba74eaad7a0615f45bd80c93b41d",
+      "60db657faacd105e49a58fc47873651b9a58031475c7633104cb94d9175ac65b"
+    ],
+    "2048": [
+      "a54e50bfe489aaaeebd5fec621480784f49aa45d818c91bbd9a76e1df4221dce",
+      "1d81a4b99a65c3c8c1fa5b3c675d9cbfe2564e4327edbe93f6cf1e2f0365e939",
+      "7979726b05fd1919520ce0225e1cc63af8ed96c0de7015bd0ad0e5e91d766b55"
+    ]
+  },
+  "expressionPresets": 23,
+  "accessorySwitches": 2,
+  "boundNumpadKeys": 10,
   "limitations": [
-    "No VTube Studio app, webcam or live physics integrator was run.",
-    "The lock sequence explicitly drives spring outputs. It does not test elapsed-time playback.",
-    "Mixed tracking can diverge from the Web solver. Diagnostic sample maxima are reported separately.",
-    "Pixel differences from the artwork include deliberate rig and composition changes."
+    "Offline pose comparisons cover the shared MOC. The client, camera and live physics were not tested.",
+    "Lower hair meshes still show painted triangle inversions in the probe. Counts include repeated frames.",
+    "Flips including transparent margins increased. This metric does not determine visible artifacts."
   ],
-  "archive": {
-    "v2HotkeysAndMappingsPreserved": true,
-    "sha256": "d932b76568ef8c8cf1e7b780faeb858c5ff1e79464a2d54da985660409eaade1",
-    "bytes": 55808871,
-    "files": 30,
-    "expressionPresets": 16,
-    "accessorySwitches": 2,
-    "boundNumpadKeys": 10,
-    "profiles": [
-      "face",
-      "mouse"
-    ]
-  },
-  "garment": {
-    "bowMeshes": 7,
-    "samples": 470,
-    "invertedTriangleSamples": 6,
-    "paintedInversionsIncluding2pxBorder": 0,
-    "ignoreBaseTriangleAreaBelowPx2": 0.5,
-    "maxBroochKnotSeparationPx": 0.0,
-    "bodyPitchSweep": {
-      "samples": 6,
-      "visibleMaxPx": 0.75012,
-      "worstPose": "Sweep BodyAngleY -16.5",
-      "worstMesh": "suspender_R_strap",
-      "faceMaxPx": 0.00015,
-      "sideLocksMaxPx": 0.00026,
-      "wristsMaxPx": 0.30818,
-      "maxOpacityDelta": 0
-    }
-  },
-  "hairMotion": {
-    "modelSha256": "4efd42b4c63ef8009e4ca021a4a8597d20309a1af841f86807de090e5a5eb3f5",
-    "physicsSha256": "020531a2dafce1eab3d4a0b9ecf5caaa232cd8cdcedee02f68c514f39303e6cf",
-    "independentLinks": [
-      "BangsX",
-      "BangsY",
-      "HimeL",
-      "HimeR",
-      "BraidL",
-      "BraidR",
-      "TwinTailL1",
-      "TwinTailL2",
-      "TwinTailR1",
-      "TwinTailR2",
-      "HairRibbon"
-    ],
-    "method": "Mouse target replay using Web spring outputs. PurismCore evaluates each pose twice with and without the 11 hair channels. This does not emulate the VTS physics integrator or camera smoothing.",
-    "units": "Maximum vertex distance in native canvas pixels between each pair.",
-    "fps": 30,
-    "stopSeconds": 7,
-    "sequences": {
-      "smooth": {
-        "frames": 286,
-        "locks": {
-          "peakPx": 86.85737,
-          "peakFrame": 156,
-          "lastHalfSecondMaxPx": 47.51278
-        },
-        "tails": {
-          "peakPx": 264.56168,
-          "peakFrame": 170,
-          "lastHalfSecondMaxPx": 54.66028
-        }
-      },
-      "rapid": {
-        "frames": 286,
-        "locks": {
-          "peakPx": 82.40642,
-          "peakFrame": 92,
-          "lastHalfSecondMaxPx": 19.75336
-        },
-        "tails": {
-          "peakPx": 238.56304,
-          "peakFrame": 121,
-          "lastHalfSecondMaxPx": 64.33782
-        }
-      }
-    }
-  },
-  "rig": {
-    "webLayers": 265,
-    "sourceAtlases": 12,
-    "skippedPlaceholders4x4": [
-      "back_body_ambient_shadow",
-      "skirt_lace_hem_C",
-      "face_blush_L_base",
-      "face_cheek_highlights",
-      "mouth_lip_upper_skin_mask",
-      "mouth_lip_lower_skin_mask"
-    ],
-    "jawDrawables": 3,
-    "extraMetalHighlights": 8,
-    "mergedShadows": [
-      [
-        "leg_R_garter_strap_shadow_mul",
-        "leg_R_garter_tails_shadow_mul",
-        "leg_R_garter_bow_L_shadow_mul",
-        "leg_R_garter_bow_R_shadow_mul",
-        "leg_R_garter_bow_knot_shadow_mul"
-      ]
-    ],
-    "nativeAtlases": 3
-  },
-  "core": {
-    "valid": true,
-    "abiVersion": "0x05010000",
-    "mocVersion": 5,
-    "consistent": 1,
-    "lastError": 0,
-    "canvas": {
-      "width": 2304,
-      "height": 3456,
-      "originX": 1152,
-      "originY": 1728,
-      "ppu": 1728
+  "archives": {
+    "kouhai_v3_VTS_share.zip": {
+      "model": "kouhai_v3_live_braid",
+      "profile": "2bee4bbd983b534a8742b7cce0ebf820",
+      "bindings": 27,
+      "hotkeys": 25,
+      "textureSize": 4096,
+      "entries": 34,
+      "sourceSha256": "34ea062a612bfb80d3fd4a3f076765b301ec70a0de7f961923ff75cb395136b8",
+      "sha256": "85a1c6de2a8fca391bce5e37a01d92aa6ddff15567bc010791df63b3e31c5713",
+      "bytes": 49530793,
+      "files": 37,
+      "physicsSha256": "46e8c406dc9f9a6e75eed56d739112bdae4e48a5520f0fbe11135c52af30afbb"
     },
-    "parameters": 48,
-    "parts": 13,
-    "drawables": 265,
-    "totalVerts": 23964,
-    "totalIndices": 116418,
-    "nanVerts": 0
-  },
-  "parity": {
-    "samples": 470,
-    "failures": [],
-    "samplesWithVertexLimits": {
-      "visible": 387,
-      "core": 6,
-      "all": 1
+    "kouhai-vts-2k.zip": {
+      "model": "kouhai_v3_live_braid_2k",
+      "profile": "1e201c5f4fa353e5a24bc572d45e73ae",
+      "bindings": 27,
+      "hotkeys": 25,
+      "textureSize": 2048,
+      "entries": 34,
+      "sourceSha256": "708b95b01b07808b6144825b451385da65edce7a5bc937d771a07fbfa40279d7",
+      "sha256": "b5a20f69681bd9c3a35ada39fb3b558765e3749465456cb44f97db88315873e7",
+      "bytes": 29442000,
+      "files": 37,
+      "physicsSha256": "46e8c406dc9f9a6e75eed56d739112bdae4e48a5520f0fbe11135c52af30afbb"
     },
-    "withoutGeneralVertexLimit": 76,
-    "unit": "Canvas pixels, each native vertex vs Web solver at matched inputs",
-    "groups": {
-      "Neutral": {
-        "samples": 1,
-        "visibleMaxPx": 0.00018,
-        "worstPose": "Neutral",
-        "worstMesh": "bang_center_main",
-        "faceMaxPx": 0.0001,
-        "sideLocksMaxPx": 0.00017,
-        "wristsMaxPx": 6e-05,
-        "maxOpacityDelta": 0
-      },
-      "Studio": {
-        "samples": 64,
-        "visibleMaxPx": 0.5472,
-        "worstPose": "Studio wink",
-        "worstMesh": "twintail_R_strand_02_base",
-        "faceMaxPx": 0.24731,
-        "sideLocksMaxPx": 0.54457,
-        "wristsMaxPx": 0.32026,
-        "maxOpacityDelta": 0.00422
-      },
-      "Roll sequence": {
-        "samples": 61,
-        "visibleMaxPx": 1.06572,
-        "worstPose": "Roll sequence 11",
-        "worstMesh": "arm_R_upper_sleeve",
-        "faceMaxPx": 0.13923,
-        "sideLocksMaxPx": 0.61583,
-        "wristsMaxPx": 0.53115,
-        "maxOpacityDelta": 0.0
-      },
-      "Yaw sequence": {
-        "samples": 61,
-        "visibleMaxPx": 1.12905,
-        "worstPose": "Yaw sequence 11",
-        "worstMesh": "side_braid_L",
-        "faceMaxPx": 0.55086,
-        "sideLocksMaxPx": 1.12905,
-        "wristsMaxPx": 0.90189,
-        "maxOpacityDelta": 0.057122
-      },
-      "Lock sequence": {
-        "samples": 61,
-        "visibleMaxPx": 4.61716,
-        "worstPose": "Lock sequence 38",
-        "worstMesh": "bang_center_main",
-        "faceMaxPx": 0.78162,
-        "sideLocksMaxPx": 2.80748,
-        "wristsMaxPx": 0.38581,
-        "maxOpacityDelta": 0.0
-      },
-      "Cursor": {
-        "samples": 8,
-        "visibleMaxPx": 7.55747,
-        "worstPose": "Cursor BR",
-        "worstMesh": "cardigan_flap_R_main",
-        "faceMaxPx": 3.52527,
-        "sideLocksMaxPx": 6.38359,
-        "wristsMaxPx": 3.52547,
-        "maxOpacityDelta": 0.066774
-      },
-      "Tracking": {
-        "samples": 3,
-        "visibleMaxPx": 29.76641,
-        "worstPose": "Tracking right/down",
-        "worstMesh": "arm_R_forearm_sleeve",
-        "faceMaxPx": 23.65281,
-        "sideLocksMaxPx": 11.70737,
-        "wristsMaxPx": 8.28079,
-        "maxOpacityDelta": 0.131544
-      }
+    "kouhai-vbridger.zip": {
+      "model": "kouhai_v3_vb_braid",
+      "profile": "81fd0a4ae64a5bec8826dfaca1cfb8b7",
+      "bindings": 28,
+      "hotkeys": 25,
+      "textureSize": 4096,
+      "entries": 34,
+      "sourceSha256": "fa633d0be8f82635726ce06fa4927cb7b9d3877cc7662ac8614557d5b7208229",
+      "sha256": "427b01925ecb9cf3c994bab50674db8ad72d7813ec49ac4b455bddbaf89e93f0",
+      "bytes": 49530769,
+      "files": 37,
+      "physicsSha256": "46e8c406dc9f9a6e75eed56d739112bdae4e48a5520f0fbe11135c52af30afbb"
+    },
+    "kouhai-vbridger-2k.zip": {
+      "model": "kouhai_v3_vb_braid_2k",
+      "profile": "687b728e49f25dacb3b4871028f2c2d3",
+      "bindings": 28,
+      "hotkeys": 25,
+      "textureSize": 2048,
+      "entries": 34,
+      "sourceSha256": "37c6952a0a25a624400596cd58f72eafd641254f8bf1986946aa19c27ad9ba5d",
+      "sha256": "e39951d4fd00be789862db7b2f63a7b13d48d17092f0a41be13c2099a1a1c344",
+      "bytes": 29441983,
+      "files": 37,
+      "physicsSha256": "46e8c406dc9f9a6e75eed56d739112bdae4e48a5520f0fbe11135c52af30afbb"
     }
-  },
-  "landmarks": {
-    "definition": "Maximum distance from the first named ArtMesh at a shared rest-space point",
-    "pins": [
-      [
-        [
-          1004,
-          1400
-        ],
-        [
-          "bang_outer_L",
-          "bang_inner_L"
-        ]
-      ],
-      [
-        [
-          1421,
-          1400
-        ],
-        [
-          "hime_lock_R_base",
-          "bang_outer_R",
-          "bang_inner_R"
-        ]
-      ]
-    ],
-    "current": {
-      "mocSha256": "4efd42b4c63ef8009e4ca021a4a8597d20309a1af841f86807de090e5a5eb3f5",
-      "poses": [
-        {
-          "yaw": 0,
-          "roll": -30,
-          "leftPx": 0.0045,
-          "rightPx": 0.1333
-        },
-        {
-          "yaw": 0,
-          "roll": -15,
-          "leftPx": 0.0452,
-          "rightPx": 0.3496
-        },
-        {
-          "yaw": 0,
-          "roll": 0,
-          "leftPx": 0.0,
-          "rightPx": 0.0001
-        },
-        {
-          "yaw": 0,
-          "roll": 15,
-          "leftPx": 0.1626,
-          "rightPx": 0.3103
-        },
-        {
-          "yaw": 0,
-          "roll": 30,
-          "leftPx": 0.0642,
-          "rightPx": 0.2074
-        },
-        {
-          "yaw": -42,
-          "roll": 0,
-          "leftPx": 0.0,
-          "rightPx": 0.0579
-        },
-        {
-          "yaw": -21,
-          "roll": 0,
-          "leftPx": 0.0,
-          "rightPx": 0.0289
-        },
-        {
-          "yaw": 21,
-          "roll": 0,
-          "leftPx": 0.0001,
-          "rightPx": 0.0289
-        },
-        {
-          "yaw": 42,
-          "roll": 0,
-          "leftPx": 0.0001,
-          "rightPx": 0.058
-        }
-      ]
-    }
-  },
-  "render": {
-    "crossReferenceErrors": [],
-    "expressions": [
-      "smug",
-      "joy",
-      "angry",
-      "sad",
-      "vowelA",
-      "lean",
-      "puff",
-      "blep",
-      "shock",
-      "shy",
-      "wink",
-      "blink",
-      "vowelI",
-      "vowelUO",
-      "grin",
-      "pout"
-    ],
-    "neutralRgbMae255": 5.03773,
-    "wristTest": "Pixels changing by >= 12/255 in any RGB channel with only the named hand mesh muted",
-    "cropSize": [
-      440,
-      189
-    ],
-    "handPixelCounts": [
-      {
-        "label": "Neutral",
-        "L": 1180,
-        "R": 1076
-      },
-      {
-        "label": "AngleX -42",
-        "L": 1054,
-        "R": 1236
-      },
-      {
-        "label": "AngleX 42",
-        "L": 1268,
-        "R": 919
-      },
-      {
-        "label": "AngleY -38",
-        "L": 902,
-        "R": 902
-      },
-      {
-        "label": "AngleY 38",
-        "L": 1355,
-        "R": 1117
-      },
-      {
-        "label": "AngleZ -38",
-        "L": 74,
-        "R": 955
-      },
-      {
-        "label": "AngleZ 38",
-        "L": 1141,
-        "R": 94
-      },
-      {
-        "label": "BodyLeanZ 1",
-        "L": 1180,
-        "R": 1010
-      },
-      {
-        "label": "Cursor TL",
-        "L": 1029,
-        "R": 1000
-      },
-      {
-        "label": "Cursor TR",
-        "L": 988,
-        "R": 816
-      },
-      {
-        "label": "Cursor BL",
-        "L": 812,
-        "R": 758
-      },
-      {
-        "label": "Cursor BR",
-        "L": 561,
-        "R": 791
-      }
-    ]
   }
 }

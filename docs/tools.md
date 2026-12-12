@@ -185,3 +185,24 @@ python skills/img2live2d/scripts/vts_api_client.py verify --model-dir ./my_rig/e
 - [11 · 动态交付验收 / Studio delivery](../skills/img2live2d/references/11_studio_delivery.md)
 - [12 · 实时说话与口型 / Live speech](../skills/img2live2d/references/12_live_speech.md)
 - [13 · 自动绑骨、蒙皮与接缝 / Skinning, IK and Glue](../skills/img2live2d/references/13_skeleton.md)
+
+## 动态接缝与图层归属
+
+在仓库根目录运行以下两个合成测试。只安装了 Skill 时，在技能目录运行并去掉路径中的 `skills/img2live2d/`。
+
+```sh
+python -B skills/img2live2d/scripts/test_motion_contacts.py
+python -B skills/img2live2d/scripts/test_layer_ownership.py
+```
+
+| 画面问题 | 实际输入与输出 |
+| --- | --- |
+| 转头时颈带或衣领分离，饰品随角度漂移 | [接触轨迹](../skills/img2live2d/references/14_motion_contacts.md#trace-format)给出画面坐标、预期移动方向和允许误差。程序输出最差帧、当时姿势和偏差。 |
+| 发辫重复、残留发尾或胸针缺失 | [图层归属](../skills/img2live2d/references/15_layer_ownership_and_showcase.md)使用同姿势的独立图层和预期遮罩，列出异常区域与对应帧。 |
+
+合成测试只验证检查程序。验证自己的角色时，先按文档准备该角色的测量数据。自动演示还应单独检查表情入口、循环和退出。
+
+```sh
+python skills/img2live2d/scripts/verify_motion_contacts.py --trace trace.json --profile profile.json --out contacts.json
+python skills/img2live2d/scripts/verify_layer_ownership.py --manifest ownership.json --out layers.json
+```

@@ -26,6 +26,12 @@ This skill guides your AI assistant through layer separation, inpainting and rig
 
 ---
 
+## What's new in v1.4.0
+
+[Try the 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html) or [download the release](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.0). Turn the model to see how the braids pass under the ribbons. In the local Web Studio, try speech preview and switch from a tearful expression to the automatic showcase. The same presets drive laughter and puffed cheeks. Camera and microphone processing runs locally.
+
+Two new checks help diagnose [duplicate paint and missing details](skills/img2live2d/references/15_layer_ownership_and_showcase.md) and [seams that come apart in motion](skills/img2live2d/references/14_motion_contacts.md). Both include small synthetic tests.
+
 ## Quick start
 
 For automatic layer separation and inpainting, choose one way to access Nano Banana 3.
@@ -77,7 +83,7 @@ For a quick preview, choose T1 or T2. For live tracking in VTube Studio, start w
 
 ## Screenshots
 
-Move the pointer or drag on the stage to make [Little Devil Kouhai](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html) turn her head. In the [expression gallery](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html), play all 16 expressions or hold one angle and compare smiles.
+Move the pointer or drag on the stage to make [Little Devil Kouhai](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html) turn her head. In the [expression gallery](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html), play all 23 expressions or hold one angle and compare smiles.
 
 | Laugh | Pout |
 | :---: | :---: |
@@ -86,7 +92,7 @@ Move the pointer or drag on the stage to make [Little Devil Kouhai](https://youn
 | ![Full character on the web stage](docs/media/full.webp) | ![Deformation mesh for the face, hair and clothes](docs/media/mesh.webp) |
 
 <details>
-<summary>See all 16 expressions from the VTube Studio model</summary>
+<summary>Archive · the original 16 native expressions</summary>
 
 ![Expression sheet rendered offline from the native model](examples/little-devil-kouhai/qa/native-expressions.png)
 
@@ -104,7 +110,8 @@ Move the pointer or drag on the stage to make [Little Devil Kouhai](https://youn
 | :--- | :--- |
 | Inspect the artwork | [Illustration PNG](examples/little-devil-kouhai/assets/master_4k.png) · [265-layer PSD](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-psd.zip) · [Layers and source images](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-materials.zip) |
 | Run the model locally | [Web Studio](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-web.zip) · [Setup](examples/little-devil-kouhai/#web-studio) · [Motion tests](examples/little-devil-kouhai/qa/README.md) |
-| Stream with VTube Studio | [Model ZIP](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip) · [Setup and hotkeys](examples/little-devil-kouhai/#vtube-studio) |
+| VTube Studio | [4K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip) · [2K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts-2k.zip) · [Setup and hotkeys](examples/little-devil-kouhai/#vtube-studio) |
+| VBridger | [4K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vbridger.zip) · [2K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vbridger-2k.zip) |
 | Rebuild the model | [Full project](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-full-project.zip) · [Skill](skills/img2live2d/SKILL.md) · [Tools and guides](docs/tools.md) |
 
 [All downloads](https://youngstudent2.github.io/img2live2d-skill/downloads/index.en.html) · [GitHub Releases](https://github.com/youngstudent2/img2live2d-skill/releases/latest) · [SHA-256 checksums](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/SHA256SUMS.txt)
@@ -113,6 +120,6 @@ The VTube Studio package includes a runtime `.moc3` model. An editable Cubism Ed
 
 ## Credits and license
 
-Antigravity created the original skill and led model production. Codex contributed inspection tools, motion tests and rig refinements. [Full credits](examples/little-devil-kouhai/CREDITS.md)
+The illustration was generated with gpt-image-2. Antigravity created the original skill and led model production. Codex contributed inspection tools, motion tests and rig refinements. [Full credits](examples/little-devil-kouhai/CREDITS.md)
 
 The skill, code and docs use the [MIT license](LICENSE). The [artwork and model terms](examples/little-devil-kouhai/LICENSE-ARTWORK.md) allow monetized personal livestreams and **prohibit reselling the model**.

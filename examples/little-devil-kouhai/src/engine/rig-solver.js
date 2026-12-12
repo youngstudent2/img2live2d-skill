@@ -1,6 +1,13 @@
 import {createHair} from './hair.mjs';
 import {createTail} from './tail.mjs';
 import {createSeams} from './seams.mjs';
+import {createHeadRefit} from './head-refit.mjs';
+import {refitHem} from './hem-refit.mjs';
+import {refitStraps} from './strap-refit.mjs';
+import {settleHairSlices} from './hair-join.mjs';
+import {refitJewels} from './jewel-detail.mjs';
+import {refitSleeves} from './sleeve-detail.mjs';
+import {refitEyes,sharedLidLift} from './eyes-refit.mjs';
 /**
  * Commercial V3.2 234-Layer Live2D Rig Solver (Pro VTuber 6-Pillar 3D Perspective Upgrade)
  * Implements ALL 6 commercial Cubism Pro standards:
@@ -77,27 +84,32 @@ function repairContourTriangles({ basePos, curPos, tris }, targetRatio = 1) {
 // Narrow speech slits can bend across a long, nearly horizontal edge of
 // the lip mesh. Distribute each area correction over the three vertices.
 // Moving just the central vertex can push it through the opposite rim.
-function guardSpeechRim({ basePos: p, curPos: q, tris }) {
+// The hair and cloth meshes also have nearly collinear boundary points.
+// Use a small absolute floor there to survive the Float32 position upload.
+function stabilizeThinTriangles({ basePos: p, curPos: q, tris }, cloth = false) {
+  let corrected = false;
   for (let pass = 0; pass < 40; pass++) {
     let fixed = false;
     for (let t = 0; t < tris.length; t += 3) {
       const a = 2 * tris[t], b = 2 * tris[t+1], c = 2 * tris[t+2];
       const rest = (p[b]-p[a]) * (p[c+1]-p[a+1]) - (p[c]-p[a]) * (p[b+1]-p[a+1]);
-      if (Math.abs(rest) < 1) continue;
+      if (Math.abs(rest) < (cloth ? .001 : 1)) continue;
       const xa = q[b+1]-q[c+1], ya = q[c]-q[b];
       const xb = q[c+1]-q[a+1], yb = q[a]-q[c];
       const xc = q[a+1]-q[b+1], yc = q[b]-q[a];
       const area = yc * xb - yb * xc;
-      if (area / rest >= 0.002) continue;
+      if (area / rest >= (cloth ? .04 : .002) && (!cloth || Math.abs(area) >= .08)) continue;
       const norm2 = xa*xa + ya*ya + xb*xb + yb*yb + xc*xc + yc*yc;
-      const k = (0.008 * rest - area) / Math.max(1e-6, norm2);
+      const target = cloth ? Math.sign(rest) * Math.max(.18, .09*Math.abs(rest)) : .008 * rest;
+      const k = (target - area) / Math.max(1e-6, norm2);
       q[a] += xa*k; q[a+1] += ya*k;
       q[b] += xb*k; q[b+1] += yb*k;
       q[c] += xc*k; q[c+1] += yc*k;
-      fixed = true;
+      fixed = corrected = true;
     }
-    if (!fixed) return;
+    if (!fixed) break;
   }
+  return corrected;
 }
 
 // Prepare in rest space, then sample displacement from the pre-guard pose.
@@ -258,14 +270,20 @@ class V3 {
     const kfWeight = params.keyformWeight ?? 1.0;
 
     // Tongue-out organically cracks the lips open so the impish coral tongue emerges cleanly!
-    const rawMOpen = clamp(params.mouthOpen, 0, liveSpeech ? 0.62 : 1);
+    const liveLaugh = liveSpeech && params.liveLaugh === 1 &&
+      this.renderer.layers.get('mouth_expr_laugh')?.def.bbox[2] > 4;
+    const rawMOpen = clamp(params.mouthOpen, 0, liveLaugh ? 0.48 : liveSpeech ? 0.62 : 1);
     const mOpen = clamp(Math.max(rawMOpen, tongueOut * 0.22), 0, 1);
     const mForm = clamp(params.mouthForm, -1, 1);
     // Posed smiles and rounded lips keep most of their motion at the mouth.
     // During speech every syllable should articulate the lips, not stretch
     // the jaw. An active expression may still carry a fading painted laugh.
-    const laughWeight = liveSpeech ? 0 : clamp(params.laughWeight ?? 0, 0, 1);
-    const jawDamping = clamp((params.jawDamping ?? 0) + 0.80 * laughWeight, liveSpeech ? 0.91 : 0, 1);
+    // A deliberate live laugh uses the button's calibrated drawing AND jaw.
+    // Ordinary speech ignores residual preset weights, including a mid-word click.
+    const laughWeight = liveSpeech ? Number(liveLaugh) : clamp(params.laughWeight ?? 0, 0, 1);
+    const laughBlend = liveSpeech ? clamp(params.liveLaughBlend ?? laughWeight,0,1) : 0;
+    const jawDamping = liveSpeech ? .91 - .11*laughBlend :
+      clamp((params.jawDamping ?? 0) + 0.80 * laughWeight, 0, 1);
     const jawOpen = mOpen * (1 - jawDamping);
     const pitchDownAmt = Math.max(0, -pitch);
     const pitchUpAmt = Math.max(0, pitch);
@@ -358,7 +376,7 @@ class V3 {
       x = waistPivot[0] + lx * clamp(1 - bodyX * (lx / 390) * foreshortenK, 0.62, 1.26);
       x += bodyX * (62 + 93 * zDepth) * hNorm;
       if (garment && (bodyX || bodyY)) {
-        const { dx, dy, weight } = this.garmentVolume.projectCloth(px, py, zDepth, bodyX, bodyY);
+        const { dx, dy, weight } = this.garmentVolume.projectCloth(px, py, zDepth, bodyX, bodyY, garment);
         x += (waistPivot[0] + lx + dx * torsoLeanScale - x) * weight;
         y += (pitchChestLiftY + dy * torsoLeanScale) * weight;
       }
@@ -371,7 +389,7 @@ class V3 {
       // Expressive S-curve upper torso lean around waist pivot!
       return rot2D(x, y, lx0, ly0, bodyZRad * (0.36 + 0.64 * hNorm));
     };
-    const xformGarment = (px, py, depth) => xformTorso(px, py, depth, true);
+    const xformGarment = (px, py, depth, panel = 'seam') => xformTorso(px, py, depth, panel);
 
     // Neck-Head exact anchor evaluated on deformed torso center (zDepth=0.50)
     const [headAnchorX, headAnchorY] = xformTorso(headPivot[0], headPivot[1], 0.50);
@@ -476,7 +494,7 @@ class V3 {
       }
       // The closing mouth intentionally gets much thinner than the
       // ordinary contour guard allows. Only repair inverted triangles.
-      if (guardRim === 'lip') guardSpeechRim(ml);
+      if (guardRim === 'lip') stabilizeThinTriangles(ml);
       else if (guardRim) repairContourTriangles(ml, 0.05);
       ml.uploadPositions();
     };
@@ -646,7 +664,7 @@ class V3 {
     deform('cardigan_back_lining', (i, u, v, bx, by) => {
       const side = bx < 1152 ? -1 : 1;
       const sw = side < 0 ? phys.cardiganL : phys.cardiganR;
-      const [tx, ty] = xformGarment(bx, by, 0.72);
+      const [tx, ty] = xformGarment(bx, by, 0.72, 'lining');
       const vg = clamp((by - 1060) / 1480, 0, 1);
       return [tx + (sw * 52 + bodyX * 22) * vg * vg, ty - Math.abs(sw) * 5 * vg];
     });
@@ -657,7 +675,7 @@ class V3 {
     ];
     const blouseBox = this.renderer.layers.get('shirt_torso_base')?.def.bbox;
     const attachedBlouse = (bx, by, depth) => {
-      const upper = xformGarment(bx, by, depth);
+      const upper = xformGarment(bx, by, depth, 'blouse');
       if (!blouseBox) return upper;
       const [, top, width, height] = blouseBox;
       // The tucked hem arches upward at both hips. Cloth, its buttons and
@@ -681,7 +699,7 @@ class V3 {
       const cy0 = ref ? ref.def.bbox[1] : 1080;
       const ch = ref ? (ref.def.bbox[3] || 1470) : 1470;
       const vg = clamp((by - cy0) / ch, 0, 1);
-      const [tx, ty] = xformGarment(bx, by, 0.86);
+      const [tx, ty] = xformGarment(bx, by, 0.86, 'knit');
       const drapeX = (swayVal * 68 + side * breath * 10.5 + bodyX * 32 * (1 + side * 0.35)) * vg * vg;
       const drapeY = -Math.abs(swayVal) * 7.5 * vg;
       return [tx + drapeX, ty + drapeY];
@@ -700,7 +718,7 @@ class V3 {
         const free = smoothstep(0.25, 2.1, v);
         const loop = smoothstep(0.14, 1, Math.abs(u)) * (1 - free);
         const depth = 1.22 - 0.36 * free - 0.18 * loop;
-        const [x, y] = xformGarment(bx, by, depth);
+        const [x, y] = xformGarment(bx, by, depth, 'tie');
         return [
           x + phys.chestBow.x * (10 + 14 * loop + 50 * free) + breath * 4 * u,
           y + phys.chestBow.y * (6 + 6 * free) - Math.abs(phys.chestBow.x) * 8 * free,
@@ -1152,16 +1170,19 @@ class V3 {
         let y = by;
         const relX = clamp((bx - ecx) / ((ew || 1) * 0.5), -1, 1);
         const archBell = 1.0 - relX * relX * 0.68;
-        const smileArchUp = lowerSmileVal * 18.0 * archBell;
+        const smileArchUp = sharedLidLift(relX, openVal, lowerSmileVal);
 
         if (mode === 'sclera') {
           // 80% upper boundary drops to closeY; 20% lower boundary rises (+ extra EyeSmile lower-lid push!)
           const dy = by - closeY;
           if (dy < 0) {
-            y = closeY + dy * lidY;
+            y = closeY + dy * lidY * (1 - .27 * (1 - smoothstep(.18,.58,openVal)));
           } else {
             y = closeY + dy * (0.20 + 0.80 * Math.min(1, openVal));
-            y -= (mOpen * 4.0 + smileArchUp) * clamp(dy / (sh * 0.35 || 1), 0, 1);
+          }
+          if (smileArchUp || mOpen) {
+            const lowerWeight = smoothstep(.08,.64,(by - sy0) / (sh || 1));
+            y -= (mOpen * 4.0 + smileArchUp) * (closeAmt + (1-closeAmt)*lowerWeight);
           }
         } else if (mode === 'upperLash' || mode === 'outerWing' || mode === 'crease') {
           // Round 30: Outer crimson wing flattens cleanly into closed lash (flatComp=0.14) & fades on yaw blinks -> ZERO crimson peek on S06_5!
@@ -1346,7 +1367,7 @@ class V3 {
       ? (1 - smoothstep(0.45, 0.75, Math.abs(mForm - 0.10)))
         * (1 - blepOp) * (1 - smoothstep(0.15, 0.40, cheekPuff)) : 0;
     const laughSelect = smoothstep(0.012, 0.16, laughWeight);
-    const laughMix = paintedWeight('mouth_expr_laugh', Math.max(smoothstep(0.46, 0.78, mOpen),
+    const laughMix = liveLaugh ? livePart : paintedWeight('mouth_expr_laugh', Math.max(smoothstep(0.46, 0.78, mOpen),
       laughSelect * smoothstep(0.006, 0.045, mOpen)) * laughEligible);
     const poutDriver = Math.max(smoothstep(0.32, 0.68, poutMouthW), smoothstep(0.28, 0.64, cheekPuff),
       smoothstep(0.45, 0.75, uWeight) * (1 - smoothstep(0.05, 0.16, mOpen)));
@@ -1354,7 +1375,7 @@ class V3 {
     // Near closure only the resting line and the folding painted smile meet.
     // Reintroducing the speech cavity here draws a second mouth above the lip.
     const laughClosing = smoothstep(0.006, 0.04, laughWeight) * (1 - smoothstep(0.10, 0.24, mOpen)) * laughEligible;
-    const modularMix = handoff ? openMouthOp : clamp(1 - roundMix - grinMix - Math.max(laughMix, laughClosing), 0, 1);
+    const modularMix = liveLaugh ? 0 : handoff ? openMouthOp : clamp(1 - roundMix - grinMix - Math.max(laughMix, laughClosing), 0, 1);
     const contactInk = handoff ? 1 - smoothstep(0.08, 0.34, handoff.opening) : 0;
 
     const mRef = this.renderer.layers.get('mouth_cavity_mask') || this.renderer.layers.get('mouth_closed_smirk_line');
@@ -1401,6 +1422,9 @@ class V3 {
       // ink, so a quiet syllable cannot reveal two separate mouths. Match
       // all interior pieces to the same rim before applying head rotation.
       const liveRelease = 1 - (1 - clamp((mOpen - 0.012) / 0.46, 0, 1)) ** 2;
+      // Carry a downward corner through the entire open mouth, including
+      // teeth and tongue. Sharing this warp keeps the fang on the same rim.
+      const frown = liveSpeech && !liveLaugh ? smoothstep(.09,.73,-(params.mouthMood ?? 0)) : 0;
       const lipRound = liveSpeech ? smoothstep(0.08, 0.75, uWeight) * (1 - blepOp) : 0;
       // Cylindrical mouth helper + Round 20 Tier-3 Open-Mouth Diagonal Shear & Internal Oral Cavity Depth Shear!
       const warpMouthCyl = (bx, by, sx, sy, yOff, depth, isInnerCavity = false, isUpperLip = false) => {
@@ -1416,13 +1440,26 @@ class V3 {
         const mouthPitchSphY = -dPitchDown * 14.0 - dPitchUp * 8.0;
         let x = mcx + dx + mouthShiftX;
         let y = topY + relY + yOff + pitchArcY + shrugArchY + mouthShiftY + mouthPitchSphY + diagYP * dx * 0.14;
-        if (liveSpeech && liveRelease < 1) {
+        if (frown > 0) {
+          const q = clamp((bx-mcx)/74,-1,1);
+          y += frown * (31*q*q + 6*q - 7) * (.66 + .34*liveRelease);
+        }
+        if (liveSpeech && !liveLaugh && liveRelease < 1) {
           const q = (bx - mcx) / 73;
           const ink = my + 45 - 9 * q - 17 * q * q - 4 * q ** 4;
           const [rx, ry] = restingLip((bx - restLipBounds[0]) / restLipBounds[2], bx, ink);
           x += (rx - x) * (1 - liveRelease);
           y += (ry + (by - my - 42) * 0.035 - y) * (1 - liveRelease);
           depth += (0.98 - depth) * (1 - liveRelease);
+        }
+        // The corrected ink's upper rim sits above the speaking cavity.
+        // Move both rims to the same position before exchanging drawings.
+        // The signed weight is zero at both settled endpoints.
+        const travel = (laughBlend - Number(liveLaugh)) * smoothstep(.035,.43,mOpen);
+        if (travel) {
+          depth += travel*.05;
+          x -= travel * (8 + (x-mcx-mouthShiftX) * (.047+.13*iWeight));
+          y -= travel * (18 - (y-my-mouthShiftY) * .22*iWeight);
         }
         return toHead(x, y, depth, bx, isUpperLip ? mRef.def.bbox : handoffLayer?.def.bbox, isUpperLip ? by : undefined);
       };
@@ -1441,7 +1478,8 @@ class V3 {
           + 8.6 * Math.sin(Math.min(1, Math.abs(uMid)) * Math.PI) * (1.0 - 0.15 * u2)
           - 7.8 * u2 * u2
         );
-        const poutWaveY = poutMouthW * (19.5 * u2 - 9.0 * (1.0 - u2));
+        const poutWaveY = poutMouthW * (19.5 * u2 - 9.0 * (1.0 - u2))
+          + (liveSpeech ? poutMouthW*(32*u2 + 18*uMid - 8) : 0);
         // CheekPuff & MouthShrug cute pursed horizontal/upturned smirk + MouthX asymmetric tilt!
         const puffPinchY = cheekPuff * (10.0 * u2 - 4.0 * (1.0 - u2));
         const shrugWaveY = mouthShrug * (14.0 * u2 - 6.0 * (1.0 - u2));
@@ -1560,7 +1598,7 @@ class V3 {
         const sx = (0.86 + 0.16 * mOpen) * (1 - 0.12 * laughWeight) + 0.10 * laughFold;
         const sy = (0.56 + 0.46 * mOpen) * (1 - 0.34 * laughWeight) * (1 - 0.96 * laughFold);
         return warpMouthCyl(bx + 10 * laughFold, by, sx, sy, restLipY * laughFold, 0.98);
-      });
+      }, liveLaugh && laughMix > 0 && 'lip');
       deform('mouth_form_pout', (i, u, v, bx, by) =>
         warpMouthCyl(bx, by, 1 - cheekPuff * 0.12, 1 + cheekPuff * 0.08, -cheekPuff * 4, 0.98));
     }
@@ -1687,6 +1725,36 @@ class V3 {
     };
     const lockL = makeLock(-1, phys.himeL), lockR = makeLock(1, phys.himeR);
 
+    // The upper braid, temple and outer lock share artwork along the
+    // forehead. Bind that paint to the crown once, then smoothly release
+    // the lower braid to its own pendulum. Extrapolate the last tangent
+    // across the cap boundary instead of clamping every point to its rim.
+    const templeRoot = (x, y, point, weight = 1) => {
+      const t = weight * (1 - smoothstep(746, 1020, y));
+      if (t <= 0) return point;
+      // Near the sloping edge the crown triangles end before the braid
+      // vertices. Extend the displacement from two interior samples.
+      const sample = (v) => {
+        const edge = 701+64*(1-smoothstep(498,715,v));
+        const start = clamp(x,edge,2304-edge);
+        const a = this._evalCrownAnchor(start,v);
+        if (start===x || !a) return a;
+        const step = x<start ? 49 : -49;
+        const b = this._evalCrownAnchor(start+step,v);
+        const k = (x-start)/step;
+        return [a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1])];
+      };
+      const top = sample(Math.min(y, 749));
+      if (!top) return point;
+      if (y > 749) {
+        const inner = sample(654);
+        const f = (y - 749) / 95;
+        top[0] += f * (top[0] - inner[0]);
+        top[1] += f * (top[1] - inner[1]);
+      }
+      return [point[0]+t*(top[0]-point[0]), point[1]+t*(top[1]-point[1])];
+    };
+
     // Front Bangs (5 strands): locked scalp root (v < 0.24 keeps X-pin & bat-clip 100% locked!) -> silky per-root gravity arc (44%-54%) + staggered whip!
     const bangIds = ['bang_outer_L', 'bang_inner_L', 'bang_center_main', 'bang_inner_R', 'bang_outer_R'];
     const bangGravPlumb = [0.54, 0.48, 0.44, 0.48, 0.54];
@@ -1730,7 +1798,9 @@ class V3 {
         const outer = idx === 0 || idx === 4;
         const edge = bx < faceCenter[0] ? 1 - smoothstep(1000, 1090, bx) : smoothstep(1290, 1380, bx);
         const weight = Math.max(smoothstep(1000, 1150, by), (outer ? 1 : edge) * smoothstep(834, 1020, by));
-        return (bx < faceCenter[0] ? lockL : lockR)(bx, by, bang, weight);
+        const posed = (bx < faceCenter[0] ? lockL : lockR)(bx, by, bang, weight);
+        const lateral = idx === 0 ? 1-smoothstep(937,1046,bx) : smoothstep(1298,1403,bx);
+        return outer ? templeRoot(bx,by,posed,lateral) : posed;
       }, true);
     });
 
@@ -1739,7 +1809,7 @@ class V3 {
       for (const suffix of ['base', 'crimson']) {
         deform(`hime_lock_${side}_${suffix}`, (i, u, v, bx, by, ml) => {
           const [dx, dy] = evalKeyform(ml, i, 0.16);
-          return lock(bx, by, xformHead(bx, by, 0.72, 0.08, dx, dy), smoothstep(834, 1020, by));
+          return templeRoot(bx,by,lock(bx, by, xformHead(bx, by, 0.72, 0.08, dx, dy), smoothstep(834, 1020, by)));
         }, true);
       }
     }
@@ -1765,7 +1835,7 @@ class V3 {
         const [hx, hy] = xformHead(bx, by, 0.60 - 0.14 * v, 0.08, kdx, kdy);
         const braid = bendHairArc(hx, hy, bRx, bRy, clamp(v, 0, 1), thetaMid, thetaTip, 0.22, bSagY, bSagX);
         const overlap = sgn < 0 ? smoothstep(797, 852, bx) : 1 - smoothstep(1516, 1565, bx);
-        return (sgn < 0 ? lockL : lockR)(bx, by, braid, overlap * smoothstep(834, 1020, by));
+        return templeRoot(bx,by,(sgn < 0 ? lockL : lockR)(bx, by, braid, overlap * smoothstep(834, 1020, by)));
       }, true);
     }
 
@@ -1842,8 +1912,13 @@ class V3 {
         return [result[0] + (joint[0] - result[0]) * seam, result[1] + (joint[1] - result[1]) * seam];
       });
       for (const p of ['bow', 'heart_gem', 'tails']) {
-        deform(`hair_ribbon_${side}_${p}`, (i, u, v, bx, by) =>
-          ribbonPoint(bx, by, hasJoin && p !== 'tails' ? bowV(by) : v, p === 'tails'));
+        deform(`hair_ribbon_${side}_${p}`, (i, u, v, bx, by) => {
+          const held = ribbonPoint(bx, by, hasJoin ? bowV(by) : v, false);
+          if (p !== 'tails') return held;
+          const free = ribbonPoint(bx, by, v, true);
+          const release = smoothstep(634, 765, by);
+          return [held[0]+release*(free[0]-held[0]), held[1]+release*(free[1]-held[1])];
+        });
       }
     }
     const ahogeMl = this.renderer.layers.get('ahoge_main');
@@ -2074,7 +2149,7 @@ class V3 {
       cardigan_btn_L_01: { swing: 0, pivotV: 0.5 },
       cardigan_btn_L_02: { swing: 0, pivotV: 0.5 },
       cardigan_btn_L_03: { swing: 0, pivotV: 0.5 },
-      cardigan_pin_cat: { swing: 0, pivotV: 0.5 },
+      cardigan_pin_cat: { swing: 0, pivotV: 0.5, affineMode: 'rigid', stiffPin: true },
       cardigan_pin_bat: { swing: 0, pivotV: 0.5 },
       cardigan_pin_safety: { swing: phys.cardiganL * 0.32 + bodyCarry * 0.5, pivotV: 0.22, affineMode: 'dangle' },
       cardigan_crest_heart_wings: { swing: 0, pivotV: 0.5 },
@@ -2086,7 +2161,9 @@ class V3 {
       if (!ml) continue;
       // Round 18 Tier-1: Per-Vertex Surface Cage Binding -> 100% authentic 2.5D cylindrical compression, quadratic drape bend & shear!
       const cage = ml.def.surfaceCage;
-      if (cage && cage.pins && cage.pins.length === ml.vCount * 3) {
+      // The enamel badge shares one tangent plane at its pin. Mapping each
+      // corner through a different knit triangle would stretch the face.
+      if (!cfg.stiffPin && cage && cage.pins && cage.pins.length === ml.vCount * 3) {
         const cParent = this.renderer.layers.get(cage.parentId);
         if (cParent && typeof cParent.evalCageVertex === 'function') {
           const cp = cage.pins;
@@ -2097,9 +2174,8 @@ class V3 {
       const pinSrc = cfg.sharedPinId ? (this.renderer.layers.get(cfg.sharedPinId) || ml) : ml;
       const pin = evalParentPinDelta(pinSrc);
       if (pin) {
-        // The current brooch and knot are two passes over identical painted
-        // vertices. Preserve their common projected surface, including the
-        // pin, and retain the usual rigid path for a separate metal plate.
+        // The bat and its ribbon have complementary artwork on the same
+        // mesh. Keep that contact even during secondary fabric motion.
         if (id === 'chest_bow_brooch_bat_heart') {
           const parent = this.renderer.layers.get(pinSrc.def.surfacePin.parentId);
           if (parent.vCount === ml.vCount && ml.basePos.every((p, i) => p === parent.basePos[i])) {
@@ -2349,7 +2425,7 @@ class V3 {
       } else if (id.startsWith('eye_R_')) {
         op *= eyeLayerOpacity(id, eyeR);
       } else if (id === 'mouth_closed_smirk_line') {
-        op *= closedMouthOp * (1 - poutMix) * (1 - laughMix);
+        op *= liveLaugh ? closedMouthOp : closedMouthOp * (1 - poutMix) * (1 - laughMix);
       } else if (id === 'mouth_form_pout') {
         op *= poutMix;
       } else if (id === 'mouth_expr_laugh') {
@@ -2490,6 +2566,7 @@ export class CommercialRigSolver extends V3 {
   constructor(rig,renderer) {
     super(rig,renderer);
     this.post=[createHair(rig),createTail(rig),createSeams(rig)];
+    this.headRefit=createHeadRefit(rig);
     this.armMix=1;
     this.bones={};
     this.rawArms={};
@@ -2577,6 +2654,35 @@ export class CommercialRigSolver extends V3 {
     const list=super.solve(params,phys);
     this.bendSleeve('L');this.bendSleeve('R');
     for(const apply of this.post)Object.assign(this.bones,apply(this.renderer.layers,params,phys));
+    this.headRefit(this.renderer.layers,params,phys);
+    refitEyes(this.renderer.layers,params,phys,list);
+    refitHem(this.renderer.layers,params,phys,list);
+    refitStraps(this.renderer.layers);
+    settleHairSlices(this.renderer.layers);
+    refitJewels(this.renderer.layers,params,phys,list);
+    refitSleeves(this.renderer.layers,params,phys,list);
+    // Sleeve transfer and the underarm overlap can invert thin perimeter
+    // faces after the ordinary seam pass. Project them in the final pose.
+    for (const id of ['shirt_torso_base',
+      'arm_L_upper_sleeve','arm_L_forearm_sleeve','arm_L_cuff_stripes','arm_L_shoulder_cap_bleed',
+      'arm_R_upper_sleeve','arm_R_forearm_sleeve','arm_R_cuff_stripes','arm_R_shoulder_cap_bleed',
+      'side_braid_L','side_braid_R','bang_outer_L','bang_outer_R',
+      'hair_ribbon_L_bow','hair_ribbon_R_bow','hair_ribbon_L_tails','hair_ribbon_R_tails']) {
+      const part = this.renderer.layers.get(id);
+      if (part && stabilizeThinTriangles(part,true)) part.uploadPositions();
+    }
+    // A far braid can disappear behind the cheek, but the ribbon that
+    // sits behind its root must stay behind it throughout the turn.
+    for (const side of ['L','R']) {
+      const braid = 'side_braid_'+side, ribbon = 'hair_ribbon_'+side+'_';
+      const i = list.findIndex(p=>p.id===braid);
+      if (i<0 || list.findIndex(p=>p.id.startsWith(ribbon))<=i) continue;
+      const group = [];
+      for (let j=list.length-1;j>i;j--) {
+        if (list[j].id.startsWith(ribbon)) group.unshift(...list.splice(j,1));
+      }
+      list.splice(i,0,...group);
+    }
     return list;
   }
 }

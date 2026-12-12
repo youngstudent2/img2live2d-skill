@@ -16,10 +16,11 @@ python -m http.server 4277 --bind 127.0.0.1 --directory _site
 
 ## 更新模型预览
 
-模型改动后，先按上方步骤构建和启动本地服务。在另一个终端从仓库根目录刷新静态图、16 个表情循环和网页。需要 Chromium 和带 `libwebp_anim` 的 FFmpeg，可用 `CHROMIUM_PATH` 指定浏览器。
+模型改动后，先运行下方前两条命令，准备渲染输入。在另一个终端按上方命令启动本地服务，再继续刷新静态图、23 个表情循环和网页。需要 Chromium 和带 `libwebp_anim` 的 FFmpeg，可用 `CHROMIUM_PATH` 指定浏览器。
 
 ```sh
 npm ci --prefix examples/little-devil-kouhai --ignore-scripts --no-audit --no-fund
+python site/build.py --render-inputs
 node site/render-art.mjs
 node site/render-loops.mjs
 python site/build.py
@@ -32,6 +33,6 @@ node site/test-showcase.mjs http://127.0.0.1:4277/
 ## 发布
 
 - **网站。** 推送到 `main` 后，[Pages 工作流](../.github/workflows/pages.yml) 校验示例并构建、部署 `_site/`。仓库的 Pages 发布源应设为 GitHub Actions。
-- **下载包。** 在准备发布的提交上创建并推送新的 `v主版本.次版本.修订号` 标签。[发布工作流](../.github/workflows/release.yml) 会在草稿中上传六个 ZIP 和 `SHA256SUMS.txt`，核对远端校验值后发布到 [GitHub Releases](https://github.com/youngstudent2/img2live2d-skill/releases)。
+- **下载包。** 在准备发布的提交上创建并推送新的 `v主版本.次版本.修订号` 标签。[发布工作流](../.github/workflows/release.yml) 会在草稿中上传九个 ZIP 和 `SHA256SUMS.txt`，核对远端校验值后发布到 [GitHub Releases](https://github.com/youngstudent2/img2live2d-skill/releases)。
 
-本地试打包前，按照[工具速查](../docs/tools.md)安装 Python 依赖。运行 `python scripts/package_release.py --tag v1.0.0 --output ../img2live2d-packages`。请按实际版本替换标签，输出目录需为空或尚未创建。脚本读取 Git 的 `HEAD`，在独立目录验证 Skill 的自检与回放，不会上传文件。
+本地试打包前，按照[工具速查](../docs/tools.md)安装 Python 依赖。运行 `python scripts/package_release.py --tag v1.4.0 --output ../img2live2d-packages`。请按实际版本替换标签，输出目录需为空或尚未创建。脚本读取 Git 的 `HEAD`，在独立目录验证 Skill 的自检与回放，不会上传文件。

@@ -9,7 +9,7 @@ NAV = {
     "making-of": ("制作过程", "Making of"), "downloads": ("下载", "Downloads"),
 }
 DETAILS = {
-    "expressions": ("表情画廊", "Expressions", "让小恶魔学妹在不同角度切换 16 种表情。", "Try 16 expressions at six head positions."),
+    "expressions": ("表情画廊", "Expressions", "让小恶魔学妹在不同角度切换 23 种表情。", "Try 23 expressions at six head positions."),
     "explorer": ("拆解实验室", "Layer explorer", "逐层查看小恶魔学妹的立绘、网格和拆件。", "Explore the illustration, mesh and layers of Little Devil Kouhai."),
     "making-of": ("制作过程", "Making of", "从一张立绘到 VTube Studio 模型的七个步骤。", "Follow the seven steps from an illustration to a VTube Studio model."),
     "quality": ("动态检查", "Motion checks", "逐帧检查衣服、头发和表情的衔接。", "Step through the motion tests for clothing, hair and expressions."),
@@ -20,7 +20,7 @@ LEGACY = {
     "把一张立绘变成会动的 Live2D":"From one illustration to Live2D",
     '把一张立绘<br>变成会动的 <em lang="en">Live2D</em>':'One illustration.<br>A moving <em lang="en">Live2D</em><br>character.',
     "体验模型":"Try the demo", "下载 Skill":"Get the skill", "怎么安装和使用":"Installation guide",
-    "移动鼠标或在画面上滑动，切换 16 种表情，查看 Live2D 模型的网格和拆件。":"Move the pointer, try 16 expressions and inspect the mesh and layers.",
+    "移动鼠标或在画面上滑动，切换 23 种表情，查看 Live2D 模型的网格和拆件。":"Move the pointer, try 23 expressions and inspect the mesh and layers.",
     "移动鼠标或在画面上滑动，让她跟着你转头。":"Move the pointer or drag to turn her head.",
     "小恶魔学妹，扎着双马尾，别着红蝴蝶结":"Little Devil Kouhai with twin tails and red bows",
     "小恶魔学妹 Live2D 模型，可拖动或用方向键控制转头":"Little Devil Kouhai. Drag or use arrow keys to turn her head.",

@@ -32,7 +32,7 @@ jobs:
           python-version: '3.10'
       - name: Install offline verification dependencies
         run: python3 -m pip install -r skills/img2live2d/requirements.txt
-      - name: Build and verify the six ZIPs from the tagged commit
+      - name: Build and verify the nine ZIPs from the tagged commit
         run: |
           python3 scripts/package_release.py --tag "$GITHUB_REF_NAME" --output "$RUNNER_TEMP/packages"
           cd "$RUNNER_TEMP/packages"
@@ -60,7 +60,7 @@ jobs:
           gh release upload "$tag" --clobber *.zip SHA256SUMS.txt
           id=$(gh release view "$tag" --json databaseId --jq '.databaseId')
           gh api "repos/$GH_REPO/releases/$id" > ../draft.json
-          jq -e '.draft and (.assets | length == 7) and all(.assets[]; .state == "uploaded")' ../draft.json
+          jq -e '.draft and (.assets | length == 10) and all(.assets[]; .state == "uploaded")' ../draft.json
           sha256sum *.zip SHA256SUMS.txt | sort > ../expected
           if jq -e 'all(.assets[]; .digest != null)' ../draft.json; then
             jq -r '.assets[] | (.digest | sub("^sha256:"; "")) + "  " + .name' ../draft.json | sort > ../remote

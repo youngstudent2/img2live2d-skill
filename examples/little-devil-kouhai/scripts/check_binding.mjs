@@ -14,7 +14,8 @@ const root = new URL('../',import.meta.url);
 const inputs = ['assets/rig_v3.json','src/ui/studio.js','scripts/check_binding.mjs',
   ...['rig-solver.js','webgl-artmesh.js','physics.js','deformer-3d.js','garment-volume.js',
     'blendshape-order.js','mesh-glue.js','hair.mjs','hair_data.mjs','tail.mjs','tail_weights.mjs',
-    'seams.mjs'].map(name=>'src/engine/'+name)];
+    'seams.mjs','eyes-refit.mjs','head-refit.mjs','hem-refit.mjs','strap-refit.mjs',
+    'hair-join.mjs','jewel-detail.mjs','sleeve-detail.mjs'].map(name=>'src/engine/'+name)];
 const sha256 = Object.fromEntries(inputs.map(name=>{
   const data=readFileSync(new URL(name,root));
   const bytes=name.endsWith('.js')||name.endsWith('.mjs') ? data.toString('utf8').replaceAll('\r\n','\n') : data;
@@ -90,7 +91,7 @@ const pins=[
 });
 const selected=[0,57,108,121,137,196,224,304,331,377,456,490,533,599];
 const expressions=Object.keys(EXPRESSIONS);
-assert.equal(expressions.length,16);
+assert.equal(expressions.length,23);
 const stats={
   frames:0,restMaxPx:0,facialMaxPx:0,newInversions:0,
   tailInversions:{before:0,after:0},armMeanAbsErrorPx:{before:0,after:0},

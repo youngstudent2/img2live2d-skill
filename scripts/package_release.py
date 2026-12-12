@@ -20,8 +20,11 @@ EXAMPLE = Path("examples/little-devil-kouhai")
 SKILL = Path("skills/img2live2d")
 PSD = "assets/kouhai_commercial_200layers_4k.psd"
 VTS = "vts/kouhai_v3_VTS_share.zip"
+NATIVE = {"kouhai-vts.zip": VTS, **{
+    name: "vts/" + name for name in ("kouhai-vts-2k.zip", "kouhai-vbridger.zip", "kouhai-vbridger-2k.zip")
+}}
 FULL = "kouhai-full-project.zip"
-NAMES = {FULL, "img2live2d-skill.zip", "kouhai-web.zip", "kouhai-vts.zip",
+NAMES = {FULL, "img2live2d-skill.zip", "kouhai-web.zip", *NATIVE,
          "kouhai-psd.zip", "kouhai-materials.zip"}
 
 
@@ -91,7 +94,7 @@ def bundle(out, folder, files):
 def web_files(model, release_url):
     rig = json.loads((model / "assets/rig_v3.json").read_bytes())
     files = collect(model, "index.html", "styles.css", "server.mjs", "src", "assets/master_4k.png",
-                    "assets/rig_v3.json", *rig["atlases"], "scripts/expression_regression_browser.js",
+                    "assets/rig_v3.json", "assets/audio", "assets/vision", *rig["atlases"], "scripts/expression_regression_browser.js",
                     "scripts/seam_detail_browser.js")
     html = files["index.html"].read_text(encoding="utf-8")
     for path, attachment in [(PSD, "kouhai-psd.zip"), (VTS, "kouhai-vts.zip")]:
@@ -102,10 +105,10 @@ def web_files(model, release_url):
     files["README.md"] = """# 小恶魔学妹 · Web Studio
 
 在本目录运行 `node server.mjs`，用支持 WebGL 2 的浏览器打开终端中的地址。需要 Node.js 22+。
-鼠标和手动操作可以离线使用。摄像头面捕和下载独立的 PSD、VTS 包需要联网。
+面捕与笑声识别资源已内置。摄像头、麦克风需分别授权。另行下载 PSD、VTS 包时需要联网。
 
 Run `node server.mjs` here with Node.js 22+ and open the printed address in a WebGL 2 browser.
-Pointer and manual controls work offline. Camera tracking and the separate PSD and VTS downloads require a network connection.
+Tracking and laughter detection use bundled resources. Grant camera and microphone access separately. The PSD and VTS download links require an internet connection.
 
 [角色素材许可 / Artwork terms](LICENSE-ARTWORK.md) · [制作说明 / Credits](CREDITS.md)
 """
@@ -147,6 +150,16 @@ def smoke_web(out, tmp):
                          if p.suffix in (".js", ".mjs") and p.name != "server.mjs")
             paths.extend(f"src/engine/{name}.mjs" for name in ("hair", "hair_data", "tail", "tail_weights", "seams"))
             resources = set(paths) | {Path(atlas).as_posix() for atlas in rig["atlases"]}
+            for category in ("audio", "vision"):
+                folder = "assets/" + category + "/"
+                pinned = json.loads((tmp / "kouhai-web" / folder / "sha256.json").read_bytes())
+                for name, checksum in pinned.items():
+                    # The read-only server exposes inference resources only.
+                    # License files still ship alongside the offline runtimes.
+                    data = ((tmp / "kouhai-web" / folder / name).read_bytes()
+                            if name == "LICENSE" else get(folder + name))
+                    require(hashlib.sha256(data).hexdigest() == checksum, name)
+                    resources.discard(folder + name)
             for path in sorted(resources):
                 get(path)
             print(f"Web Studio: HTTP checks passed on {len(resources)} resources.")
@@ -169,7 +182,8 @@ def build(out, repo, tag):
                         str((out / "img2live2d-skill.zip").resolve())], check=True)
 
         # Already validated, including the archive SHA-256 and embedded license, by verify_example.
-        shutil.copyfile(model / VTS, out / "kouhai-vts.zip")
+        for name, path in NATIVE.items():
+            shutil.copyfile(model / path, out / name)
         common = collect(model, "LICENSE-ARTWORK.md", "source-credits.json")
         common["LICENSE"] = root / "LICENSE"
         credits = (model / "CREDITS.md").read_text(encoding="utf-8")

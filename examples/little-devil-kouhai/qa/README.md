@@ -1,10 +1,25 @@
 # 小恶魔学妹 · 验证记录
 
-本次验收使用 Windows x64、Node.js 24.15.0、Python 3.10.10、Chromium 158.0.8127.108 和 [requirements.txt](../requirements.txt) 固定的依赖。以下命令均在[示例根目录](../)运行。
+## v1.4.0 当前版本
 
-## 看结果
+在[完整示例目录](../)运行。使用 Python 3.10+ 和 Node.js 22+ 即可执行以下两项检查。
 
-[同一段动作的前后对比](https://youngstudent2.github.io/img2live2d-skill/quality/#skinning)可以逐帧看发梢、袖口和尾巴。运行 `node scripts/check_binding.mjs` 可复核[当前 Web 绑定](binding.json)。600 帧连续动作、16 个表情各 14 个采样和 3 次回正共 827 个姿态。报告中的翻面数按三角形和帧累计，包含透明边缘。左侧刘海、领口和腰带的误差分别在指定的画布落点测量。另用 0.01° 步长在两侧各采 61 帧，检查发片有没有跳动。
+```sh
+python scripts/verify_example.py
+node scripts/check_binding.mjs
+```
+
+- [文件清单](../manifest.json)与[四个原生包的记录](../vts/verification.json)用于核对交付文件。每包有 23 个表情和两个独立饰品开关，标准 VTS 和 VBridger 各提供 2K、4K。使用方法见[模型选择与安装](../README.md#vtube-studio)。
+- [Web 绑定报告](binding.json)按 60 Hz 采样。600 帧连续动作、23 个表情各 14 个采样和 3 次回正，共 925 帧。另以 0.01° 的步长在两侧各取 61 帧，检查发片是否跳动。报告对同一套求解器分别启用和关闭袖子校正、发束与尾巴链式变形和接缝约束，比较顶点与连接点。网格翻面按三角形和帧累计，计入透明边缘。
+- 安装测试依赖后，运行 `node scripts/check_studio.mjs --showcase`。脚本启动独立的本机服务，点击全部 23 个按钮，用静音样本加载笑声检测器，再检查 SSR 演示从每个表情进入和退出，以及 60 Hz 和 30 Hz 下的两轮动作。结果在 `build/showcase/`。运行 `node scripts/check_braids.mjs . build/braids.json --strict` 可复查 631 组左右转头、俯仰和回摆姿势。
+- 用 `node server.mjs` 打开 Web Studio，按[动作检查](../README.md#动作检查)验证表情切换、SSR 演示和说话预览。摄像头与麦克风需要分别授权。本地 [vision](../assets/vision/) 和 [audio](../assets/audio/) 提供推理所需的运行库和模型。
+- 网格比较无法检查最终像素中的残影和抗锯齿。复核原生版时留意下段发片，离线采样仍检出带颜色的网格翻面。包含透明边缘的总翻面次数也有所增加，应结合实际画面判断。客户端面捕、热键触发与实时物理仍需实机复核。
+
+## 历史画面与检查记录
+
+以下图片、视频、数值和重跑命令对应 [v1.3.0 基线及更早轮次](https://github.com/youngstudent2/img2live2d-skill/tree/v1.3.0/examples/little-devil-kouhai/qa)。当时使用 Windows x64、Node.js 24.15.0、Python 3.10.10、Chromium 158.0.8127.108 和固定的 Python 依赖。历史数据用于对照拆件和动作变化。当前的 23 个表情及四个原生包请以本页首节为准。
+
+[旧版动作前后对比](https://youngstudent2.github.io/img2live2d-skill/quality/#skinning)可以逐帧看发梢、袖口和尾巴。[旧版绑定报告](https://github.com/youngstudent2/img2live2d-skill/blob/v1.3.0/examples/little-devil-kouhai/qa/binding.json)包含 827 个采样。
 
 [表情参考与 Web 实拍对照](expression-intent.jpg)每两格为一组，左边是 OpenAI Image 参考，右边是相同表情的 Web 采样。[两张参考板](guides/)覆盖 14 个预设，另两个预设可参考[单独的呲牙和嘟嘴输入](../assets/plates/expressions/)。参考图只用于看表情方向，不参与像素误差计算。
 
@@ -16,11 +31,11 @@
 | 拆件归属 | [材质检查](materials.json) | 94 处均通过，其中领口与项圈 28 处。原工程和示例的检查报告逐字节相同。 |
 | 五官边界 | [1,000 组姿态摘要](boundaries.json) | 眼、眉、嘴、鼻和面颊贴花均未超出脸部。主睫毛和外眼线没有露出警告。泪滴等装饰另列，不计入五官越界。 |
 | 衣服转动 | [衣身与蝴蝶结](garment-volume.json) | 235 组姿态中未出现蝴蝶结网格翻转或胸针滑动。原工程与示例的常态网格和 130 个头部图层位置一致。 |
-| 原生模型 | [16 张表情](native-expressions.png) · [原生验证](../vts/verification.json) · [躯干与联动](../vts/tracking-diagnostics.json) | 使用同一组输入，比较 Web 与原生模型顶点。各类动作的误差、阈值与实机测试范围见[原生验证说明](../vts_pipeline/README.md)。 |
+| 原生模型 | [16 张表情](native-expressions.png) · [原生验证](https://github.com/youngstudent2/img2live2d-skill/blob/v1.3.0/examples/little-devil-kouhai/vts/verification.json) · [躯干与联动](https://github.com/youngstudent2/img2live2d-skill/blob/v1.3.0/examples/little-devil-kouhai/vts/tracking-diagnostics.json) | 使用同一组输入，比较 Web 与原生模型顶点。各类动作的误差、阈值与实机测试范围见[原生验证说明](../vts_pipeline/README.md)。 |
 
-局部对照图和原有验收视频保留拆件修复时的记录。上表中的帧数按完整测试计算，视频只保留部分片段。当前的骨骼绑定以本页开头的对比和报告为准。
+局部对照图和原有验收视频保留拆件修复时的记录。上表中的帧数按完整测试计算，视频只保留部分片段。
 
-## 常态基准为什么更新
+### 历史常态基准的变更
 
 这次调整了后发和手部。以 `back_hair_core_L` 的原画坐标 `(648, 1047)` 为例，这个位置应当透明。它的 alpha 从[上次](previous-materials.json)的 252 变为[本次](materials.json)的 0。
 
@@ -30,9 +45,9 @@
 
 Web 中的麦克风与摄像头交接使用模拟输入。五官边界用 CPU 采样，无法复现 GPU 抗锯齿效果。实机面捕、热键和实时物理需要另行验证。
 
-## 重跑
+### 在 v1.3.0 上重跑历史检查
 
-先按[资产构建说明](../README.md)准备 Python 环境。浏览器检查使用本机 Chrome 或 Chromium，可用 `CHROMIUM_PATH` 指定。原生渲染器使用 `CHROMIUM_EXECUTABLE_PATH`。视频报告还需要 PATH 中有 FFmpeg。指定输出目录时使用新目录，保留上一轮数据用于对照。
+先按[基线复建说明](../README.md)取出 v1.3.0，进入该版示例根目录并准备 Python 环境。以下命令及帧数仅适用于该版。浏览器检查使用本机 Chrome 或 Chromium，可用 `CHROMIUM_PATH` 指定。原生渲染器使用 `CHROMIUM_EXECUTABLE_PATH`。视频报告还需要 PATH 中有 FFmpeg。指定输出目录时使用新目录，保留上一轮数据用于对照。
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -64,8 +79,8 @@ node ../../skills/img2live2d/scripts/l2d.mjs inspect --rig layers/rig.json --pix
 npm run qa:materials
 ```
 
-## 复建范围
+### v1.3.0 的复建范围
 
 复建从已保存的 43 份输入、手掌补画、立绘和表情定位材料开始。重新生成的 PSD、图集、绑定、拆件及索引等 297 个文件均与示例逐字节一致。`build/`、`cook/`、`export/` 和 `vts_pipeline/work/` 都是本地输出，不随示例分发。
 
-修改素材后，应先复测，再由维护者执行 `python scripts/verify_example.py --write-manifest` 更新清单并审阅差异。日常校验无需重写清单。
+更新该基线的素材后，应先复测，再由维护者执行 `python scripts/verify_example.py --write-manifest` 更新清单并审阅差异。日常校验无需重写清单。

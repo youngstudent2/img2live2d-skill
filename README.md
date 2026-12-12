@@ -30,6 +30,14 @@
 
 <a name="中文说明"></a>
 
+## v1.4.0 更新
+
+[试试 23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/) · [下载新版](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.0)
+
+左右转头，观察发辫和蝴蝶结的交叠。打开本地 Web Studio，从「哀·流泪」切到 SSR 演示，检查大笑、鼓嘴和退出时的表情。说话预览无需开设备，面捕和笑声识别所需资源随 Web 版提供，推理在本地完成。
+
+新增两项可独立运行的检查，分别排查[图层重复、饰品缺失](skills/img2live2d/references/15_layer_ownership_and_showcase.md)和[动作中接缝分离](skills/img2live2d/references/14_motion_contacts.md)。两项都附带合成测试。
+
 ## 快速开始
 
 从一张立绘自动拆件、补画遮挡，需要以下两种方式之一。
@@ -82,7 +90,7 @@ npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 
 ## 演示截图
 
-移动鼠标或用手指拖动，让[小恶魔学妹](https://youngstudent2.github.io/img2live2d-skill/demo/)跟着你转头。打开[表情画廊](https://youngstudent2.github.io/img2live2d-skill/expressions/)，可以轮播 16 种表情，也可以固定角度，看看微笑和大笑有什么不同。
+移动鼠标或用手指拖动，让[小恶魔学妹](https://youngstudent2.github.io/img2live2d-skill/demo/)跟着你转头。打开[表情画廊](https://youngstudent2.github.io/img2live2d-skill/expressions/)，可以轮播 23 种表情，也可以固定角度，看看微笑和大笑有什么不同。
 
 | 大笑 | 鼓嘴 |
 | :---: | :---: |
@@ -91,7 +99,7 @@ npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 | ![小恶魔学妹全身预览](docs/media/full.webp) | ![脸部、头发和服装的变形网格](docs/media/mesh.webp) |
 
 <details>
-<summary>展开查看 VTube Studio 模型的 16 种表情</summary>
+<summary>历史对照 · 最初的 16 种原生表情</summary>
 
 ![从原生模型离线渲染的表情对照图](examples/little-devil-kouhai/qa/native-expressions.png)
 
@@ -109,7 +117,8 @@ npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 | :--- | :--- |
 | 查看原画和分层 | [原画 PNG](examples/little-devil-kouhai/assets/master_4k.png) · [265 层 PSD](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-psd.zip) · [拆件与补画素材](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-materials.zip) |
 | 在本地试动作 | [Web Studio](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-web.zip) · [启动方法](examples/little-devil-kouhai/#web-studio) · [动态检查记录](examples/little-devil-kouhai/qa/README.md) |
-| 导入 VTube Studio | [下载模型包](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip) · [安装和快捷键](examples/little-devil-kouhai/#vtube-studio) |
+| 导入 VTube Studio | [4K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts.zip) · [2K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vts-2k.zip) · [安装和快捷键](examples/little-devil-kouhai/#vtube-studio) |
+| VBridger | [4K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vbridger.zip) · [2K](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-vbridger-2k.zip) |
 | 复现制作过程 | [完整工程](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/kouhai-full-project.zip) · [SKILL.md](skills/img2live2d/SKILL.md) · [工具和手册](docs/tools.md) |
 
 [全部下载](https://youngstudent2.github.io/img2live2d-skill/downloads/) · [GitHub Releases](https://github.com/youngstudent2/img2live2d-skill/releases/latest) · [SHA-256 校验值](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/SHA256SUMS.txt)
@@ -118,6 +127,6 @@ VTube Studio 包内是可直接使用的 `.moc3` 模型，不含 Cubism Editor �
 
 ## 制作与许可
 
-Antigravity 制作了原版 Skill 并主导示例模型制作。Codex 参与工具移植、动态检查和后续绑定调整。[完整制作说明](examples/little-devil-kouhai/CREDITS.md)
+小恶魔学妹原画由 gpt-image-2 生成。Antigravity 制作了原版 Skill 并主导示例模型制作。Codex 参与工具移植、动态检查和后续绑定调整。[完整制作说明](examples/little-devil-kouhai/CREDITS.md)
 
 Skill、代码和文档采用 [MIT 许可](LICENSE)。小恶魔学妹的立绘、模型和演示素材适用[角色素材许可](examples/little-devil-kouhai/LICENSE-ARTWORK.md)，**允许个人直播变现，禁止转售模型**。

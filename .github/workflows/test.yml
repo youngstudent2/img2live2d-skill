@@ -58,3 +58,12 @@ jobs:
         run: |
           node examples/little-devil-kouhai/scripts/check_binding.mjs
           python examples/little-devil-kouhai/scripts/verify_example.py
+      - name: Exercise the 23 presets, showcase, hair attachments and offline device drivers
+        working-directory: examples/little-devil-kouhai
+        run: |
+          node scripts/test_live_mouth.mjs
+          node scripts/test_webcam_tracking.mjs
+          node scripts/test_mic_lifecycle.mjs
+          node scripts/test_local_vision.mjs
+          node scripts/check_braids.mjs . "$RUNNER_TEMP/braids.json" --strict
+          node scripts/check_studio.mjs --showcase

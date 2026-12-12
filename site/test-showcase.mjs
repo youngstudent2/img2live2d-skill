@@ -52,9 +52,16 @@ try {
     }
     await page.setViewportSize({width:1280,height:800});
     if (slug==='expressions'){
-      assert.equal(await page.locator('[data-pose]').count(),16);
-      await page.click('[data-pose=puff]');
-      await page.waitForFunction(()=>document.querySelector('[data-pose=puff] img').naturalWidth===160);
+      assert.equal(await page.locator('[data-pose]').count(),23);
+      const poses = await page.locator('[data-pose]').evaluateAll(tiles=>tiles.map(t=>t.dataset.pose));
+      assert.equal(new Set(poses).size,23);
+      for (const key of ['smirk','holdSmile','deadpan','puzzled','disdain','giggle','laughEyes','puff']) {
+        await page.click('[data-pose='+key+']');
+        await page.waitForFunction(id=>{
+          const image=document.querySelector('[data-pose='+id+'][aria-pressed=true] img');
+          return image?.naturalWidth===160 && image.src.endsWith('/loops/'+id+'.webp');
+        },key);
+      }
       for(const d of ['front','left','up','down','right','default']){
         await page.click('[data-direction='+d+']');
         assert.equal(await page.locator('[data-direction='+d+']').getAttribute('aria-pressed'),'true');
@@ -114,7 +121,12 @@ try {
       assert.equal(await page.locator('html').getAttribute('lang'),lang);
       await snap(name+'-skinning');
     }else if(slug==='downloads'){
-      assert.equal(await page.locator('a.file[href$=".zip"]').count(),6);
+      const names = await page.locator('a.file').evaluateAll(list => list.map(a=>a.href.split('/').pop()));
+      assert.deepEqual(names.sort(), [
+        'img2live2d-skill.zip','kouhai-vts.zip','kouhai-vts-2k.zip',
+        'kouhai-vbridger.zip','kouhai-vbridger-2k.zip','kouhai-web.zip',
+        'kouhai-psd.zip','kouhai-materials.zip','kouhai-full-project.zip'
+      ].sort());
       assert.equal(await page.locator('a[href$="SHA256SUMS.txt"]').count(),1);
     }else if(slug==='docs'){
       await page.locator('.copy').first().click();

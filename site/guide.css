@@ -43,6 +43,7 @@
 .file{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding:clamp(18px,2.65vh,33px) 0}
 .file:first-of-type{padding-top:4px}
 .file span{display:flex;align-items:center;gap:10px;color:var(--pink);font-weight:550;font-size:14px}
+.file p{overflow-wrap:anywhere}
 .file h2{font-size:clamp(18px,1.45vw,24px)}
 .file p,.library-list>p{font-size:14px;margin-top:7px;line-height:1.65}
 .file:hover,.file:target{color:var(--pink)}

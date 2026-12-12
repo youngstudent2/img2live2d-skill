@@ -1,102 +1,55 @@
 {
-  "checks": {
-    "bodyYaw10": {
-      "limitPx": 1.5,
-      "errorsPx": {
-        "Torso -10": 0.68435,
-        "Torso 10": 0.72655
-      }
-    },
-    "torsoSweep": {
-      "limitPx": 5,
-      "maxErrorPx": 4.10032
-    }
+  "runtime": "Offline Cubism Core and PurismCore. No live capture or VTube Studio client test.",
+  "modelSha256": "2b7125b8a695bfa902e1199c492e9def9bba0aa5e6bee7421d629e4b0b813779",
+  "comparison": {
+    "samples": "16 authored poses, 12 temple poses, endpoints of 53 controls and 144 mixed vectors excluding accessory visibility (NumPy seed 20261213). Offline Core evaluation only.",
+    "poses": 278,
+    "drawables": 266,
+    "parts": 13,
+    "params": 53,
+    "maxVertexDifferenceCubismUnits": [
+      2.3888378564151935e-07,
+      [
+        145,
+        "ahoge_main"
+      ]
+    ],
+    "maxOpacityDifference": [
+      1.1920928955078125e-07,
+      [
+        151,
+        "mouth_teeth_upper"
+      ]
+    ],
+    "renderOrderSamples": 73948,
+    "renderOrderMismatches": 0,
+    "csmHasMocConsistency": 1
   },
-  "failed": false,
-  "modelSha256": "4efd42b4c63ef8009e4ca021a4a8597d20309a1af841f86807de090e5a5eb3f5",
-  "samples": 321,
-  "interpretation": "Diagnostic vertex distances on the 2304 x 3456 canvas. Only the isolated torso samples have limits. No VTS app test.",
-  "torso": "Body yaw only, -28 to +28 degrees every 0.25 degrees.",
-  "paired": "32 samples per gain with face-profile angular targets in sync. No smoothing, eye/mouth or physics input.",
-  "groups": {
-    "Torso": {
-      "samples": 225,
-      "maxVertexErrorPx": {
-        "visible": 4.10032,
-        "face": 0.00015,
-        "armTorso": 1.47226,
-        "wrists": 0.51002,
-        "sideLocks": 0.00029
-      },
-      "maxVisibleP95Px": 0.40651,
-      "peakPose": "Torso 9.75",
-      "peakMesh": "wing_L_bone_frame",
-      "peakInputs": {
-        "ParamBodyAngleX": 9.75
-      }
+  "braids": {
+    "poses": 228,
+    "sampling": "Both layers at alpha >= 96, original y 560 to 750, 6 by 5 pixel stride. Tip delta uses y >= 1108. A painted flip contains a texel centre with alpha >= 48.",
+    "baselineSha256": "36d52bc06f4ca8efae1b5b261f0e7efe0d8fb7d558affcef624e93a4280ac17d",
+    "tipDeltaMaxPixels": {
+      "L": 0.00014565950845364978,
+      "R": 0.00014565950845364978
     },
-    "Paired 0.25": {
-      "samples": 32,
-      "maxVertexErrorPx": {
-        "visible": 7.71208,
-        "face": 0.99235,
-        "armTorso": 7.71208,
-        "wrists": 1.45793,
-        "sideLocks": 1.31732
+    "baseline": {
+      "rootP95Pixels": {
+        "L": 68.07343623916935,
+        "R": 62.78903238273137
       },
-      "maxVisibleP95Px": 1.15307,
-      "peakPose": "Paired 0.25 5",
-      "peakMesh": "arm_L_upper_sleeve",
-      "peakInputs": {
-        "ParamAngleX": 8.3147,
-        "ParamAngleY": 4.75945,
-        "ParamAngleZ": 4.05151,
-        "ParamBodyAngleX": 4.98882,
-        "ParamBodyAngleY": 2.23974,
-        "ParamBodyAngleZ": 2.4309
-      }
+      "triangleFlipSamples": 1297,
+      "paintedFlipSamples": 27,
+      "paintedTriangles": 7
     },
-    "Paired 0.5": {
-      "samples": 32,
-      "maxVertexErrorPx": {
-        "visible": 8.9525,
-        "face": 1.73666,
-        "armTorso": 8.47346,
-        "wrists": 4.28921,
-        "sideLocks": 3.08698
+    "release": {
+      "rootP95Pixels": {
+        "L": 0.3333516523802184,
+        "R": 0.35798436172585957
       },
-      "maxVisibleP95Px": 2.43249,
-      "peakPose": "Paired 0.5 5",
-      "peakMesh": "wing_L_membrane_outer",
-      "peakInputs": {
-        "ParamAngleX": 16.62939,
-        "ParamAngleY": 9.51891,
-        "ParamAngleZ": 8.10301,
-        "ParamBodyAngleX": 9.97764,
-        "ParamBodyAngleY": 4.47949,
-        "ParamBodyAngleZ": 4.86181
-      }
-    },
-    "Paired 0.75": {
-      "samples": 32,
-      "maxVertexErrorPx": {
-        "visible": 17.04214,
-        "face": 2.86693,
-        "armTorso": 9.7698,
-        "wrists": 9.7698,
-        "sideLocks": 5.72677
-      },
-      "maxVisibleP95Px": 5.45609,
-      "peakPose": "Paired 0.75 20",
-      "peakMesh": "wing_R_rim_highlight",
-      "peakInputs": {
-        "ParamAngleX": -21.2132,
-        "ParamAngleY": 16.41283,
-        "ParamAngleZ": -11.46728,
-        "ParamBodyAngleX": -12.72792,
-        "ParamBodyAngleY": 7.72368,
-        "ParamBodyAngleZ": -6.88037
-      }
+      "triangleFlipSamples": 2133,
+      "paintedFlipSamples": 24,
+      "paintedTriangles": 7
     }
   }
 }

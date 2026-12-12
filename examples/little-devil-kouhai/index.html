@@ -72,6 +72,16 @@
         <button class="expr-btn" data-expr="blink">平闭</button>
         <button class="expr-btn" data-expr="vowelI">呲牙 I</button>
         <button class="expr-btn" data-expr="vowelUO">嘟嘴 U/O</button>
+        <button type="button" id="more-expressions" class="action-btn" aria-expanded="false" aria-controls="extra-expressions">更多表情 ▴</button>
+      </div>
+      <div class="dock-group" id="extra-expressions" hidden>
+        <button class="expr-btn" data-expr="smirk">单侧坏笑</button>
+        <button class="expr-btn" data-expr="holdSmile">憋笑</button>
+        <button class="expr-btn" data-expr="deadpan">无语</button>
+        <button class="expr-btn" data-expr="puzzled">疑惑</button>
+        <button class="expr-btn" data-expr="disdain">嫌弃</button>
+        <button class="expr-btn" data-expr="giggle">偷笑</button>
+        <button class="expr-btn" data-expr="laughEyes">笑到闭眼</button>
       </div>
       <div class="dock-divider"></div>
       <div class="dock-group">
@@ -128,6 +138,10 @@
           <output id="speech-state">未开启</output>
           <meter id="speech-meter" aria-label="嘴唇开合" min="0" max="0.6" value="0"></meter>
           <button type="button" id="btn-try-speech" class="ghost-btn" title="不开启设备，预览一小段说话口型">说话预览</button>
+        </div>
+        <div class="speech-row">
+          <label title="跟随笑意、眉眼和嘴角，普通话音保持自然开合"><input id="auto-expression" type="checkbox" checked> 自动表情</label>
+          <output id="live-expression"></output>
         </div>
         <label id="mic-trim" class="slider-item" hidden>
           <span class="slider-head">麦克风灵敏度 <output class="num" id="mic-gain-label" for="mic-gain">0 dB</output></span>

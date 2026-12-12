@@ -2,32 +2,40 @@
 
 **制作新模型需要 Nano Banana 3。** 自动拆件、补画时，请使用 Antigravity 或自行接入支持该模型的图像编辑 API。Skill 不含模型权限、密钥或额度。
 
-**[同一段动作，看看改动前后](https://youngstudent2.github.io/img2live2d-skill/quality/#skinning)**
+### 本版更新
 
-- 小恶魔学妹转头时，挑染跟着发束走，尾巴沿整条曲线摆动。抬手和侧身时，袖子跟随肘部弯曲，领口和腰带的接缝随身体移动。
-- Studio 加入说话预览，不开摄像头和麦克风也能看口型。
-- 新角色可以[自动绑定发束和尾巴、指定手臂关节与接缝](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/13_skeleton.md)。用 `skeleton-audit` 检查反向、急停、翻面和接缝偏移。
+- [动态图层检查](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/docs/tools.md#动态接缝与图层归属)新增两个工具。用独立图层和遮罩找出多余或缺失的笔画，用动作轨迹定位领口、衣袖和饰品分离最严重的一帧。
+- 小恶魔学妹有 [23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/)。本地 Web Studio 的 SSR 演示沿用手动面板的大笑、鼓嘴等预设，修正转头时的发辫重影、颈带接缝、衣袖和胸针。
+- Web 包内置面捕与笑声识别资源，可以离线使用。摄像头和麦克风分别授权。只看口型时点「说话预览」即可。
+- 标准 VTS 和 VBridger 各提供两种贴图尺寸。选择一份，解压后将其中的模型目录放进 `Live2DModels`。保留旧版和已有调校，切换到新模型后再试热键。
 
-安装 Skill 下载第一项。其余五项是「小恶魔学妹」的示例文件，体验现成模型无需 API。
+[验证记录与限制](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/qa/README.md)覆盖 925 帧 Web 绑定测试和四个原生包的离线校验。原生下段发片仍有少量网格翻面记录，本版未进行真人面捕验收。PSD 和素材包保留原始分层，最终运行时修正在 Web 与原生包中。
+
+安装 Skill 只需下载第一项。体验现成示例无需 API。
 
 | 下载 | 内容 |
 | --- | --- |
 | [Skill](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/img2live2d-skill.zip) | 解压后把 `img2live2d` 文件夹放进助手的技能目录。 |
-| [VTube Studio](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-vts.zip) | 将 `kouhai_v3` 放进 `Live2DModels`。内含 16 种表情、按键说明和备用鼠标配置。 |
+| [VTube Studio · 4K](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-vts.zip) | 常规面捕。模型目录 `kouhai_v3_live_braid`。 |
+| [VTube Studio · 2K](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-vts-2k.zip) | 适合需要较小贴图的设备。 |
+| [VBridger · 4K](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-vbridger.zip) | 使用 VBridger 输入时选择。 |
+| [VBridger · 2K](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-vbridger-2k.zip) | VBridger 跟踪配置，较小贴图。 |
 | [Web Studio](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-web.zip) | 在 `kouhai-web` 目录运行 `node server.mjs`，需要 Node.js 22+ 和 WebGL 2。 |
 | [分层 PSD](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-psd.zip) | 原画和 265 层分组 PSD。 |
 | [制作素材](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-materials.zip) | 原画、拆件、补画、遮罩、表情参考与定位数据。 |
-| [完整工程](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-full-project.zip) | 该版本的全部源码、示例、素材、复建脚本与检查记录。 |
+| [完整工程](https://github.com/youngstudent2/img2live2d-skill/releases/download/{{tag}}/kouhai-full-project.zip) | 仓库源码、四款模型、示例素材、基础版构建脚本与检查记录。 |
 
 Skill、代码和文档采用 [MIT 许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/LICENSE)。[角色素材许可](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/LICENSE-ARTWORK.md)允许个人直播变现，**禁止转售模型**。原生模型为运行时 `.moc3`，不含 Cubism Editor 的 `.cmo3` 工程。
 
 ### English
 
-[Compare the same motion side by side](https://youngstudent2.github.io/img2live2d-skill/quality/index.en.html#skinning). Little Devil Kouhai now has weighted hair and tail movement, elbow control and seam anchors at the collar and waist. Try speech in Studio without opening a device. See the [rigging guide](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/13_skeleton.md) to bind a new character and check joint motion.
+[Explore 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html). Local Studio shares poses between the expression panel and automatic showcase, keeps braids attached through turns and includes offline camera and laughter detection. Two new checks cover [layer ownership](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/15_layer_ownership_and_showcase.md) and [moving contacts](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/skills/img2live2d/references/14_motion_contacts.md).
+
+Choose one native model from the table above. Standard VTS and VBridger both come with 4K or 2K textures. Each ZIP includes hotkey instructions, a fallback mouse profile and artwork terms. Native verification used offline playback. Some lower hair mesh folds remain at extreme angles. The original PSD and layer sources precede runtime adjustments.
 
 **Creating a model requires Nano Banana 3 through Antigravity or an API with image editing support.** The skill includes no model access, keys or credits. The ready-made demo works without an API.
 
-[Install the skill](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/README.en.md#quick-start) using `img2live2d-skill.zip`. The other downloads contain the Little Devil Kouhai example. Use `kouhai-vts.zip` for VTube Studio, `kouhai-web.zip` for local playback, `kouhai-psd.zip` for the layered illustration or `kouhai-materials.zip` for individual parts and source images. The full project includes all tracked files and the rebuild scripts.
+[Install the skill](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/README.en.md#quick-start) using `img2live2d-skill.zip`. The other downloads contain the Little Devil Kouhai example. Use `kouhai-vts.zip` for VTube Studio, `kouhai-web.zip` for local playback, `kouhai-psd.zip` for the layered illustration or `kouhai-materials.zip` for individual parts and source images. The full project includes the tracked repository, runtime files and base build scripts.
 
 The native model ships as `.moc3`. No editable `.cmo3` is included. The [artwork terms](https://github.com/youngstudent2/img2live2d-skill/blob/{{tag}}/examples/little-devil-kouhai/LICENSE-ARTWORK.md) allow monetized personal livestreams and **prohibit model resale**.
 

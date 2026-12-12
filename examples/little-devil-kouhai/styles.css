@@ -100,7 +100,19 @@ body.panel-collapsed .hud-top-right { right: 18px; }
 }
 body.panel-collapsed .hud-bottom { transform: translateX(-50%); max-width: calc(100vw - 36px); }
 
-.dock-group { display: flex; gap: 4px; }
+.dock-group { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+#extra-expressions[hidden] { display: none; }
+#extra-expressions {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 100%; padding: 6px 8px; background: var(--surface-strong);
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+}
+#more-expressions[aria-expanded="true"], .hud-bottom:has(#extra-expressions .active) #more-expressions {
+  background: var(--accent-soft); color: var(--accent);
+}
+#live-expression { margin-left: auto; font-size: 12px; color: var(--accent); }
+.speech-row label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 12px; }
+.speech-row input { accent-color: var(--accent); }
 .dock-divider { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
 
 .expr-btn, .action-btn {

@@ -30,6 +30,13 @@ export const EXPRESSION_CATALOG = [
   { key: 'blink',   label: '平闭' },
   { key: 'vowelI',  label: '呲牙 I' },
   { key: 'vowelUO', label: '嘟嘴 U/O' },
+  { key: 'smirk', label: '单侧坏笑' },
+  { key: 'holdSmile', label: '憋笑' },
+  { key: 'deadpan', label: '无语' },
+  { key: 'puzzled', label: '疑惑' },
+  { key: 'disdain', label: '嫌弃' },
+  { key: 'giggle', label: '偷笑' },
+  { key: 'laughEyes', label: '笑到闭眼' },
 ];
 
 export const CORE_EXPRESSION_KEYS = ['smug', 'joy', 'angry', 'sad', 'lean', 'wink'];

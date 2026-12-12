@@ -1,6 +1,7 @@
 """Build a static Pages artifact from one checked-in model. No production web dependencies."""
 from pathlib import Path
 from base64 import b64encode
+import argparse
 import json
 import shutil
 import subprocess
@@ -13,12 +14,23 @@ MODEL = REPO / "examples/little-devil-kouhai"
 OUT = REPO / "_site"
 GITHUB = "https://github.com/youngstudent2/img2live2d-skill"
 URL = "https://youngstudent2.github.io/img2live2d-skill/"
-expressions = json.loads(subprocess.check_output([
+expressions, mouths = json.loads(subprocess.check_output([
     "node", "--input-type=module", "-e",
-    "import {EXPRESSIONS as e} from './src/ui/studio.js';console.log(JSON.stringify(e))"
+    "import {EXPRESSIONS, PRESET_MOUTH} from './src/ui/studio.js';"
+    "console.log(JSON.stringify([EXPRESSIONS, PRESET_MOUTH]))"
 ], cwd=MODEL))
-if len(expressions) != 16:
-    raise ValueError("Recheck the expression palette against Studio")
+labels = {
+    "smug": ("常态", "Default"), "joy": ("开心", "Joy"), "vowelA": ("大笑", "Laugh"),
+    "wink": ("眨眼", "Wink"), "angry": ("生气", "Angry"), "sad": ("委屈", "Sad"),
+    "shy": ("害羞", "Shy"), "shock": ("惊讶", "Surprise"), "puff": ("鼓嘴", "Puff"),
+    "blep": ("吐舌", "Tongue"), "lean": ("贴近", "Lean in"), "blink": ("闭眼", "Closed"),
+    "grin": ("呲牙", "Grin"), "pout": ("嘟嘴", "Pout"), "vowelI": ("发音 I", "Vowel I"),
+    "vowelUO": ("发音 U", "Vowel U"), "smirk": ("坏笑", "Smirk"), "holdSmile": ("憋笑", "Stifled"),
+    "deadpan": ("无语", "Deadpan"), "puzzled": ("疑惑", "Puzzled"), "disdain": ("嫌弃", "Disdain"),
+    "giggle": ("偷笑", "Giggle"), "laughEyes": ("闭眼笑", "Delight"),
+}
+if not (len(expressions) == 23 and expressions.keys() == mouths.keys() == labels.keys()):
+    raise ValueError("Check each Studio preset, mouth and bilingual label")
 
 def copy(src, dst):
     if src.is_symlink() or not src.is_file():
@@ -40,10 +52,32 @@ def workshop():
     assert len(layers)==13
     (OUT / "pieces.js").write_text("export default "+json.dumps(layers)+";\n", encoding="utf-8")
 
-def build():
+def stage():
     OUT.mkdir(exist_ok=True)
+    copy(SITE / "stage.js", OUT / "stage.js")
+    rig = json.loads((MODEL / "assets/rig_v3.json").read_bytes())
+    for atlas in rig["atlases"]:
+        assert Path(atlas).parent == Path("assets") and Path(atlas).suffix == ".png"
+        copy(MODEL / atlas, OUT / atlas)
+    copy(MODEL / "assets/rig_v3.json", OUT / "assets/rig_v3.json")
+    for engine in ("blendshape-order","chain-physics","deformer-3d","garment-volume",
+                   "mesh-glue","physics","rig-solver","webgl-artmesh"):
+        copy(MODEL / f"src/engine/{engine}.js", OUT / f"engine/{engine}.js")
+    for engine in ("hair", "hair_data", "tail", "tail_weights", "seams", "head-refit", "hem-refit",
+                   "strap-refit", "hair-join", "jewel-detail", "sleeve-detail", "eyes-refit"):
+        copy(MODEL / f"src/engine/{engine}.mjs", OUT / f"engine/{engine}.mjs")
+    (OUT / "presets.js").write_text(
+        "export default " + json.dumps(expressions) + ";\n"
+        "export const mouth = " + json.dumps(mouths) + ";\n"
+        "export const labels = " + json.dumps(labels) + ";\n", encoding="utf-8")
+    copy(MODEL / "LICENSE-ARTWORK.md", OUT / "artwork-license.txt")
+    return rig
+
+
+def build():
+    rig = stage()
     workshop()
-    for file in ("main.css", "stage.js", "app.js", "mark.svg","nav.js","extras.css",
+    for file in ("main.css", "app.js", "mark.svg","nav.js","extras.css",
                  "expressions.css","expressions.js","explorer.css","explorer.js","guide.css","guide.js"):
         copy(SITE / file, OUT / file)
     copy(SITE / "art/kouhai.webp", OUT / "art/kouhai.webp")
@@ -68,20 +102,8 @@ def build():
             target = OUT / page
             target.parent.mkdir(exist_ok=True)
             target.write_text(src, encoding="utf-8")
-    rig = json.loads((MODEL / "assets/rig_v3.json").read_bytes())
-    for atlas in rig["atlases"]:
-        assert Path(atlas).parent == Path("assets") and Path(atlas).suffix == ".png"
-        copy(MODEL / atlas, OUT / atlas)
-    copy(MODEL / "assets/rig_v3.json", OUT / "assets/rig_v3.json")
-    for engine in ("blendshape-order","chain-physics","deformer-3d","garment-volume",
-                   "mesh-glue","physics","rig-solver","webgl-artmesh"):
-        copy(MODEL / f"src/engine/{engine}.js", OUT / f"engine/{engine}.js")
-    for engine in ("hair", "hair_data", "tail", "tail_weights", "seams"):
-        copy(MODEL / f"src/engine/{engine}.mjs", OUT / f"engine/{engine}.mjs")
-    (OUT / "presets.js").write_text("export default " + json.dumps(expressions) + ";\n", encoding="utf-8")
     copy(MODEL / "vts/kouhai_v3_VTS_share.zip", OUT / "kouhai-vts.zip")
     copy(REPO / "docs/media/showcase.mp4", OUT / "showcase.mp4")
-    copy(MODEL / "LICENSE-ARTWORK.md", OUT / "artwork-license.txt")
     skill = REPO / "skills/img2live2d"
     with zipfile.ZipFile(OUT / "img2live2d.zip", "w", compression=zipfile.ZIP_DEFLATED) as z:
         for source in sorted(skill.rglob("*")):
@@ -94,4 +116,9 @@ def build():
     print("Built",2+len(DETAILS),"bilingual pages and",len(rig["atlases"]),"atlases in",OUT)
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--render-inputs", action="store_true", help="Prepare only the stage for thumbnail generation")
+    if parser.parse_args().render_inputs:
+        stage()
+    else:
+        build()
