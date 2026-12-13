@@ -4,8 +4,7 @@ import re
 
 SITE = Path(__file__).resolve().parent
 NAV = {
-    "": ("介绍", "Home"), "demo": ("小恶魔学妹", "Kouhai"),
-    "t1": ("T1 · Gemini娘", "T1 · Gemini"),
+    "": ("介绍", "Home"), "demo": ("互动演示", "Demo"),
     "expressions": ("表情画廊", "Expressions"), "explorer": ("拆解实验室", "Layers"),
     "making-of": ("制作过程", "Making of"), "downloads": ("下载", "Downloads"),
 }
@@ -38,7 +37,7 @@ LEGACY = {
 def read(file):
     return (SITE / file).read_text(encoding="utf-8")
 
-def render(slug, en, portraits, url, repo):
+def render(slug, en, portraits, url, repo, gemini_portraits=None):
     base = "../" if slug else "./"
     suffix = "index.en.html" if en else ""
     route = (slug + "/" if slug else "")
@@ -70,7 +69,6 @@ def render(slug, en, portraits, url, repo):
         if slug in ("", "demo", "expressions"):
             for key in sorted(LEGACY,key=len,reverse=True):
                 src = src.replace(key,LEGACY[key])
-        # The generated Studio at /t1/ has one entry point shared by both languages.
         src = re.sub(r'href="(\.\.?/(?:[a-z-]+/)?)((?:[?#][^"]*)?)"', r'href="\1index.en.html\2"',src)
     src = re.sub(r"\{\{([^{}|\n]*)\|([^{}\n]*)\}\}",lambda m:m[1+en],src)
     src = src.replace("{{switch}}", "./" if en else "index.en.html")
@@ -82,6 +80,8 @@ def render(slug, en, portraits, url, repo):
 <link rel="stylesheet" href="{base}extras.css">
 <script type="module" src="{base}nav.js"></script>
 </head>''')
+    if slug == "demo":
+        src = src.replace("{{gemini-portraits}}", gemini_portraits)
     if "{{" in src.replace("{{portraits}}",""):
         raise ValueError(f"Unresolved template token in {slug}")
     return route+(suffix or "index.html"), src.replace("{{portraits}}", portraits)

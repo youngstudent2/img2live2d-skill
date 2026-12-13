@@ -13,19 +13,40 @@
 .intro-links,.t1-link{display:flex;align-items:center}
 .intro-links{gap:26px;margin-top:22px}
 .intro-links .guide{margin:0}
-.model-choice{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.sr-only{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.model-choice{display:flex;gap:clamp(12px,1.5vw,26px);border-bottom:1px solid var(--rule)}
+.model-choice button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:9px;min-height:60px;padding:0 0 12px;position:relative;text-align:left;font-weight:640;font-size:clamp(16px,1.4vw,21px);line-height:1.25;color:var(--quiet)}
+.model-choice img{width:clamp(36px,3.5vw,50px);height:auto;aspect-ratio:1;flex:none;border-radius:50%;background:var(--surface)}
+.model-choice button::after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--pink);transform:scaleX(0);transition:transform .22s}
+.model-choice button:hover,.model-choice button[aria-pressed=true]{color:var(--paper)}
+.model-choice button[aria-pressed=true]::after{transform:scaleX(1)}
+.model-choice button[aria-pressed=false] img{opacity:.76}
+.model-choice button:hover img{opacity:1}
+.demo .panel .model-choice+p{margin-top:15px}
+html[data-character=gemini] .poster{object-fit:contain}
+html[data-character=gemini] .poster:not([src$="gemini-chibi.png"]){visibility:hidden}
+html[data-character=gemini] #faces{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+html[data-character=gemini] #faces img{width:clamp(54px,min(6vw,8svh),86px);background:#403149}
+html[data-character=gemini] #faces button{font-size:14px;padding:10px 0 8px}
+.demo #angles{width:100%;background:var(--surface);border-color:var(--rule);backdrop-filter:none}
+.demo #angles button{flex:1;min-width:0}
+.demo .panel p.terms{margin-top:8px;color:var(--quiet);font-size:13px}
+.demo .status{top:22%;text-align:center}
+:lang(en) .model-choice button{font-size:clamp(14px,1.2vw,19px)}
+/* Anchor both selectors to the same spot even with 23 or 6 faces. */
+@media(min-width:901px){
+  .demo .panel{align-self:start;padding-top:clamp(20px,50svh - 416px,160px)}
+  html[data-character=gemini] .demo .panel .actions{margin-top:clamp(25px,4svh,44px)}
+  html[data-character=gemini] .demo #faces button{padding-block:clamp(10px,1.6svh,17px)}
+}
 .t1-link{gap:10px;min-height:48px;text-align:left;line-height:1.25}
-.t1-link small{display:block;color:#c7b5ff;font-weight:650;font-size:11px;letter-spacing:.08em}
+.t1-link small{display:block;color:var(--pink);font-weight:650;font-size:12px;letter-spacing:.04em}
 .t1-link strong{display:block;margin-top:3px;font-size:15px;font-weight:600}
 .t1-portrait{display:block;width:49px;height:49px;border-radius:50%;overflow:hidden;background:#362f48}
 .t1-portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;transform:scale(1.45);transform-origin:50% 36%}
 .t1-link svg{width:16px;height:16px;transition:transform .2s}
-.t1-link:hover{color:#c7b5ff}
+.t1-link:hover{color:var(--pink)}
 .t1-link:hover svg{transform:translateX(3px)}
-.model-choice .t1-link{gap:7px}
-.model-choice .t1-link strong{font-size:13px}
-.model-choice .t1-portrait{width:40px;height:40px}
-.model-choice .t1-link svg{display:none}
 .t1-sample{display:grid;grid-template-columns:minmax(96px,22%) 1fr;align-items:center;column-gap:clamp(12px,3vw,28px);margin-block:24px;padding-block:22px;border-block:1px solid var(--rule)}
 .t1-sample>a{grid-row:span 2}
 .t1-sample img{display:block;width:100%;height:auto;max-height:180px;object-fit:contain}
@@ -72,6 +93,20 @@
   .t1-sample>a{grid-row:auto}
   .manual .t1-sample .credit{grid-column:1/-1}
 }
-@media(max-width:370px){.model-choice .t1-portrait{width:34px;height:34px}}
+@media(max-width:580px){
+  .model-choice{gap:8px}
+  .model-choice button{min-height:52px;font-size:clamp(14px,4.2vw,18px);gap:7px;padding-bottom:9px}
+  .demo .panel .model-choice+p{margin-top:9px}
+  html[data-character=gemini] #faces{gap:6px}
+  html[data-character=gemini] .panel #faces img{width:clamp(36px,5.6svh,56px)}
+  html[data-character=gemini] .panel #faces button{font-size:13px;gap:3px;padding:5px 0}
+  .demo #angles button{font-size:13px;min-width:0;padding-inline:0}
+}
+@media(min-width:901px) and (max-height:780px){
+  .model-choice button{min-height:46px;padding-bottom:7px}
+  .model-choice img{width:36px}
+  .demo .panel .model-choice+p{margin-top:8px}
+  .demo .panel p.terms{min-height:32px}
+}
 @media(max-width:370px){.nav .identity{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;transition-duration:.001ms!important}}

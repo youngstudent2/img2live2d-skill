@@ -30,13 +30,13 @@
 
 <a name="中文说明"></a>
 
-## [T1 演示 · Q版 Gemini娘](https://youngstudent2.github.io/img2live2d-skill/t1/)
+## [T1 演示 · Q版 Gemini娘](https://youngstudent2.github.io/img2live2d-skill/demo/?model=gemini)
 
-<a href="https://youngstudent2.github.io/img2live2d-skill/t1/"><img src="examples/gemini-chibi/preview.png" align="right" width="112" alt="Q版 Gemini娘，点击操作模型" /></a>
+<a href="https://youngstudent2.github.io/img2live2d-skill/demo/?model=gemini"><img src="examples/gemini-chibi/preview.png" align="right" width="112" alt="Q版 Gemini娘，点击操作模型" /></a>
 
 一张立绘，拆成 103 层，做了 6 个表情。试试闭眼和单眨眼，再把鼠标移到上方，看她抬头。
 
-[打开 Studio](https://youngstudent2.github.io/img2live2d-skill/t1/) · [示例文件和署名](examples/gemini-chibi/) · [怎么检查动态穿帮](skills/img2live2d/references/16_regression.md)
+[打开互动演示](https://youngstudent2.github.io/img2live2d-skill/demo/?model=gemini) · [示例文件和署名](examples/gemini-chibi/) · [怎么检查动态穿帮](skills/img2live2d/references/16_regression.md)
 
 <br clear="right" />
 

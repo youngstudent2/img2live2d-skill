@@ -1,4 +1,4 @@
-"""Build the bilingual showcase and the standalone T1 Studio for Pages."""
+"""Build the bilingual showcase with both characters on one stage."""
 from pathlib import Path
 from base64 import b64encode
 import argparse
@@ -41,27 +41,37 @@ def copy(src, dst):
     shutil.copyfile(src, dst)
 
 
-def t1_studio():
-    """Publish only the selected runtime, its own atlas pages and the public portrait."""
+def gemini_assets():
+    """Keep the editor and private project files out of the public stage."""
     runtime = T1 / "web"
-    target = OUT / "t1"
-    if any(p.is_symlink() for p in (T1, runtime, target)):
+    target = OUT / "assets/gemini"
+    legacy = OUT / "t1"
+    if any(p.is_symlink() for p in (T1, runtime, target, legacy, legacy / "index.html")):
         raise ValueError("Expected regular T1 source and output directories")
     rig = json.loads((runtime / "rig.json").read_bytes())
     atlases = rig["atlases"]
     if not atlases or any(not re.fullmatch(r"atlas_[0-9]+\.png", name) for name in atlases):
         raise ValueError("Unexpected T1 atlas reference")
-    if len(rig["presets"]) != 6 or not {"neutral", "blink", "wink"} <= rig["presets"].keys():
-        raise ValueError("The T1 demo needs six presets including blink and wink")
-    files = {"index.html", "style.css", "styles.css", "studio.js", "rig.json", "binding.js",
-             "artmesh.js", "features.js", "motion_capture.js", "pixel-inspector.js", "resources.js", *atlases}
+    if set(rig["presets"]) != {"neutral", "smile", "blink", "wink", "surprised", "shy"}:
+        raise ValueError("The Gemini face picker must match its six authored expressions")
+    files = {"rig.json", "binding.js", "artmesh.js", *atlases}
     if any(p.is_symlink() or not p.is_file() or p.name not in files for p in target.glob("*")):
-        raise ValueError("Unexpected files under _site/t1. Build into a clean output directory.")
-    if re.search(r"master|\.psd|\.zip", (runtime / "resources.js").read_text(encoding="utf-8"), re.I):
-        raise ValueError("Keep T1 source downloads outside the public demo")
+        raise ValueError("Unexpected files under _site/assets/gemini. Build into a clean output directory.")
     for name in sorted(files):
         copy(runtime / name, target / name)
+    copy(SITE / "gemini-stage.js", OUT / "gemini-stage.js")
     copy(T1 / "preview.png", OUT / "art/gemini-chibi.png")
+    # Preserve old bookmarks with no second UI and no extra history entry.
+    legacy.mkdir(exist_ok=True)
+    (legacy / "index.html").write_text(
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>img2live2d</title>'
+        '<link rel="canonical" href="' + URL + 'demo/?model=gemini">'
+        '<script>location.replace("../demo/?model=gemini"+location.hash)</script>'
+        '<noscript><meta http-equiv="refresh" content="0;url=../demo/?model=gemini"></noscript>'
+        '<a href="../demo/?model=gemini">Q版 Gemini娘</a></html>', encoding="utf-8")
+    return {key: "data:image/webp;base64," + b64encode(
+        (SITE / "art/gemini-faces" / (key + ".webp")).read_bytes()).decode("ascii")
+            for key in rig["presets"]}
 
 
 def workshop():
@@ -102,7 +112,7 @@ def stage():
 
 def build():
     rig = stage()
-    t1_studio()
+    gemini = gemini_assets()
     workshop()
     for file in ("main.css", "app.js", "mark.svg","nav.js","extras.css",
                  "expressions.css","expressions.js","explorer.css","explorer.js","guide.css","guide.js"):
@@ -125,7 +135,7 @@ def build():
         raise ValueError("Missing thumbnail, check the Studio preset names and run site/render-art.mjs")
     for slug in ("", "demo", *DETAILS):
         for en in (False, True):
-            page, src = render(slug, en, json.dumps(faces), URL, GITHUB)
+            page, src = render(slug, en, json.dumps(faces), URL, GITHUB, json.dumps(gemini))
             target = OUT / page
             target.parent.mkdir(exist_ok=True)
             target.write_text(src, encoding="utf-8")
@@ -140,7 +150,7 @@ def build():
                 raise ValueError(source)
             z.write(source, source.relative_to(skill.parent).as_posix())
         z.write(REPO / "LICENSE", "img2live2d/LICENSE")
-    print("Built",2+len(DETAILS),"bilingual pages, Kouhai with",len(rig["atlases"]),"atlases and T1 Studio in",OUT)
+    print("Built",2+len(DETAILS),"bilingual pages and a shared demo for Kouhai and Chibi Gemini in",OUT)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

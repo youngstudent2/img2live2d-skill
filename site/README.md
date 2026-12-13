@@ -2,7 +2,9 @@
 
 [介绍](https://youngstudent2.github.io/img2live2d-skill/) · [互动演示](https://youngstudent2.github.io/img2live2d-skill/demo/) · [表情画廊](https://youngstudent2.github.io/img2live2d-skill/expressions/) · [拆解实验室](https://youngstudent2.github.io/img2live2d-skill/explorer/) · [制作过程](https://youngstudent2.github.io/img2live2d-skill/making-of/) · [动态检查](https://youngstudent2.github.io/img2live2d-skill/quality/) · [下载](https://youngstudent2.github.io/img2live2d-skill/downloads/) · [使用手册](https://youngstudent2.github.io/img2live2d-skill/docs/)
 
-八个页面都有中英文版。每个目录的 `index.html` 和 `index.en.html` 由 [pages.py](pages.py) 生成。互动页面共用[示例工程](../examples/little-devil-kouhai/)的模型和 WebGL 引擎，网页不会调用摄像头。
+八个页面都有中英文版。每个目录的 `index.html` 和 `index.en.html` 由 [pages.py](pages.py) 生成。[小恶魔学妹](../examples/little-devil-kouhai/)和 [Q版 Gemini娘](../examples/gemini-chibi/)在同一个演示页切换，沿用各自的模型和 WebGL 绑定。网页不会调用摄像头。
+
+用 [Gemini 娘直达链接](https://youngstudent2.github.io/img2live2d-skill/demo/?model=gemini) 分享 T1 演示。旧 `/t1/` 书签会自动转到这里。更换 Gemini 模型后，运行 `node site/render-gemini-portraits.mjs` 更新六个表情头像，再构建网站。
 
 ## 本地预览
 
@@ -25,6 +27,7 @@ node site/render-art.mjs
 node site/render-loops.mjs
 python site/build.py
 node site/test.mjs http://127.0.0.1:4277/
+node site/test-t1.mjs http://127.0.0.1:4277/
 node site/test-showcase.mjs http://127.0.0.1:4277/
 ```
 

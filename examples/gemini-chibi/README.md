@@ -1,6 +1,6 @@
 # Q版 Gemini娘 · T1
 
-[打开可交互的 Studio](https://youngstudent2.github.io/img2live2d-skill/t1/) · [回归方法](../../skills/img2live2d/references/16_regression.md)
+[打开互动演示](https://youngstudent2.github.io/img2live2d-skill/demo/?model=gemini) · [回归方法](../../skills/img2live2d/references/16_regression.md)
 
 移动鼠标让她转头。先试试「闭眼」和单眨眼，再移到画布上方，观察抬头时的下巴与衣领。展开拆件或网格，能看到眼睑、头发、裙摆和尾巴怎么动。
 

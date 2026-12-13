@@ -13,7 +13,8 @@ try {
   const page=await browser.newPage();
   const errors=[];
   page.setDefaultTimeout(60000);
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
+  page.on('requestfailed',r=>{if(!r.failure().errorText.includes('ABORTED')) console.error(r.url(),r.failure().errorText)});
   page.on('response',r=>{if (r.status()>=400) errors.push(r.status()+' '+r.url())});
   const snap=async name=>{if(dest)await page.screenshot({path:join(dest,name+'.png'),fullPage:true})};
   const moveRange=(selector,value)=>page.locator(selector).evaluate((el,n)=>{
@@ -32,11 +33,18 @@ try {
     }
     const count=await page.locator('nav a[aria-current]').count();
     assert.equal(count,1);
-    const studio=new URL('t1/',root).href;
-    assert.equal(await page.locator('nav a[href$="/t1/"]').evaluate(a=>a.href),studio);
-    if(['home','demo','docs'].includes(slug)){
+    const studio=new URL('demo/'+(lang==='en'?'index.en.html':''),root).href;
+    assert.equal(await page.locator('nav a').nth(1).evaluate(a=>a.href),studio);
+    assert.equal(await page.locator('nav a[href*="/t1/"]').count(),0);
+    if(slug==='demo'){
+      await page.waitForSelector('.stage.ready[data-character=kouhai],.stage #retry:visible');
+      assert.ok(await page.locator('.stage.ready[data-character=kouhai]').count(),await page.locator('.stage .status').innerText());
+      assert.equal(await page.locator('button[data-model]').count(),2);
+      assert.equal(await page.locator('button[data-model=kouhai]').getAttribute('aria-pressed'),'true');
+    }
+    if(['home','docs'].includes(slug)){
       const link=page.locator('main .t1-link, .t1-sample p a');
-      assert.equal(await link.evaluate(a=>a.href),studio);
+      assert.equal(await link.evaluate(a=>a.href),studio+'?model=gemini');
       const portrait=page.locator('main img[src$="/art/gemini-chibi.png"]');
       assert.ok(await portrait.isVisible());
       await portrait.evaluate(img=>img.decode());
@@ -56,7 +64,7 @@ try {
         await snap(name+'-phone');
         await page.click('.menu-toggle');
         assert.ok(await page.locator('#sections').isVisible());
-        assert.ok(await page.locator('#sections a[href$="/t1/"]').isVisible());
+        assert.ok(await page.locator('#sections a').nth(1).isVisible());
         await page.keyboard.press('Escape');
         assert.ok(!await page.locator('#sections').isVisible());
       }

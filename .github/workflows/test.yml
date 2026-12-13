@@ -44,7 +44,7 @@ jobs:
         run: |
           python site/build.py
           python tests/check_skill_bundle.py _site/img2live2d.zip
-      - name: Exercise the published T1 Studio on desktop and mobile
+      - name: Test both characters on the shared demo stage on desktop and mobile
         run: |
           python -m http.server 4277 --bind 127.0.0.1 --directory _site >"$RUNNER_TEMP/t1-server.log" 2>&1 &
           server=$!

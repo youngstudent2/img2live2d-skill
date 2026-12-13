@@ -68,7 +68,7 @@ try{
         await page.locator('#expand').click();
       }
     }
-    const link=await page.locator('[download]').getAttribute('href');
+    const link=await page.locator('[download]:visible').getAttribute('href');
     const response=await page.request.head(new URL(link,page.url()).href,{timeout:60000});
     assert.equal(response.status(),200);
     assert.ok(Number(response.headers()['content-length'])>10000);

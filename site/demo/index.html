@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>互动演示 · 小恶魔学妹 | img2live2d</title>
-<meta name="description" content="移动鼠标或在画面上滑动，切换 23 种表情，查看 Live2D 模型的网格和拆件。">
+<title>互动演示 | img2live2d</title>
+<meta name="description" content="{{切换小恶魔学妹和 Q版 Gemini娘，试试表情、转头、网格和拆件。|Switch between Little Devil Kouhai and Chibi Gemini. Try expressions, head turns, mesh and parts.}}">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="theme-color" content="#110e13">
-<meta property="og:title" content="互动演示 · 小恶魔学妹 | img2live2d">
-<meta property="og:description" content="移动鼠标或在画面上滑动，切换 23 种表情，查看 Live2D 模型的网格和拆件。">
+<meta property="og:title" content="互动演示 | img2live2d">
+<meta property="og:description" content="{{切换小恶魔学妹和 Q版 Gemini娘，试试表情、转头、网格和拆件。|Switch between Little Devil Kouhai and Chibi Gemini. Try expressions, head turns, mesh and parts.}}">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{{url}}demo/">
@@ -18,6 +18,7 @@
 <link rel="icon" href="{{base}}mark.svg" type="image/svg+xml">
 <script>
   document.documentElement.classList.add('m-enter');
+  if(new URLSearchParams(location.search).get('model')==='gemini') document.documentElement.dataset.character='gemini';
   setTimeout(()=>document.documentElement.classList.add('m-enter-done'),750);
 </script>
 <link rel="stylesheet" href="{{base}}main.css">
@@ -45,19 +46,39 @@
   </div>
 </div>
 <div class="panel">
-  <div class="model-choice">
-    <h1>小恶魔学妹</h1>
-    {{t1-link}}
+  <h1 class="sr-only">互动演示</h1>
+  <div class="model-choice" role="group" aria-label="{{切换角色|Choose character}}">
+    <button type="button" data-model="kouhai" aria-pressed="true">{{小恶魔学妹|Little Devil Kouhai}}</button>
+    <button type="button" data-model="gemini" aria-pressed="false">{{Q版 Gemini娘|Chibi Gemini}}</button>
   </div>
   <p>移动鼠标或在画面上滑动，让她跟着你转头。</p>
-  <div class="line"><h2>表情</h2><span>23</span></div>
+  <div class="line"><h2>表情</h2><span id="face-count"></span></div>
   <div id="faces" role="group" aria-label="切换表情"></div>
   <script id="portraits" type="application/json">{{portraits}}</script>
-  <div class="actions">
-    <a href="../kouhai-vts.zip" class="button primary" download><svg><use href="#download"/></svg>下载 VTS 模型</a>
-    <a href="../downloads/" class="button">全部素材<svg><use href="#arrow"/></svg></a>
+  <script id="gemini-portraits" type="application/json">{{gemini-portraits}}</script>
+  <div id="gemini-info" hidden>
+    <div class="line"><h2>头部角度</h2></div>
+    <div class="seg" id="angles" role="group" aria-label="头部角度">
+      <button data-direction="auto" aria-pressed="true">{{跟随|Follow}}</button>
+      <button data-direction="front" aria-pressed="false">正脸</button>
+      <button data-direction="left" aria-pressed="false">左转</button>
+      <button data-direction="right" aria-pressed="false">右转</button>
+      <button data-direction="up" aria-pressed="false">抬头</button>
+      <button data-direction="down" aria-pressed="false">低头</button>
+    </div>
+    <div class="actions">
+      <a href="../img2live2d.zip" class="button primary" download><svg><use href="#download"/></svg>{{下载 Skill|Get the skill}}</a>
+      <a href="../docs/" class="button">{{制作指南|Get started}}<svg><use href="#arrow"/></svg></a>
+    </div>
+    <p class="terms">{{T1 示例 · 103 层 · 仅供网页演示|T1 example · 103 layers · Web demo only}}</p>
   </div>
-  <a class="terms" href="../artwork-license.txt">{{学妹模型可用于个人直播变现，禁止转售。|Kouhai allows monetized personal streams. No resale.}}<svg><use href="#external"/></svg></a>
+  <div id="kouhai-info">
+    <div class="actions">
+      <a href="../kouhai-vts.zip" class="button primary" download><svg><use href="#download"/></svg>下载 VTS 模型</a>
+      <a href="../downloads/" class="button">全部素材<svg><use href="#arrow"/></svg></a>
+    </div>
+    <a class="terms" href="../artwork-license.txt">{{学妹模型可用于个人直播变现，禁止转售。|Kouhai allows monetized personal streams. No resale.}}<svg><use href="#external"/></svg></a>
+  </div>
 </div>
 </div>
 </section>

@@ -26,13 +26,13 @@ This skill guides your AI assistant through layer separation, inpainting and rig
 
 ---
 
-## [T1 demo · Chibi Gemini](https://youngstudent2.github.io/img2live2d-skill/t1/)
+## [T1 demo · Chibi Gemini](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html?model=gemini)
 
-<a href="https://youngstudent2.github.io/img2live2d-skill/t1/"><img src="examples/gemini-chibi/preview.png" align="right" width="112" alt="Open Chibi Gemini in Studio" /></a>
+<a href="https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html?model=gemini"><img src="examples/gemini-chibi/preview.png" align="right" width="112" alt="Try Chibi Gemini in the demo" /></a>
 
 One illustration, 103 layers and six expressions. Try a blink and a wink, then move the pointer up to make her look up.
 
-[Open Studio](https://youngstudent2.github.io/img2live2d-skill/t1/) · [Files and credits](examples/gemini-chibi/) · [Check motion](skills/img2live2d/references/16_regression.md)
+[Try the demo](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html?model=gemini) · [Files and credits](examples/gemini-chibi/) · [Check motion](skills/img2live2d/references/16_regression.md)
 
 <br clear="right" />
 
