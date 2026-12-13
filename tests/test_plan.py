@@ -39,15 +39,15 @@ class PlanTests(unittest.TestCase):
 
     def test_tier_qa_independent_of_cook(self):
         for index, (reviewers, plates, regions, layers) in enumerate([
-            (0, 0, [1, 2], 35), (0, 0, [3, 4], 80), (1, 6, [5, 7], 140),
-            (1, 8, [7, 7], 210), (2, 10, [7, 7], 350), (2, 10, [7, 7], 500)
+            (1, 6, [5, 7], 140), (1, 8, [7, 7], 210), (2, 10, [7, 7], 350),
+            (2, 10, [7, 7], 500), (2, 12, [7, 7], 650), (3, 14, [7, 7], 800)
         ], 1):
             tier = f"T{index}"
             with self.subTest(tier=tier):
                 plan = self.plan(tier)
                 absent = self.plan(tier, "--cook-dir", "empty")
                 self.assertTrue(plan["cookMode"]["detected"])
-                self.assertEqual(plan["cookMode"]["enabled"], index >= 4)
+                self.assertEqual(plan["cookMode"]["enabled"], index >= 2)
                 self.assertFalse(absent["cookMode"]["detected"])
                 self.assertFalse(absent["cookMode"]["enabled"])
                 self.assertEqual(plan["qaGate"], absent["qaGate"])
@@ -55,13 +55,26 @@ class PlanTests(unittest.TestCase):
                 self.assertEqual(plan["inpaintDepth"]["roiRange"], regions)
                 self.assertEqual(plan["qaGate"]["blindCritics"], reviewers)
                 self.assertEqual(plan["qaGate"]["cookPlates"], plates)
-                self.assertEqual(plan["deliverables"]["vtsMoc3Package"], index >= 3)
-                self.assertEqual(plan["deliverables"]["videoRegression"], index >= 5)
-                self.assertEqual(plan["qaGate"]["totalTransitions"], 480 if index >= 5 else 0)
+                self.assertTrue(plan["deliverables"]["vtsMoc3Package"])
+                self.assertEqual(plan["tierCatalogVersion"], 2)
+                self.assertEqual(plan["tier"], tier)
+                self.assertTrue(plan["preset"].startswith(tier + "_"))
+                self.assertEqual(plan["deliverables"]["videoRegression"], index >= 3)
+                self.assertEqual(plan["deliverables"]["vtsAtlasSize"], 2048 if index == 1 else 4096)
+                self.assertEqual(plan["features"]["synergyChains"], [3,5,5,5,6,7][index-1])
+                self.assertEqual(plan["inpaintDepth"]["multiViewHeadAngles"], [0,0,0,4,6,8][index-1])
+                self.assertEqual(len(plan["inpaintDepth"]["referenceExpressions"]), [0,0,4,5,6,8][index-1])
+                self.assertEqual(plan["layerBudget"]["min"], [90,150,220,350,500,650][index-1])
+                self.assertEqual(plan["expressions"]["count"], [6,10,16,16,20,24][index-1])
+                axes = [plan["motionRange"][key] for key in ("yawDeg","pitchDeg","rollDeg")]
+                self.assertEqual(axes, [[30,25,25],[35,30,30],[42,38,34],[45,40,38]][min(index,4)-1])
+                switches = [30,90,240,240,380,552][index-1]
+                self.assertEqual(plan["qaGate"]["studioChecks"]["transitionsPerCamera"], switches)
+                self.assertEqual(plan["qaGate"]["totalTransitions"], 2*switches if index >= 3 else 0)
                 self.assertEqual(plan["generation"]["callsMade"], 0)
-                budget = [[0, 4], [6, 10], [14, 18], [22, 28], [34, 37], [39, 42]]
+                budget = [[14, 18], [22, 28], [34, 37], [39, 42], [46, 49], [54, 57]]
                 self.assertEqual(plan["generation"]["plannedImages"], budget[index-1])
-                if index >= 4:
+                if index >= 2:
                     steps = plan["tasks"]["3"]
                     self.assertLess(steps.index("pack_static_rig_and_atlases"), steps.index("zorder_audit"))
         self.assertFalse((self.project / "rig_spec.json").exists())
@@ -70,6 +83,8 @@ class PlanTests(unittest.TestCase):
         for i in range(1, 7):
             plan = self.plan(f"T{i}", "--deliverable", "psd", "--cook", "on")
             self.assertEqual(plan["stages"], [1, 2, 3])
+            self.assertEqual(plan["generation"]["plannedImages"],
+                             [[14,18],[22,28],[30,33],[30,33],[34,37],[38,41]][i-1])
             self.assertIn("validate_psd", plan["tasks"]["3"])
             self.assertNotIn("pack_static_rig_and_atlases", plan["tasks"]["3"])
             self.assertFalse(plan["cookMode"]["enabled"])
@@ -81,7 +96,7 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(plan["qaGate"]["blindCritics"], 0)
 
     def test_pair_count_tracks_actual_selection(self):
-        for tier in ("T5", "T6"):
+        for tier in ("T3", "T4", "T5", "T6"):
             plan = self.plan(tier, "--expressions", "16", "--cook", "off")
             gate = plan["qaGate"]
             self.assertEqual(plan["expressions"]["count"], 16)

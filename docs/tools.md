@@ -29,7 +29,7 @@ If Python versions conflict, point `L2D_PYTHON` (inspection) and `PYTHON` (VTS e
 Use a new or empty project directory. A single illustration starts as one reference layer. Add `--layers-dir ./aligned` to import aligned PNG layers. Replace `--image ./portrait.png` with `--fixture` for a fully offline practice project. See the [project walkthrough](../skills/img2live2d/references/10_project_and_studio.md).
 
 ```sh
-node skills/img2live2d/scripts/l2d.mjs init --image ./portrait.png --project ./my_rig --tier T5
+node skills/img2live2d/scripts/l2d.mjs init --image ./portrait.png --project ./my_rig --tier T3
 node skills/img2live2d/scripts/l2d.mjs check-access --project ./my_rig
 ```
 
@@ -65,15 +65,89 @@ python -m http.server 0 --bind 127.0.0.1 --directory ./kouhai-studio
 
 For a new character, annotate the [layer roles](../skills/img2live2d/references/10_project_and_studio.md), regenerate the project and mark both camera views in `qa_profile.json`. Check the rights to included PSD and master files before sharing. Camera tracking loads MediaPipe on demand.
 
+### 动态检查 / Verify Studio
+
+安装 Chrome 或 Chromium。需要时用 `CHROMIUM_PATH` 指定浏览器。运行 `surface-plan` 后检查建议区域，把确认过的动态前后关系 `z_order` 和静态归属检查 `ownershipChecks` 添加到 `qa_profile.json`。两个机位都要有实测覆盖区或接缝检查。
+
+Install Chrome or Chromium. Inspect the proposed layer pairs, then add verified rules to the profile before capturing. The proposal file leaves your profile intact.
+
 ```sh
 npm install --no-save --package-lock=false playwright-core
-node skills/img2live2d/scripts/l2d.mjs verify-studio --project ./my_rig --out ./qa/take01
-node skills/img2live2d/scripts/l2d.mjs delivery-gate --project ./my_rig --qa ./qa/take01 --prepare-review
+node skills/img2live2d/scripts/l2d.mjs surface-plan --project ./my_rig --out ./qa/surfaces01.json
 ```
 
-浏览器验收需要 Chrome 或 Chromium。可用 `CHROMIUM_PATH` 指定浏览器。第一条检查命令在临时本机端口依次运行 `studio-parity`、`rig-audit`、`motion-audit`。可加 `--reference-url` 比较其他 Studio。相同角色还可单独运行 `studio-parity --same-model` 核对固定界面。检查结果和首个错误保留在对应目录。
+```sh
+node skills/img2live2d/scripts/l2d.mjs verify-studio --project ./my_rig --out ./qa/take01
+```
 
-Open `qa/take01/motion-audit/review.html` and examine both cameras at 1× and 0.25×. Record observations and the actual reviewer in the [review draft](../skills/img2live2d/references/11_studio_delivery.md). Rerun the last command without `--prepare-review` to verify the evidence. Use a fresh take after each build change. This gate covers Web output only.
+| 输出 / Report | 重点 / Inspect |
+| --- | --- |
+| `studio-parity` | 鼠标跟随、控件和布局。可加 `--reference-url URL` 对照另一台 Studio。 / Pointer tracking, controls and layout. |
+| `rig-audit` | 对照 `half.png`、`closing.png`、`blink.png` 和左右笑眼 `winkL.png`、`winkR.png`。慢放检查双重睫毛、虹膜残影。抬头看下巴和领口。 / Inspect mid-blink, smiling winks, stray lashes and the jaw on upward turns. |
+| `motion-audit` | 近景、全身的真实鼠标轨迹、双向表情切换与补充姿态矩阵。 / Both camera views, directed switches and controlled pose comparisons. |
+| `sweep-motion` | 用同次录制的轨迹和生成的绑定重算网格，检查接缝和遮挡。 / WebGL replay of the captured poses against the profile. |
+
+### 保存问题帧 / Save and retest a frame
+
+发现问题时，从录制画面读取机位、从零开始的帧号和像素坐标。下例假设颈部取样点不该露出 `shirt` 层。先看输出的图层归属，再用实际图层 ID 保存案例。来自 `matrix.json` 的帧要加 `--matrix`。
+
+Replace the example coordinates and layer ID. Use `--forbid` for an unwanted owner or `--expect` for a required owner. Use `--archive` to inspect a saved snapshot after rebuilding.
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs inspect-frame --project ./my_rig --qa ./qa/take01 --camera close-up --frame 414 --point 280,210
+node skills/img2live2d/scripts/l2d.mjs inspect-frame --project ./my_rig --qa ./qa/take01 --camera close-up --frame 414 --point 280,210 --save-case ./my_rig/qa/regressions/neck --forbid shirt
+```
+
+修正源图层或绑定后重新构建。打开 `check02/neck/clip.html` 看同一姿势的前后对照。全量验收会先重跑工程 `qa/regressions/` 下的所有案例，遇到失败就停。每次录制换新目录。
+
+After fixing the source, rebuild and compare the old and new frames. The next full capture automatically reruns all saved cases. Use a new take directory each time.
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs build-web --project ./my_rig
+node skills/img2live2d/scripts/l2d.mjs retest --project ./my_rig --cases ./my_rig/qa/regressions --out ./qa/check02
+node skills/img2live2d/scripts/l2d.mjs verify-studio --project ./my_rig --out ./qa/take02
+```
+
+### 回放与盲审 / Playback and independent review
+
+下例沿用通过检查的 `take02`。如果首轮就通过了，后续命令统一换成 `take01`。主审打开 `motion-audit/review.html` 看两个机位的 1× 和 0.25× 回放，再核对 `matrix.json` 中的画面。生成草稿成功时仍返回退出码 1 和 `review-pending`。按[验收说明](../skills/img2live2d/references/11_studio_delivery.md)填写 `review.json`，逐项确认遮挡疑点。
+
+Use the latest passing take throughout. The main reviewer watches both cameras at both speeds, checks the matrix and records observations in the pending draft. Resolve the reported surface candidates before sign-off.
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs delivery-gate --project ./my_rig --qa ./qa/take02 --prepare-review
+node skills/img2live2d/scripts/l2d.mjs review-pack --project ./my_rig --qa ./qa/take02 --out ./qa/packet-a
+node skills/img2live2d/scripts/l2d.mjs review-pack --project ./my_rig --qa ./qa/take02 --out ./qa/packet-b
+```
+
+每位盲审者只拿自己的回放包，在独立会话打开 `index.html`，完整播放两种速度和两个机位，记录具体帧号和观察，导出 JSON。按 `rig_spec.json` 的 `qaGate.blindCritics` 准备独立记录，至少一份。默认 T3 需要两份。将下方文件名替换为实际导出路径。
+
+Generate one packet per independent reviewer. Keep existing findings private during blind review. Each reviewer exports their own playback receipt. Repeat `--critic` once per receipt. A passing `studio-reviewed` result covers the Web review. See [regression steps](../skills/img2live2d/references/16_regression.md).
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs delivery-gate --project ./my_rig --qa ./qa/take02 --critic ./qa/critic-a.json --critic ./qa/critic-b.json
+```
+
+<a name="tiers"></a>
+
+## 六档预算 / Tier budgets
+
+`init` 省略 `--tier` 时默认选 **T3**。六档默认都交付 PSD、Web Studio 和 VTube Studio 模型包。旧 T3–T6 依次对应新 T1–T4。用旧脚本新建工程时，想沿用旧 T5 的预算，就把 `--tier T5` 改为 `--tier T3`。续做已有工程时，沿用工程里的 `rig_spec.json`。
+
+`init` defaults to **T3**. All tiers include a PSD, Web Studio and a VTube Studio package by default. The former T3–T6 map to T1–T4 in order. To keep the former T5 budget when starting a new project from an older script, change `--tier T5` to `--tier T3`. When resuming a project, follow its saved `rig_spec.json`.
+
+| 档位<br>Tier | 图层<br>Layers | 表情<br>Expressions | 核心 + 深补<br>Core + clean | 额外头部视图<br>Extra head views | 表情参考<br>Expression references | 计划图片<br>Planned images |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| T1 | 90–140 | 6 | 14–18 + 0 | 0 | 0 | 14–18 |
+| T2 | 150–210 | 10 | 20–24 + 2–4 | 0 | 0 | 22–28 |
+| **T3** | 220–350 | 16 | 24 + 6–9 | 0 | 4 | 34–37 |
+| T4 | 350–500 | 16 | 24 + 6–9 | 4 | 5 | 39–42 |
+| T5 | 500–650 | 20 | 24 + 10–13 | 6 | 6 | 46–49 |
+| T6 | 650–800 | 24 | 24 + 14–17 | 8 | 8 | 54–57 |
+
+表中按默认动态模型统计。`generation.plannedImages` 包括核心拆件、深度补画、额外头部视图和表情参考。复用素材和重试会影响实际调用次数。T4–T6 的转头、俯仰、侧倾范围均为 ±45°、±40°、±38°。T5、T6 进一步细分遮挡区域，增加表情和部件联动。
+
+For a moving model, `generation.plannedImages` counts all four artwork categories. Reuse and retries affect the actual call count. T4–T6 share the same yaw, pitch and roll limits (±45°, ±40°, ±38°). T5 and T6 add finer layers behind moving parts, more expressions and more coordinated motion. See the [full specifications and QA checks](../skills/img2live2d/references/00_presets_and_spec_matrix.md).
 
 ## 单独预览规格 / Preview a plan
 
@@ -82,7 +156,7 @@ Open `qa/take01/motion-audit/review.html` and examine both cameras at 1× and 0.
 `init` writes the plan for you. Preview a different scope without uploading the illustration or replacing the current plan. For a layered document alone, use `--deliverable psd`.
 
 ```sh
-node skills/img2live2d/scripts/l2d.mjs plan --image ./my_rig/assets/master.png --tier T5 --expressions 16
+node skills/img2live2d/scripts/l2d.mjs plan --image ./my_rig/assets/master.png --tier T3 --expressions 16
 ```
 
 ## 先试示例 / Try the demo
@@ -118,14 +192,14 @@ python skills/img2live2d/scripts/asset_tools.py zorder-audit --master ./my_rig/a
 
 Build the static rig and atlases first. Strict order checks return 0 for clean, 1 for candidates and 2 for no coverage or invalid input.
 
-动态检查需要动作轨迹和检查配置。先把示例中的图层 ID 和检查区域换成自己模型的。轨迹应包含转头、俯仰和表情切换的中间帧。
+单独排查时，可重放同一份 Studio 轨迹。保留 `trajectory.json` 旁边的 `frames.json`。旧轨迹适合定位问题，交付前用当前版本重新录制。
 
-For motion checks, adapt the sample profile to your layer IDs and regions. Include intermediate frames for head turns, tilts and expression changes in the trajectory.
+For a standalone replay, keep the original motion files together. Studio v2 separates input angles in degrees from normalized poses. Use a fresh capture to qualify the build.
 
 [示例配置 / Sample profile](../tests/mini-rig/qa_profile.json) · [配置格式 / Schema](../skills/img2live2d/scripts/qa_profile.schema.json)
 
 ```sh
-node skills/img2live2d/scripts/l2d.mjs sweep --rig ./my_rig/web/rig.json --profile ./my_rig/qa_profile.json --trajectory ./my_rig/trajectory.json --out ./my_rig/qa/sweep
+node skills/img2live2d/scripts/l2d.mjs sweep --rig ./my_rig/web/rig.json --profile ./my_rig/qa_profile.json --trajectory ./qa/take02/motion-audit/trajectory.json --mode transitions --renderer webgl --compact --out ./qa/replay02
 ```
 
 ## 录制与回放 / Record and replay
@@ -142,18 +216,29 @@ node skills/img2live2d/scripts/l2d.mjs coverage --spec ./my_rig/rig_spec.json --
 
 ## 导出与离线检查 / Export and check textures
 
-导出需要生产用的 `assets/rig_v3.json`、纹理和兼容的 Web 求解器或适配器。上面的预览工程只演示基础绑定。先备份 `my_rig/export/vts/` 中的同名文件。下例生成 `my_char/` 和 `my_char_VTS_share.zip`，再检查默认 4096 图集的透明通道。
+先备份 `my_rig/export/vts/` 下的同名输出。下例使用刚生成的 `web/rig.json`，导出 `my_char/` 和 `my_char_VTS_share.zip`。核对 `_vts_build_report.json` 中的图集尺寸和来源。默认 T3 用 4096，T1 用 2048，检查透明通道时要相应调整目录名。
 
-Export requires a production `assets/rig_v3.json`, textures and a compatible Web solver or adapter. The preview template covers starter bindings only. Back up existing outputs in `my_rig/export/vts/`. The build writes `my_char/` and `my_char_VTS_share.zip`. The next command checks alpha in the default 4096 atlas folder.
+Back up existing exports first. This example uses the generated Studio rig. Atlas size comes from the CLI, manifest, then saved spec, with a 4096 fallback. Match the texture directory to the actual build and verify the size against the plan.
 
 ```sh
-node skills/img2live2d/scripts/vts/build_vts.mjs --project ./my_rig --model my_char --master ./my_rig/assets/master.png --work ./my_rig/qa/vts --pack-zip --parity-check
+node skills/img2live2d/scripts/vts/build_vts.mjs --project ./my_rig --rig web/rig.json --model my_char --master ./my_rig/assets/master.png --work ./my_rig/qa/vts --pack-zip --parity-check
 python skills/img2live2d/scripts/vts_api_client.py check-alpha --tex-dir ./my_rig/export/vts/my_char/my_char.4096
 ```
 
-打包会检查求解器、预设映射、单轴、独立表情、混合姿态和回中。超限会中止交付，在 `--work` 目录查看 `my_char.failed.json`。请核对报告所用后端。只有 JS 求值时仍需原生验证。
+打包会检查求解器、预设映射、单轴、独立表情、混合姿态和回中。超限会中止交付，在 `--work` 目录查看 `my_char.failed.json`。VTS 交付需要离线原生 `.moc3` 验证。
 
-Packing checks the solver, mappings, axis motion, expressions, combined poses and return to rest. Check `my_char.failed.json` under `--work` after a parity failure. A JS-only evaluation still needs native validation.
+Packing checks the solver, mappings, axis motion, expressions, combined poses and return to rest. Check `my_char.failed.json` under `--work` after a parity failure. JS-only evaluation cannot satisfy the native offline check.
+
+## 核对交付物 / Check the declared outputs
+
+`delivery-bundle` 按工程规格核对已有文件，包含图层预算、补图记录和约定的交付物。默认工程还会检查 PSD、Web、VTS 原生报告、图集和 ZIP。若修改过图层，请先更新所有受影响的导出和录制。沿用对应的主审与独立记录。
+
+Run this after exporting. The first command writes a new audit report. The second rechecks the files and Studio reviews together. Look for `passed: true` and `delivery-reviewed`. Report warnings, live VTS checks, user approval and publication separately.
+
+```sh
+node skills/img2live2d/scripts/l2d.mjs delivery-bundle --project ./my_rig --qa ./qa/take02 --out ./qa/bundle02.json
+node skills/img2live2d/scripts/l2d.mjs delivery-gate --project ./my_rig --qa ./qa/take02 --critic ./qa/critic-a.json --critic ./qa/critic-b.json --complete
+```
 
 ## 可选实测 / Optional live check
 
@@ -185,6 +270,9 @@ python skills/img2live2d/scripts/vts_api_client.py verify --model-dir ./my_rig/e
 - [11 · 动态交付验收 / Studio delivery](../skills/img2live2d/references/11_studio_delivery.md)
 - [12 · 实时说话与口型 / Live speech](../skills/img2live2d/references/12_live_speech.md)
 - [13 · 自动绑骨、蒙皮与接缝 / Skinning, IK and Glue](../skills/img2live2d/references/13_skeleton.md)
+- [14 · 动态接缝 / Motion contacts](../skills/img2live2d/references/14_motion_contacts.md)
+- [15 · 图层归属与展示 / Layer ownership and showcase](../skills/img2live2d/references/15_layer_ownership_and_showcase.md)
+- [16 · 动态回归 / Regression workflow](../skills/img2live2d/references/16_regression.md)
 
 ## 动态接缝与图层归属
 

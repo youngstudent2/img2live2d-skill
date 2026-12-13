@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live2D Studio</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./styles.css" /><link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-paper">
+  <div id="stage-wrap">
+    <canvas id="gl-canvas" tabindex="0" aria-label="角色画布，移动指针或用方向键控制，拖动平移，双击复位"></canvas>
+    <canvas id="demo-cursor-overlay" class="demo-cursor-overlay"></canvas>
+
+    <!-- Minimal top-left studio badge -->
+    <header class="hud-top-left hud-el">
+      <div class="brand-mark">
+        <span class="brand-dot"></span>
+        <span class="brand-title">Live2D Studio</span>
+      </div>
+      <div class="brand-meta">
+        <span id="resolution"></span>
+        <span class="sep">/</span>
+        <span id="meta-layer-count">-- 图层</span>
+        <span class="sep">/</span>
+        <span id="meta-tri-count">-- 三角面</span>
+        <span class="sep">/</span>
+        <span id="meta-fps">… FPS</span>
+      </div>
+    </header>
+
+    <!-- Top-right stage tools -->
+    <div class="hud-top-right hud-el">
+      <button id="btn-demo-video" aria-label="一键演示视频" class="pill-btn demo-trigger-btn" title="按固定鼠标轨迹自动遍历表情，一键导出完整工作台或聚焦模型演示视频">
+        <span class="rec-mini-dot"></span>
+        <span>一键演示视频</span>
+      </button>
+      <button id="btn-toggle-acc" class="pill-btn" title="切换饰品图层">
+        隐藏饰品
+      </button>
+      <button id="btn-explode-quick" class="pill-btn" title="3D Z轴透视拆解视图">
+        3D 拆层透视
+      </button>
+      <button id="btn-wire-quick" class="pill-btn" title="显示 ArtMesh 三角网格">
+        ArtMesh 网格
+      </button>
+      <button id="btn-panel-toggle" aria-label="展开或收起面板" class="pill-btn active" title="展开/收起控制面板">
+        面板
+      </button>
+      <button id="btn-hud-hide" aria-label="纯净画布" class="pill-btn icon-only" title="纯净画布模式 (快捷键 H)">
+        ⤢
+      </button>
+    </div>
+
+    <div class="hud-bottom hud-el"><div class="dock-group" id="expressions"></div><div class="dock-divider"></div><div class="dock-group"><button id="btn-cam" class="action-btn">摄像头面捕</button>
+        <button id="btn-mic" class="action-btn">麦克风口型</button>
+      </div>
+    </div>
+
+    <button id="btn-hud-restore" class="restore-hud-btn">恢复面板 (H)</button>
+
+    <div id="cam-pip" class="cam-pip hidden">
+      <video id="cam-video" playsinline muted></video>
+      <div id="cam-status" class="cam-status">面捕已就绪</div>
+    </div>
+
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <div id="loading-text">正在加载图集与网格…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right collapsible Commercial Live2D Inspector Drawer -->
+  <aside id="studio-panel" aria-label="工作台面板" class="studio-panel hud-el">
+    <div class="panel-tabs"><button class="tab-btn" id="close-sheet">收起</button>
+      <button class="tab-btn active" data-tab="tab-drive">动作参数</button>
+      <button class="tab-btn" data-tab="tab-layers">图层</button>
+      <button class="tab-btn" data-tab="tab-stage">画布与导出</button>
+    </div>
+
+    <!-- TAB 1: Drive & 9-Axis Parameters -->
+    <section id="tab-drive" class="tab-pane active">
+      <div class="panel-section">
+        <div class="section-label">驱动模式</div>
+        <div class="segmented" id="drive-mode-seg">
+          <button class="seg-btn active" data-mode="cursor">鼠标跟随</button>
+          <button class="seg-btn" data-mode="idle">自动演示</button>
+          <button class="seg-btn" data-mode="manual">手动调参</button>
+        </div>
+        <div class="toggle-row" style="margin-top: 10px;">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-autoblink" checked />
+            <span>自然眨眼</span>
+          </label>
+          <label class="switch-label">
+            <input type="checkbox" id="chk-synergy" checked />
+            <span>五官联动</span>
+          </label>
+          <button id="btn-reset-params" class="ghost-btn">重置</button>
+        </div>
+        <div id="status-banner" class="status-banner hidden"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">模型参数</div>
+        <div id="param-sliders" class="slider-list"></div>
+      </div>
+      <div class="panel-section">
+        <div class="section-label">细节检查</div>
+        <div class="mini-actions">
+          <button class="ghost-btn" data-focus="face">眼嘴特写</button>
+          <button class="ghost-btn" data-focus="full">全身</button>
+          <button class="ghost-btn" id="btn-pick">点选图层</button>
+        </div>
+        <div id="pixel-result" aria-live="polite" hidden></div>
+        <p class="hint-text">按住 Alt 点击画面，查看这个位置叠了哪些图层。</p>
+      </div>
+    </section>
+
+    <!-- TAB 2: 200+ Layer Cubism Folder Tree -->
+    <section id="tab-layers" class="tab-pane">
+      <div class="panel-section">
+        <div class="section-label">图层 3D 透视与网格检视</div>
+        <div class="slider-item">
+          <div class="slider-head">
+            <span>3D Z轴拆层展开</span>
+            <span id="val-explode" class="num">0%</span>
+          </div>
+          <input id="rng-explode" type="range" aria-label="explode" min="0" max="100" value="0" />
+        </div>
+        <div class="toggle-row" style="margin-top: 8px;">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-wireframe" />
+            <span>ArtMesh 网格</span>
+          </label>
+          <button id="btn-reset-cam" class="ghost-btn">重置视角</button>
+        </div>
+        <input id="layer-search" aria-label="查找图层" class="search-input" type="text" placeholder="按名称、分组或 ID 查找图层" />
+        <div class="mini-actions" style="margin-top: 8px;">
+          <button id="btn-all-on" class="ghost-btn">全部显示</button>
+          <button id="btn-body-only" class="ghost-btn">检视身体分层</button>
+          <button id="btn-head-only" class="ghost-btn">检视头部</button>
+        </div>
+      </div>
+
+      <div class="panel-section" style="padding-bottom: 4px;">
+        <div id="layer-tree" class="layer-tree"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Stage, Backdrop & 4K Grouped PSD Export -->
+    <section id="tab-stage" class="tab-pane">
+      <div class="panel-section">
+        <div class="section-label">画布背景</div>
+        <div class="bg-grid" id="bg-picker">
+          <button class="bg-swatch active" data-bg="bg-paper">
+            <span class="swatch-preview swatch-paper"></span>
+            <span>柔白画室</span>
+          </button>
+          <button class="bg-swatch" data-bg="bg-dark">
+            <span class="swatch-preview swatch-dark"></span>
+            <span>深灰暗房</span>
+          </button>
+          <button class="bg-swatch" data-bg="bg-checker">
+            <span class="swatch-preview swatch-checker"></span>
+            <span>透明棋盘</span>
+          </button>
+          <button class="bg-swatch" data-bg="bg-chroma">
+            <span class="swatch-preview swatch-chroma"></span>
+            <span>OBS 绿幕</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">镜头与物理</div>
+        <div class="slider-item">
+          <div class="slider-head">
+            <span>镜头缩放</span>
+            <span id="val-zoom" class="num">94%</span>
+          </div>
+          <input id="rng-zoom" type="range" aria-label="zoom" min="25" max="420" value="94" />
+        </div>
+        <div class="slider-item" style="margin-top: 8px;">
+          <div class="slider-head">
+            <span>跟随惯性</span>
+            <span id="val-physics" class="num">100%</span>
+          </div>
+          <input id="rng-physics" type="range" aria-label="physics" min="0" max="180" value="100" />
+        </div>
+        <div class="toggle-row" style="margin-top: 10px;">
+          <button id="btn-focus-face" class="ghost-btn">眼嘴特写</button>
+          <button id="btn-focus-body" class="ghost-btn">身体服饰</button>
+          <button id="btn-focus-full" class="ghost-btn">标准全身</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">一键演示视频导出</div>
+        <button id="btn-demo-video-stage" type="button" class="primary-btn">
+          一键生成演示视频 (.mp4 / .webm)
+        </button>
+        <p class="hint-text">按固定鼠标轨迹（默认横 8 字 ∞）逐一演完所选表情后再切换下一个，支持「完整工作台界面」与「聚焦模型」双模式导出。</p>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">截图与动作轨迹</div>
+        <div class="mini-actions">
+          <button class="ghost-btn" id="btn-snapshot">保存 PNG</button>
+          <button class="ghost-btn" id="record">录制动作</button>
+          <button class="ghost-btn" id="save" disabled>导出轨迹</button>
+        </div>
+        <p class="hint-text"><output id="count">0 帧</output> · 每秒 24 帧，最长 10 秒。重新录制会替换上一段。</p>
+      </div>
+      <div class="panel-section" id="resources" hidden>
+        <div class="section-label">分层工程与原画</div>
+        <a id="btn-download-psd" class="primary-link" href="./model.psd" download hidden>下载分组 PSD</a>
+        <div class="orig-compare" id="original" hidden></div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Floating Recording / Preview Progress HUD (excluded from exported Canvas2D video) -->
+  <div id="demo-rec-hud" class="demo-rec-hud hidden">
+    <div class="demo-rec-top">
+      <span id="demo-rec-dot" class="demo-rec-dot"></span>
+      <span id="demo-rec-status" class="demo-rec-status">录制准备中…</span>
+      <span id="demo-rec-time" class="demo-rec-time">00:00 / 00:00</span>
+      <div class="demo-rec-actions">
+        <button id="demo-rec-stop" type="button" class="demo-hud-btn primary">停止并导出</button>
+        <button id="demo-rec-cancel" type="button" class="demo-hud-btn">取消</button>
+      </div>
+    </div>
+    <div class="demo-rec-track"><div id="demo-rec-fill" class="demo-rec-fill"></div></div>
+  </div>
+
+  <!-- One-Click Demo Video Configuration Modal -->
+  <div id="demo-modal" class="demo-modal-backdrop hidden">
+    <div class="demo-modal-card" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
+      <div class="demo-modal-head">
+        <div>
+          <h2 id="demo-modal-title" class="demo-modal-title">一键生成演示视频</h2>
+          <p class="demo-modal-sub">按固定鼠标轨迹依次跑完每个表情的完整一圈后自动切换下一个表情</p>
+        </div>
+        <button id="btn-demo-close" type="button" class="demo-close-btn" title="关闭 (Esc)">✕</button>
+      </div>
+
+      <div class="demo-modal-body">
+        <!-- Export Mode Selector -->
+        <div class="demo-block">
+          <div class="demo-label">导出画面模式</div>
+          <div class="demo-mode-grid">
+            <button type="button" class="demo-mode-card active" data-demo-mode="workbench">
+              <div class="demo-mode-icon demo-icon-wb">
+                <span class="wb-stage"></span>
+                <span class="wb-panel"></span>
+                <span class="wb-dock"></span>
+              </div>
+              <div class="demo-mode-info">
+                <div class="demo-mode-name">完整工作台界面</div>
+                <div class="demo-mode-desc">包含顶部栏、实时参数滑条、底部表情切换与虚拟鼠标轨迹</div>
+              </div>
+            </button>
+            <button type="button" class="demo-mode-card" data-demo-mode="model">
+              <div class="demo-mode-icon demo-icon-model">
+                <span class="md-char"></span>
+              </div>
+              <div class="demo-mode-info">
+                <div class="demo-mode-name">聚焦模型导出</div>
+                <div class="demo-mode-desc">纯净无侧栏聚焦角色本体，支持 16:9 横屏 / 9:16 竖屏 / 1:1 方形与特写构图</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Workbench-only Engine Row -->
+        <div id="demo-workbench-options" class="demo-block">
+          <div class="demo-inline-row">
+            <span class="demo-label" style="margin:0;">工作台捕获方式</span>
+            <div class="demo-pill-group">
+              <button type="button" class="demo-opt-btn active" data-wb-engine="canvas">原生无弹窗合成 (推荐)</button>
+              <button type="button" class="demo-opt-btn" data-wb-engine="tab">浏览器标签页录屏</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Model-only Framing & Aspect Rows -->
+        <div id="demo-model-options" class="demo-block hidden">
+          <div class="demo-inline-row">
+            <span class="demo-label" style="margin:0;">模型构图视角</span>
+            <div class="demo-pill-group">
+              <button type="button" class="demo-opt-btn" data-model-framing="full">全身展示</button>
+              <button type="button" class="demo-opt-btn active" data-model-framing="bust">半身聚焦</button>
+              <button type="button" class="demo-opt-btn" data-model-framing="face">头脸特写</button>
+              <button type="button" class="demo-opt-btn" data-model-framing="current">当前视角</button>
+            </div>
+          </div>
+          <div class="demo-inline-row" style="margin-top: 8px;">
+            <span class="demo-label" style="margin:0;">导出视频画幅</span>
+            <div class="demo-pill-group">
+              <button type="button" class="demo-opt-btn active" data-model-aspect="16:9">16:9 横屏</button>
+              <button type="button" class="demo-opt-btn" data-model-aspect="9:16">9:16 竖屏</button>
+              <button type="button" class="demo-opt-btn" data-model-aspect="1:1">1:1 方形</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fixed Mouse Trajectory Selector -->
+        <div class="demo-block">
+          <div class="demo-label">固定鼠标轨迹（每个表情完整走完 1 圈）</div>
+          <div class="demo-pill-group">
+            <button type="button" class="demo-opt-btn active" data-demo-pattern="figure8">横 8 字 (∞)</button>
+            <button type="button" class="demo-opt-btn" data-demo-pattern="circle">圆形九轴</button>
+            <button type="button" class="demo-opt-btn" data-demo-pattern="cross">十字四向</button>
+            <button type="button" class="demo-opt-btn" data-demo-pattern="corners">四角巡航</button>
+          </div>
+        </div>
+
+        <!-- Sliders: Duration, Amplitude, FPS -->
+        <div class="demo-block demo-two-col">
+          <div class="slider-item">
+            <div class="slider-head">
+              <span>单表情完整轨迹时长</span>
+              <span id="demo-val-dur" class="num">4.0 秒</span>
+            </div>
+            <input id="demo-rng-dur" type="range" min="2.0" max="8.0" step="0.5" value="4.0" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-head">
+              <span>鼠标轨迹幅度</span>
+              <span id="demo-val-amp" class="num">86%</span>
+            </div>
+            <input id="demo-rng-amp" type="range" min="45" max="100" step="1" value="86" />
+          </div>
+        </div>
+
+        <!-- Overlay & FPS Options -->
+        <div class="demo-block demo-inline-row">
+          <div class="demo-checks">
+            <label class="switch-label"><input type="checkbox" id="demo-chk-cursor" checked /><span>显示虚拟鼠标轨迹</span></label>
+            <label class="switch-label"><input type="checkbox" id="demo-chk-guide" checked /><span>虚线引导轨</span></label>
+            <label class="switch-label"><input type="checkbox" id="demo-chk-badge" checked /><span>聚焦模式表情角标</span></label>
+          </div>
+          <div class="demo-pill-group">
+            <button type="button" class="demo-opt-btn" data-demo-fps="30">30 FPS</button>
+            <button type="button" class="demo-opt-btn active" data-demo-fps="60">60 FPS</button>
+          </div>
+        </div>
+
+        <!-- Expression Sequence Picker -->
+        <div class="demo-block" style="margin-bottom: 0;">
+          <div class="demo-inline-row" style="margin-bottom: 8px;">
+            <span class="demo-label" style="margin:0;">演示表情</span>
+            <div class="mini-actions">
+              <button id="demo-sel-all" type="button" class="ghost-btn">全部</button>
+              <button id="demo-sel-core" type="button" class="ghost-btn">精选</button>
+              <button id="demo-sel-current" type="button" class="ghost-btn">仅当前</button>
+            </div>
+          </div>
+          <div id="demo-expr-chips" class="demo-chip-grid"></div>
+        </div>
+      </div>
+
+      <div class="demo-modal-foot">
+        <div class="demo-foot-meta">
+          <div id="demo-summary-text" class="demo-summary-main">按选择依次播放</div>
+          <div id="demo-format-hint" class="demo-summary-sub">自动编码：MP4 / WebM · 60 FPS</div>
+        </div>
+        <div class="demo-foot-actions">
+          <button id="btn-demo-preview" type="button" class="demo-sec-btn">仅预览轨迹</button>
+          <button id="btn-demo-start" type="button" class="demo-primary-btn">一键录制并导出</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Complete Preview Modal -->
+  <div id="demo-result-modal" class="demo-modal-backdrop hidden">
+    <div class="demo-modal-card demo-result-card" role="dialog" aria-modal="true" aria-labelledby="demo-result-title">
+      <div class="demo-modal-head">
+        <div>
+          <h2 id="demo-result-title" class="demo-modal-title">演示视频已生成并开始下载</h2>
+          <p id="demo-result-meta" class="demo-modal-sub">--</p>
+        </div>
+        <button id="demo-result-close" type="button" class="demo-close-btn" title="关闭">✕</button>
+      </div>
+      <div class="demo-result-body">
+        <video id="demo-result-video" class="demo-result-video" controls autoplay loop muted playsinline></video>
+      </div>
+      <div class="demo-modal-foot">
+        <span class="demo-summary-sub">视频已自动保存到浏览器默认下载目录，也可在此回看或重新下载。</span>
+        <div class="demo-foot-actions">
+          <button id="demo-result-download" type="button" class="demo-primary-btn">重新下载视频</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" hidden></div><script src="./resources.js"></script><script src="./motion_capture.js"></script><script src="./binding.js"></script><script src="./features.js"></script><script type="module" src="./studio.js"></script>
+</body>
+</html>

@@ -106,3 +106,11 @@ input[type=checkbox]{accent-color:var(--accent)}
   .hud-top-right .pill-btn{padding:0 5px}
   .hud-top-right .rec-mini-dot{display:none}
 }
+@media(max-width:399px){
+  /* Keep four rows of six tier presets and the input buttons accessible. */
+  .hud-bottom:has(#expressions > :nth-child(17)),
+  body.panel-collapsed .hud-bottom:has(#expressions > :nth-child(17)){max-height:min(208px,36dvh)}
+  #expressions:has(> :nth-child(17)){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    width:calc(100vw - 38px);gap:2px}
+  #expressions:has(> :nth-child(17)) .expr-btn{padding-inline:1px;overflow:hidden;text-overflow:ellipsis}
+}

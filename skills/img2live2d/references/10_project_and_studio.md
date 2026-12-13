@@ -38,17 +38,19 @@ For a new character, use `build-web`. It uses the Studio shell, the original sty
 
 ## 从立绘开工 / Start with your own files
 
-Choose **one** command. With an image alone, the project starts with a single reference layer and a sample plate request. Update `plates.json` to match the actual occlusions and review [image editing and recovery](08_plate_generation.md) before using it. The API option writes the provider configuration only.
+Choose **one** command. A new character defaults to T3 (34–37 planned images, 16 expressions). All six tiers default to a layered PSD, Web Studio and VTS package. Use `--deliverable` to narrow the scope. With an image alone, the project starts with a single reference layer and a sample plate request. Update `plates.json` for actual occlusions and review [image editing and recovery](08_plate_generation.md). The API option writes the provider configuration only.
 
 ```sh
-node scripts/l2d.mjs init --project ../character --image ../portrait.png --tier T5
-node scripts/l2d.mjs init --project ../character --image ../portrait.png --tier T5 --route api
-node scripts/l2d.mjs init --project ../character --image ../portrait.png --layers-dir ../aligned --tier T3
+node scripts/l2d.mjs init --project ../character --image ../portrait.png --tier T3
+node scripts/l2d.mjs init --project ../character --image ../portrait.png --tier T3 --route api
+node scripts/l2d.mjs init --project ../character --image ../portrait.png --layers-dir ../aligned --tier T1
 ```
 
 `--layers-dir` imports full-canvas PNGs from a single directory, sorted by filename from back to front. Use a numeric prefix such as `010_body.png` and `020_head.png`. Keep the master outside that directory. Imported copies use RGBA. For cropped cutouts, specify the RGBA files and top-left offsets in `layers.json`. Use the original master coordinate system throughout.
 
-`--expressions neutral,wink,laugh` seeds those names in both the plan and the Studio manifest. Names without authored controls appear in `unboundPresets`. Set their control values in `layers.json` and rebuild. When specifying only a count, author the actual presets separately.
+A new character starts with the tier's 6, 10, 16, 16, 20 or 24 editable poses. These are control values for the first binding pass. Inspect how the character actually looks, tune each pose and set the final roster in the saved plan. A custom count above 24 needs additional authored poses. The offline fixture retains three controls.
+
+An explicit override such as `--expressions neutral,wink,laugh` replaces the tier count and seeds those names in both the plan and the Studio manifest. Names without authored controls appear in `unboundPresets`. Set their control values in `layers.json` and rebuild. When specifying only a count, author the actual presets separately.
 
 | File | What to edit |
 | --- | --- |
@@ -64,7 +66,7 @@ Each accepted image appears in the plate manifest. Extract the approved surface 
 
 Use the [layer manifest format](09_psd.md) for PSD and Web. Set the top-level `name` to the character's name. Keep a project-relative script that reproduces the cutouts and manifest from the master and approved plates. Use plain RGBA PNGs on a consistent canvas, sorted back to front.
 
-For a minimum-cost request start with `init --tier T1 --expressions neutral,smile,blink` and the normal Studio. Restrict the turn range before spending on unseen surfaces. Inspect the actual image for visible overlaps and check each movable part in isolation. Use Nano Banana 3 through Antigravity or an API for missing artwork when needed and authorized. Record actual requests separately from local mask operations.
+For a minimum-cost request use `init --tier T1` with the normal Studio. Its half-body plan includes 14–18 core plates and six expressions. Inspect visible overlaps and check each movable part in isolation. Use Nano Banana 3 through Antigravity or an API for missing artwork when authorized. Record actual requests separately from local mask operations.
 
 Annotate each layer with its anatomical `role`. The binder can infer a role from the ID or name, but explicit roles take precedence. `side` is screen left (`L`) or screen right (`R`). An abbreviated eye group using full-canvas PNGs follows. Mirror the structure for the other side using the character's own artwork.
 
@@ -84,6 +86,8 @@ Annotate each layer with its anatomical `role`. The binder can infer a role from
 | `brow`, `feature`, `ear`, `hair`, `accessory` | Keep brows separate. Use `feature` for the nose or blush. Follow hair contours and attach roots in head coordinates. Separate removable accessories only when the background is complete. |
 | `neck`, `body`, `tail` | Check the jaw, collar, clothing and other attachment points on both diagonal turns. |
 | `custom` | Explicit drives for other parts. `drive.pivot` uses a real attachment point in master pixels. `angleX` and `angleY` inside `drive` are full-travel displacement vectors, `angleZ` is a degree limit. |
+
+For an authored lid, keep `visible: true` and use `psdVisible: false` to start the PSD with eyes open. Use the same visibility settings for a mouth cavity hidden at rest. The optional `drive.lidSmile` is the lift of the closed stroke's midpoint as a fraction of sclera height, from 0 to 0.5. Omit it to keep the authored curve. Check [both eyelids and exposed neck surfaces](./16_regression.md) in motion.
 
 Set `presets` using signed `angleX`, `angleY`, `angleZ`, `bodyX`, `bodyY`, `gazeX`, `gazeY` in [−1, 1] and `blink`, `blinkL`, `blinkR`, `mouth`, `smile` in [0, 1]. Use distinct facial shapes for each state. Preserve the character's style at every extreme.
 

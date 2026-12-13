@@ -177,7 +177,10 @@ async function start() {
     const node=make('p','status-banner','仅有静态图层。请完成眼、口和头部绑定。');
     node.id='unbound'; $('param-sliders').before(node);
   }
-  const exprNames={neutral:'常态',smile:'微笑',blink:'闭眼',laugh:'大笑',angry:'生气',sad:'伤心',wink:'眨眼',pout:'鼓嘴'};
+  const exprNames={neutral:'常态',smile:'微笑',blink:'闭眼',laugh:'大笑',angry:'生气',sad:'伤心',wink:'眨眼',pout:'鼓嘴',
+    surprised:'惊讶',shy:'害羞',grin:'咧嘴笑',sleepy:'困倦',winkRight:'眨右眼',smug:'得意',thinking:'思考',
+    delighted:'欢喜',sigh:'叹气',speaking:'说话',curious:'好奇',giggle:'偷笑',squint:'眯眼',yawn:'哈欠',
+    amazed:'惊喜',drowsy:'打盹',teasing:'俏皮',puzzled:'疑惑',beaming:'灿笑'};
   for(const [key,preset] of Object.entries(presets)) {
     const btn=make('button','expr-btn',exprNames[key]??key);
     btn.dataset.expr=btn.dataset.preset=key;

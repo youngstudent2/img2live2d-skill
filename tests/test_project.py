@@ -35,6 +35,36 @@ class Project(unittest.TestCase):
         self.assertEqual(p.returncode,code,p.stderr[-400:]+" "+p.stdout[:400])
         return json.loads(p.stdout) if code!=2 else p.stderr
 
+    def test_catalog_starter_expressions(self):
+        for i, n in enumerate([6, 10, 16, 16, 20, 24], 1):
+            with self.subTest(tier=i):
+                self.dest=self.root/f"new{i}"
+                args=[] if i==3 else ["--tier", f"T{i}"]
+                result=self.cli("init", "--image", self.source, *args)
+                self.assertEqual(result["tier"], f"T{i}")
+                spec=read(self.dest/"rig_spec.json")
+                self.assertEqual(spec["expressions"]["count"], n)
+                presets=read(self.dest/"layers.json")["presets"]
+                self.assertEqual(list(presets)[:6], ["neutral","smile","blink","wink","surprised","shy"])
+                self.assertEqual(len(presets), n)
+                self.assertEqual(len({json.dumps(v, sort_keys=True) for v in presets.values()}), n)
+                self.assertTrue(all(presets.values()))
+                self.assertEqual(self.cli("build-web")["presets"], list(presets))
+                self.assertFalse((self.dest/"plate_jobs").exists())
+
+    def test_saved_legacy_spec_preserved_on_build(self):
+        self.cli("init","--fixture")
+        path=self.dest/"rig_spec.json"
+        legacy=read(path)
+        legacy.pop("tierCatalogVersion", None)
+        legacy.update(tier="T1",preset="T1_low_cost",layerBudget={"min":18,"max":35},
+                      generation={"plannedImages":[0,4]},motionRange={"yawDeg":15,"pitchDeg":12,"rollDeg":12})
+        path.write_text(json.dumps(legacy),encoding="utf8")
+        original=path.read_bytes()
+        self.cli("build-web")
+        self.assertEqual(read(self.dest/"web/rig.json")["motionRange"],legacy["motionRange"])
+        self.assertEqual(path.read_bytes(), original)
+
     def test_reference_and_dry_run(self):
         out=self.cli("init","--image",self.source,"--tier","T3","--route","api")
         self.assertTrue(out["referenceOnly"])

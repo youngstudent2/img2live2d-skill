@@ -49,8 +49,8 @@ class TestMotion(unittest.TestCase):
         self.assertEqual(p.returncode,code,p.stderr[-600:]+' '+p.stdout[-600:])
         return p
 
-    def plan(self,n):
-        self.cli('plan','--image',RIG/'master.png','--tier','T5','--expressions',
+    def plan(self,n,tier='T3'):
+        self.cli('plan','--image',RIG/'master.png','--tier',tier,'--expressions',
                  ','.join(f'p{x:02d}' for x in range(n)),'--out',self.tmp)
 
     def track(self,seq):
@@ -78,6 +78,17 @@ class TestMotion(unittest.TestCase):
             self.assertEqual(cam['observedPairs'],240)
             self.assertFalse(cam['missingPairs'])
             self.assertTrue(all(v['passed'] for v in cam['angles'].values()))
+
+    def test_top_tier_requires_the_full_stop(self):
+        self.plan(2, 'T6')
+        track = self.track([0,1,0])
+        # The 42/38/34-degree T3 recording is short of the new T4–T6 limits.
+        short = self.audit(track, 'short-turn', code=1)
+        self.assertFalse(short['cameras']['close-up']['angles']['angleX']['passed'])
+        for sample in track['inputs']:
+            sign = 1 if sample['angleX'] > 0 else -1
+            sample.update(angleX=45*sign, angleY=40*sign, angleZ=38*sign)
+        self.assertTrue(self.audit(track, 'full-turn')['passed'])
 
     def test_partial_clips_and_model_identity(self):
         self.plan(2)

@@ -119,17 +119,23 @@ def ownership(rig,profile):
             raise ValueError("Empty ownership polygon")
         front = layer_image(pose,name,view)
         revealed,ids,_ = compose(pose,view,only=under)
-        visible_front = front[:,:,3]>=26
+        # Learn both materials from the surrounding plates, but compare only
+        # the selected pixels. A small joint may sit on a full-canvas atlas.
+        y_roi,x_roi = np.where(roi)
+        visible_front = front[y_roi,x_roi,3]>=26
         # Compare the front plate at its destination with the back plates exposed at source.
         dx,dy = rule.get('shiftPx',[int(size[0]),0])
         shifted = Pose(rig,{'layers':{name:{'offset':[dx,dy]}}})
-        moved = layer_image(shifted,name,View(origin+[dx,dy],size))
-        exposed = layer_image(shifted,name,view)[:,:,3]<26
+        moved = layer_image(shifted,name,View(origin+[dx,dy],size))[y_roi,x_roi]
+        exposed = layer_image(shifted,name,view)[y_roi,x_roi,3]<26
         front_palette,under_palette = palette(front,roi),palette(revealed,roi)
-        stolen = roi & (moved[:,:,3]>=26) & material(moved[:,:,:3].astype(float),
-                    rule.get('stolenColorProfile'),under_palette,front_palette)
+        revealed = revealed[y_roi,x_roi]
+        ids = ids[y_roi,x_roi]
+        def matches(pixels,profile,expected,other):
+            return material(pixels[:,None,:3].astype(float),profile,expected,other)[:,0]
+        stolen = (moved[:,3]>=26) & matches(moved,rule.get('stolenColorProfile'),under_palette,front_palette)
         # Inspect the hidden pass as well when the requested shift still overlaps the ROI.
-        residue = roi & (exposed | visible_front) & (revealed[:,:,3]>=26) & material(revealed[:,:,:3].astype(float),
+        residue = (exposed | visible_front) & (revealed[:,3]>=26) & matches(revealed,
                     rule.get('residueColorProfile'),front_palette,under_palette)
         if rule.get('expectedUnderRef')=='master':
             if not rig.master:
@@ -137,13 +143,13 @@ def ownership(rig,profile):
             with Image.open(rig.master) as im:
                 if im.size!=rig.size:
                     raise ValueError("Reference canvas size mismatch")
-                ref = np.array(im.convert('RGBA').crop((*origin,*(origin+size)))).astype(float)
+                ref = np.array(im.convert('RGBA').crop((*origin,*(origin+size))))[y_roi,x_roi].astype(float)
             # A missing matching plate is independent evidence of carried-away reference pixels.
-            diff = np.max(abs(revealed.astype(float)-ref),axis=2)>20
-            matches_under = material(ref[:,:,:3],rule.get('stolenColorProfile'),under_palette,front_palette)
-            stolen |= roi & visible_front & matches_under & (ref[:,:,3]>=26) & diff & (np.max(abs(moved.astype(float)-ref),axis=2)<=20)
+            diff = np.max(abs(revealed-ref),axis=1)>20
+            matches_under = matches(ref,rule.get('stolenColorProfile'),under_palette,front_palette)
+            stolen |= visible_front & matches_under & (ref[:,3]>=26) & diff & (np.max(abs(moved-ref),axis=1)<=20)
         def record(kind,layer,mask):
-            y,x = np.where(mask)
+            y,x = y_roi[mask],x_roi[mask]
             if len(x):
                 bbox = [int(x.min()+origin[0]),int(y.min()+origin[1]),
                         int(x.max()+1+origin[0]),int(y.max()+1+origin[1])]
@@ -160,5 +166,5 @@ def ownership(rig,profile):
             if len(findings)==before_r:
                 record('residue',under[-1],residue)
         checks.append(dict(id=rule['id'],passed=not(fail_s or fail_r),stolenPixels=ns,residuePixels=nr,
-                           shiftPx=[dx,dy],exposedPixels=int((exposed & roi).sum())))
+                           shiftPx=[dx,dy],exposedPixels=int(exposed.sum())))
     return dict(passed=all(c['passed'] for c in checks),checks=checks,findings=findings)

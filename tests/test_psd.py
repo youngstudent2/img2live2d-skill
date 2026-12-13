@@ -56,6 +56,20 @@ class TestPSD(unittest.TestCase):
         self.cli("psd", "--project", self.root, "--out", self.dst)
         self.assertTrue(psd.validate(self.dst, self.root)["source_verified"])
 
+    def test_expression_can_be_enabled_in_web_and_hidden_in_psd(self):
+        self.layers[1].update(role="lid", visible=True, psdVisible=False)
+        self.save()
+        psd.export(self.root)
+        self.assertTrue(psd.validate(self.dst, self.root)["source_verified"])
+        with Image.open(self.dst) as image:
+            self.assertEqual(image.getpixel((1, 1))[:3], (32, 64, 96))
+        self.layers[1]["psdVisible"] = True
+        self.save()
+        self.cli("validate-psd", "--file", self.dst, "--project", self.root, success=False)
+        self.layers[1]["psdVisible"] = 1
+        self.save()
+        self.cli("psd", "--project", self.root, success=False)
+
     def test_interoperability(self):
         psd.export(self.root)
         # Pillow reads the merged RGB independently of our decoder.

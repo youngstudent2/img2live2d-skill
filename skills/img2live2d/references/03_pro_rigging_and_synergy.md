@@ -1,4 +1,6 @@
-# Stage 4–5: Branchless WebGL2 Engine, 6 Pro 3D Pillars, Cubism-5 Primitives & 5-Chain Facial Synergy
+# Stage 4–5: Branchless WebGL2 Engine, 6 Pro 3D Pillars, Cubism-5 Primitives & Facial Synergy
+
+Use the [tier plan](00_presets_and_spec_matrix.md) and `rig_spec.json` to select features and motion ranges. T1 starts with spherical eyelids. T2 adds the mouth grid, ARKit 52 and formant lip sync. T3 adds closed-loop IK, VBridger, Cubism 5 primitives, surface cages and metallic sheen. T4–T6 share angular limits. Higher detail comes from additional views, occlusion work and expression coordination. The full-body measurements below are examples.
 
 ## 1. Six Dedicated Branchless WebGL2 Shaders (ANGLE / Chromium Safety)
 
@@ -22,7 +24,7 @@
 
 - **Constrained Delaunay Triangulation (CDT) ArtMeshes**: Adaptively densify vertices on eyes, eyelids, mouth, and curved ribbons while keeping flat garments clean (`~25,000–45,000` triangles for 200–500 layers -> stable `60–160 FPS` in browser).
 - **Barycentric Surface Pinning (32+ Pins)**: Pin badges, buttons, buckles, hairpins, horn rings, hanging charms, and ear piercings to `(tri, w0, w1, w2)` barycentric coordinates on their parent ArtMesh. Compute local deformed delta + tangent rotation so micro-hardware glides locked onto clothing, straps, and horns without floating or sliding.
-- **V3 Dense Optical Flow 9-Axis Keyforms** *(optional `T6`)*: Compute Farneback dense optical flow between neutral `<master_image>` and 4 multi-view head plates (`yawL`, `yawR`, `pitchU`, `pitchD`), sample smooth per-vertex `(dx, dy)` fields onto volumetric hair/horns, and saturate with `Math.tanh` before blending bilinearly.
+- **V3 Dense Optical Flow 9-Axis Keyforms** (T4–T6): Compute Farneback dense optical flow from neutral `<master_image>` to the planned head views (4, 6 or 8). Use `yawL`, `yawR`, `pitchU`, `pitchD` as axial anchors and the extra views to refine diagonal turns. Sample smooth per-vertex `(dx, dy)` fields onto volumetric hair/horns and saturate with `Math.tanh` before blending.
 - **Dual-Anchor Closed-Loop Arm IK & Behind-Head Hands** (for hands-behind-head / crossed-arm poses):
   - **Anchor 1 (shoulder)**: locked to upper torso (`evalCardiganBasePt`).
   - **Anchor 2 (wrist/palm)**: follow `100%` of head Roll on the stretched side + tight wrist weight `1 / (dWr² + 6500)` + cervical spine counter-lever (`-yaw * 16px`) + near-ear yaw clearance (`+dirSign * max(0, dirSign * yaw) * 28px`) so ears/earrings never crush into cuffs AND Roll never stretches palms by `100+ px`!
@@ -92,9 +94,9 @@
 
 ---
 
-## 4. Unified 5-Chain Facial Synergy Bus (Zero-Drift at Neutral Rest!)
+## 4. Facial and motion synergy by tier
 
-Wire all 5 cross-feature synergy chains while mathematically guaranteeing **`0.000` offset at neutral rest**:
+Follow `features.synergyChains`. T1 uses the first three chains, T2–T4 use five, T5 uses six and T6 uses all seven. Use only the tracking inputs enabled for this tier. Every chain must have **`0.000` offset at neutral rest**.
 
 1. **Chain 1 — Brow → Mouth & Lid Tension**: `effMouthMood = clamp(mouthMood + browAvg * 0.92, -1, 1)` (raised brow shifts smirk toward `:3`; furrowed brow pulls toward `努努嘴` pout) + subtle `browLidDelta` when open (`rawOpen > 0.25`).
 2. **Chain 2 — Mouth Smile → Auto EyeSmile, Apple Cheek, Blush & Nose**: Excess positive `mouthForm` above neutral + open smile lifts lower-lid cushion (`mouthAutoSmile`), puffs cheekbone apples (`squintY`), warms base blush gently (anchored to master restraint!), and nudges the nose dot upward (`-2.5px`).
@@ -102,14 +104,16 @@ Wire all 5 cross-feature synergy chains while mathematically guaranteeing **`0.0
 4. **Chain 4 — Gaze & Pitch → Brow Follow & `上目遣い`**: Vertical gaze drives brows (`+0.16` up / `+0.11` down) and upper lids (`+0.09` / `+0.22`); looking upward while pitching down amplifies coy `上目遣い`.
 5. **Chain 5 — Commercial Emotion Kit + Alive Tracking**:
    - **Emotions (`喜·怒·哀·乐` + Shocked + Shy)**: `eye_*_sparkle_star`, `face_gloom_shadow_mul`, `eye_*_tear_pool` + high-contrast cel-shaded `eye_*_tear_drop` (periwinkle outline `RGB(56,92,190)` + warm-plum shadow + white caustic + broad `1.00` plateau fade), `0.64x` Shocked pupil shrink, Eye-Free Shy blush.
-   - **Full ARKit 52 + VBridger Webcam Binding**: Independent L/R `eyeBlink`, `browInnerUp/Down/OuterUp`, `cheekSquint/eyeSquint + mouthSmile → eyeSmileL/R`, `jawOpen`, `mouthFunnel/Pucker/Smile`, `eyeWide → pupilScale`, plus VBridger `mouthLeft/Right → mouthX`, `cheekPuff`, `tongueOut`, `mouthShrugUpper/Lower → mouthShrug`, and facial matrix `m[14]` → `bodyLeanZ`.
+   - **ARKit 52 (T2–T6) and VBridger (T3–T6)**: Independent L/R `eyeBlink`, `browInnerUp/Down/OuterUp`, `cheekSquint/eyeSquint + mouthSmile → eyeSmileL/R`, `jawOpen`, `mouthFunnel/Pucker/Smile`, `eyeWide → pupilScale`, plus VBridger `mouthLeft/Right → mouthX`, `cheekPuff`, `tongueOut`, `mouthShrugUpper/Lower → mouthShrug`, and facial matrix `m[14]` → `bodyLeanZ`.
    - **[Live speech](12_live_speech.md)**. Use PCM RMS for opening and linear spectral power for vowel shape. Choose an FFT window for the current sample rate and compute bins with `Math.round(freqHz * fftSize / audioCtx.sampleRate)`. Check inner-lip closure against jaw motion. Blend concurrent inputs once.
+6. **Chain 6 — Diagonal turns and occlusion (T5–T6)**. Coordinate eyelids, hair depth, jaw and collar coverage under combined yaw and pitch. Check consecutive frames on S11 for gaps, doubled ink or sudden changes in overlap.
+7. **Chain 7 — Accessory follow-through (T6)**. Couple hair ornaments and garment attachments to their moving anchors. Let free ends lag and settle after a reversal. Check peak lag and recovery on S14.
 
 ---
 
 ## 5. Extreme-Amplitude Motion, Proportional `BodyLeanZ`, VBridger & Anti-Tear Defenses
 
-To drive flagship amplitude (`AngleX ±42°`, `AngleY ±38°`, `AngleZ ±38°`, `BodyX ±28°`, `BodyY ±22°`, `BodyZ ±24°`, `BodyLeanZ ±1.0`, `2.2×–2.8×` jelly springs) with **`0.00px` rest drift**:
+To reproduce the archived example’s amplitude (`AngleX ±42°`, `AngleY ±38°`, `AngleZ ±38°`, `BodyX ±28°`, `BodyY ±22°`, `BodyZ ±24°`, `BodyLeanZ ±1.0`, `2.2×–2.8×` jelly springs) with **`0.00px` rest drift**:
 
 1. **Tier-2 Clean Plates + `binary_fill_holes`**: Seal internal holes on clean torso/collar/garment plates so large `BodyZ`/`Roll` shifts never reveal colored hair shards through clothes.
 2. **Smooth `Math.tanh` Saturation Clamp on Optical Flow**: Clamp `evalKeyform` inputs via `Math.tanh(yaw * 1.45) * 0.92` so `±25°` optical-flow fields never self-intersect at `±42°`.

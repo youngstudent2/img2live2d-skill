@@ -7,6 +7,20 @@ import {isWebRig,webPresets} from './web_studio.mjs';
 
 export const scripts = path.dirname(fileURLToPath(import.meta.url));
 export const readJSON = file => JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+export function readRigSpec(project){
+  const file=path.join(project,'rig_spec.json');
+  return fs.existsSync(file)?readJSON(file):{};
+}
+export function resolveAtlasSize(override,manifest,spec){
+  const size=Number(override??manifest.atlasSize??spec.deliverables?.vtsAtlasSize??4096);
+  if(![2048,4096].includes(size))throw Error('VTS atlas size must be 2048 or 4096');
+  return size;
+}
+export function atlasSource(override,manifest,spec){
+  if(override!=null)return 'override';
+  if(manifest.atlasSize!=null)return 'manifest';
+  return spec.deliverables?.vtsAtlasSize!=null?'rig_spec':'default';
+}
 export function resolveRig(project,file){
   return path.resolve(project,file??
     ['assets/rig_v3.json','rig_v3.json','web/rig.json'].find(f=>fs.existsSync(path.join(project,f)))??'rig_v3.json');
@@ -30,7 +44,7 @@ Options:
   --allow-static         Permit a solver-free test fixture only (no ZIP or parity certification)
   --out DIR              Export directory (default: <project>/export/vts)
   --work DIR             Persistent work directory (default: ephemeral temp dir)
-  --atlas-size N         Atlas resolution: 4096 or 2048 (default: 4096)
+  --atlas-size N         2048 or 4096 (default: manifest.atlasSize, then rig_spec.deliverables.vtsAtlasSize, then 4096)
   --default-mode MODE    Default active .vtube.json mode: face | mouse (default: face)
   --pack-zip             Also package clean <model>_VTS_share.zip with alternate preset & README
   --skip-correctives     Skip preset corrective pass (alias: --base-only)
@@ -60,8 +74,10 @@ export function optionsFromCLI(argv=process.argv.slice(2)) {
   const mode=v['default-mode']??manifest.defaultMode??'face';
   const backend=v['eval-backend']??'auto';
   if(!['face','mouse'].includes(mode)||!['auto','js'].includes(backend))throw Error('Invalid mode or evaluator');
-  return {project,manifest,manifestPath,model,rig,output,mode,backend,work:v.work&&path.resolve(v.work),
-    master:v.master&&path.resolve(v.master),adapter:v.adapter,atlasSize:Number(v['atlas-size']??manifest.atlasSize??4096),
+  const spec=readRigSpec(project);
+  return {project,manifest,manifestPath,spec,model,rig,output,mode,backend,work:v.work&&path.resolve(v.work),
+    master:v.master&&path.resolve(v.master),adapter:v.adapter,atlasSize:resolveAtlasSize(v['atlas-size'],manifest,spec),
+    atlasSizeSource:atlasSource(v['atlas-size'],manifest,spec),
     nativeArgs:['core-dll','harness'].flatMap(k=>v[k]?['--'+k,path.resolve(v[k])]:[]),
     pack:v['pack-zip'],allowStatic:v['allow-static'],skip:v['skip-correctives']||v['base-only'],parity:v['parity-check']};
 }

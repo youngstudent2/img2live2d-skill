@@ -26,12 +26,12 @@ For **every** boundary where adjacent parts will shift, swing, or toggle (whethe
 
 Use Nano Banana 3 through Antigravity or an API that supports editing a supplied illustration. With a `1K–2K` output, fitting an entire `2304×3456` full-body illustration into one edit can reduce each eye to roughly `70px` across. Crop the region first to preserve catchlights, eyelid creases, eyelashes and fine metalwork.
 
-Select `inpaintDepth.roiZones` regions using the character's actual framing and the range in `roiRange`. T1 can use just the head, T2 can add the eyes, mouth and shoulders, and the seven-region example fits a detailed full body. Replace regions that do not exist on this character. Record exact `[x0, y0, x1, y1]` boxes in `<project_dir>/assets/rois/roi_map.json`.
+Choose overlapping regions within `inpaintDepth.roiRange` for the actual framing. T1 uses 5–7 regions for a half body, such as head, eyes, mouth, collar and torso. T2–T6 use seven. Replace absent parts with relevant moving boundaries. Record exact `[x0, y0, x1, y1]` boxes in `<project_dir>/assets/rois/roi_map.json`.
 
 | ROI Key | Coverage (Normalized Ratios of Character BBox) | Plates Extracted Here |
 | :--- | :--- | :--- |
 | `roi_full` | Full character canvas `[0.0, 0.0, 1.0, 1.0]` | Back wings/capes, full back hair/twintails, arms/sleeves, tail |
-| `roi_head` | Upper ~44% centered on skull + hair + collar top | Clean face skin, front bangs/sidelocks, crown accessories, neck/choker/earrings, Tier-2 deep-clean neck/crown/ears/hair strata, 4 multi-view angles, + 1:1 reference expressions |
+| `roi_head` | Upper ~44% centered on skull + hair + collar top | Clean face skin, front bangs/sidelocks, crown accessories, neck/choker/earrings, Tier-2 deep-clean neck/crown/ears/hair strata, planned head views and 1:1 expression references |
 | `roi_eyes` | Tight padded crop around both eyes + brows + cheek stickers | Sclera & lashes, complete irises, closed smile arcs, eyebrows |
 | `roi_mouth` | Tight padded crop around lower nose + mouth + chin | Closed smirk line, open Vowel A (teeth/fang/tongue), Vowel I grin, Vowel U/O round |
 | `roi_chest_bow` | Upper torso: collar + chest bow + suspenders + shirt | Clean white shirt torso, sailor collar ruffles, chest bow & straps |
@@ -42,9 +42,11 @@ Select `inpaintDepth.roiZones` regions using the character's actual framing and 
 
 ## 3. Two-Tier Generative Occlusion Completion Matrix
 
-Here, **Tier 1** and **Tier 2** refer to two kinds of plates, independent of production presets T1 through T6. Generate only the plates selected in the resolved plan. Reuse approved inputs on subsequent runs.
+Here, **Tier 1** and **Tier 2** refer to two kinds of plates, independent of production presets T1 through T6. Generate only the core plates, deep cleans, extra head views and expression references in the resolved plan. Their combined `generation.plannedImages` ranges for T1 through T6 are 14–18, 22–28, 34–37, 39–42, 46–49 and 54–57. Reuse approved inputs on subsequent runs.
 
 ### Tier 1 — core plates
+T1 budgets 14–18 core plates, T2 budgets 20–24 and T3–T6 each budget 24. Adapt this example to the illustration.
+
 1. **Clean Underlying Base Plates** (strictly instruct the model to **remove foreground occluders and seamlessly paint the missing underlying surface** in identical brushstroke, lighting, and palette):
    - `face_skin_clean` *(earless plump-cheek base)*: Remove ALL bangs, sidelocks, eyebrows, eyes, eyelashes, mouth, and stickers; paint smooth continuous forehead, temples, orbital skin, full convex cheeks, nose bridge, and chin.
    - `shirt_torso_clean`: Remove sailor collar, chest bow, suspenders, outerwear flaps, and hair over chest; paint complete clean blouse across the entire torso.
@@ -54,13 +56,16 @@ Here, **Tier 1** and **Tier 2** refer to two kinds of plates, independent of pro
    - `arms_cardigan_sleeves`: Remove head, hair, ears, and torso occluding wrists/hands/shoulders; paint continuous sleeves and behind-head palms/fingers (with clean anatomy and zero stray wire-lines).
 2. **Foreground Structural Plates** (exact 1:1 silhouette isolation on clean transparency / uniform removable matte):
    - `hair_front_bangs_locks`, `crown_horns_ribbons_pins`, `neck_choker_earrings`, `eyes_sclera_lashes`, `eyes_irises_full`, `eyes_closed_smile`, `eyebrows_pair`, `mouth_closed_smirk`, `mouth_open_A_full`, `mouth_open_I_grin`, `mouth_open_UO_round`, `sailor_collar_ruffles`, `plaid_bow_and_suspenders`, `cardigan_front_flaps`, `waist_belt_chain_bow`, `skirt_pleated_lace`, `legs_garters_sock_bows`, `devil_tail_full`.
-3. **Four multi-view head keyform plates** for T6 optical flow when enabled by `multiViewHeadAngles`.
+
+### Extra head views and expression references
+
+1. **Head keyforms** for optical flow follow `multiViewHeadAngles`. T1–T3 use none. T4, T5 and T6 use 4, 6 and 8 respectively. Start with the four axial views below and use additional views for oblique occlusions within the same motion limits.
    - `mv_head_yaw_left` (`-25°`), `mv_head_yaw_right` (`+25°`), `mv_head_pitch_up` (`+20°`), `mv_head_pitch_down` (`-20°`).
-4. **Reference-to-BlendShape Expression Plates** *(recommended T5/T6 for expressive non-uncanny mouths & smile eyes)*:
-   - Generate `1:1` `roi_head` reference plates for extreme non-neutral expressions (`laugh`, `tooth_grin`, `pout`, `closed_smile_arcs`) locked strictly to `<master_image>` canvas and art style.
+2. **Expression references** follow `referenceExpressions`. T1 and T2 use none. T3 through T6 use 4, 5, 6 and 8 respectively.
+   - Generate `1:1` `roi_head` reference plates for extreme non-neutral expressions (e.g. `laugh`, `tooth_grin`, `pout`, `closed_smile_arcs`) locked strictly to `<master_image>` canvas and art style.
 
 ### Tier 2 — deep-clean occlusion plates
-Each removable accessory needs a clean underlying surface at every tier. Without it, a shared plate may leave ghost imprints when accessories toggle off or seam gaps at large angles. The six examples below apply to the sample character. Select equivalents for the actual project, including any toggle-specific additions to the base budget.
+Each removable accessory needs a clean underlying surface at every tier. Without it, a shared plate may leave ghost imprints when accessories toggle off or seam gaps at large angles. T1 covers these surfaces in its core plates. T2 adds 2–4 dedicated deep cleans, T3 and T4 add 6–9 each, T5 adds 10–13 and T6 adds 14–17. The six examples below apply to the sample character. Select equivalents for the actual project, including any toggle-specific additions to the base budget.
 
 | Deep-Clean Plate | ROI Source | What Must Be Removed & Inpainted | Commercial Benefit |
 | :--- | :--- | :--- | :--- |

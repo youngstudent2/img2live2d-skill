@@ -27,6 +27,28 @@
       },
       "minItems": 0
     },
+    "expressionRegions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "anchorLayerId", "uv"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "anchorLayerId": {"type": "string", "minLength": 1},
+          "uv": {
+            "type": "array", "minItems": 4, "maxItems": 4,
+            "items": {"type": "number", "minimum": 0, "maximum": 1},
+            "description": "Left, top, right, bottom within the layer's rest bounding box."
+          },
+          "requiredFor": {
+            "type": "array", "uniqueItems": true,
+            "items": {"type": "string", "minLength": 1},
+            "description": "Presets which must visibly change this region from neutral."
+          }
+        }
+      }
+    },
     "ownershipChecks": {
       "type": "array",
       "items": {

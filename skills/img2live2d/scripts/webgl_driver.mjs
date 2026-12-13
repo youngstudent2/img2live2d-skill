@@ -25,6 +25,15 @@ try{
   await page.addScriptTag({path:fileURLToPath(new URL('./sweep_browser.js',import.meta.url))});
   for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
     try{
+      // Compact sweeps already have the solved mesh in Python. Pass one JSON
+      // string to Playwright instead of serializing each vertex as an RPC object,
+      // and acknowledge the upload without sending every vertex back again.
+      const request=JSON.parse(line);
+      if(request.op==='upload-solved'){
+        await page.evaluate(serialized=>window.l2dQA.pose(JSON.parse(serialized).frame),line);
+        process.stdout.write(JSON.stringify({result:true})+'\n');
+        continue;
+      }
       const result=await page.evaluate(async msg=>{
         if(msg.op==='init'){
           window.l2dQA=await window.L2DSweep.create(msg.rig,msg.atlases.map(a=>'data:image/png;base64,'+a));
@@ -39,7 +48,7 @@ try{
           window.l2dQA.pose(frame);return frame;
         }
         return window.l2dQA.render(msg);
-      },JSON.parse(line));
+      },request);
       process.stdout.write(JSON.stringify({result})+'\n');
     }catch(error){process.stdout.write(JSON.stringify({error:error.message})+'\n')}
   }

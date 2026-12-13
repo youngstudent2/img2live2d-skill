@@ -11,19 +11,7 @@ from PIL import Image
 
 from artmesh import Pose, bind_uv, camera_view, compose, cross, poly_mask, read_json, write_json
 from inspect_layers import components
-
-
-def digest(value):
-    payload = json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
-    return hashlib.sha256(payload.encode('utf-8')).hexdigest()
-
-
-def renderer_hash(renderer):
-    # Never fingerprint the candidate artwork: changing it is the point of a comparison.
-    files = ['artmesh.py']
-    if renderer == 'webgl':
-        files += ['webgl_driver.mjs', 'sweep_browser.js']
-    return digest([renderer, *[Path(__file__).with_name(f).read_text(encoding='utf-8') for f in files]])
+from track_bridge import StudioSolver, checksum, digest, is_studio, profile_hash, renderer_hash, studio_inputs
 
 
 def motion_hash(pose):
@@ -45,7 +33,7 @@ def motion_hash(pose):
     return h.hexdigest()
 
 
-def trajectory(rig,args):
+def trajectory(rig,args,studio=None):
     path = Path(args.trajectory) if args.trajectory else Path(args.rig).with_name('trajectory.json')
     if args.trajectory or path.exists():
         track = read_json(path)
@@ -72,6 +60,12 @@ def trajectory(rig,args):
         raise ValueError("Expected one non-empty input object per frame")
     if any(not isinstance(f,dict) for f in frames):
         raise ValueError("Missing or invalid trajectory frame")
+    studio_track = is_studio(track)
+    if studio_track:
+        source = getattr(args,'source_trajectory',path)
+        inputs, expected, meta = studio_inputs(track,source,args.rig)
+        if studio is not None:
+            studio.update(expected=expected,meta=meta)
     indexed = any('index' in f for f in frames)
     timed = any('time' in f for f in frames)
     actions = []
@@ -91,7 +85,9 @@ def trajectory(rig,args):
             raise ValueError(f"Expected either pose controls or solved layers at frame {i}")
         # A recorded controller input is independent of the model under test. For old
         # mesh-only trajectories the ordered mesh instructions themselves are the inputs.
-        if inputs is not None:
+        if studio_track:
+            action = {'input': inputs[i]}
+        elif inputs is not None:
             pose=frame.get('pose',{})
             if any(inputs[i][k]!=pose[k] for k in inputs[i].keys() & pose.keys()):
                 raise ValueError(f"Recorded controls disagree with pose at frame {i}")
@@ -319,7 +315,9 @@ class Browser:
 
 
 def sweep(args,rig,profile,*,capture=None,model_hash=None,finish=None):
-    frames,fps,inputs,actions = trajectory(rig,args)
+    studio = {}
+    frames,fps,inputs,actions = trajectory(rig,args,studio)
+    compact = getattr(args,'compact',False)
     if not profile['zones'] and not profile['joints']:
         raise ValueError("Sweep requires at least one zone or joint")
     for joint in profile['joints']:
@@ -329,8 +327,7 @@ def sweep(args,rig,profile,*,capture=None,model_hash=None,finish=None):
     output = Path(args.out)
     if args.baseline and Path(args.baseline).resolve()==output.resolve():
         raise ValueError("Baseline and output directories must differ")
-    fingerprint = hashlib.sha256(json.dumps([profile['cameras'],profile['zones'],profile['joints']],
-                                            sort_keys=True).encode()).hexdigest()
+    fingerprint = profile_hash(profile)
     trajectory_id = digest([fps,args.mode,actions])
     renderer_id = renderer_hash(args.renderer)
     baseline = None
@@ -352,16 +349,26 @@ def sweep(args,rig,profile,*,capture=None,model_hash=None,finish=None):
     rules = profile['zones']+profile['joints']
     summary = dict(schemaVersion=1,renderer=args.renderer,mode=args.mode,fps=fps,profileHash=fingerprint,
                    rendererHash=renderer_id,trajectoryHash=trajectory_id,
+                   traceHash=digest([fps,actions]),compact=compact,
                    layerIndex=rig.ids,frames=[],checks={},failingFrames=[],passed=True)
+    if studio:
+        summary['studioTrack'] = dict(studio['meta'],profileSha256=checksum(Path(args.profile)))
     if model_hash:
         summary['modelHash'] = model_hash
     review,rest = Review(),Pose(rig)
     previous_sides = {}
     browser = Browser(args,rig) if args.renderer=='webgl' else None
+    solver = None
     try:
+        if studio:
+            solver = StudioSolver(args.node,args.rig,studio['meta'],studio['expected'])
         for index,frame in enumerate(frames):
             controls = inputs[index] if inputs is not None else frame.get('pose')
-            if browser:
+            if solver:
+                frame, studio_motion = solver.solve(frame,index)
+            if browser and compact and 'layers' in frame:
+                browser.call(dict(op='upload-solved',frame=frame))
+            elif browser:
                 frame = browser.call(dict(op='pose',frame=frame,time=index/fps,index=index))
             elif 'pose' in frame:
                 raise ValueError("CPU trajectories require solved per-layer verts/offsets; Studio pose parameters require WebGL")
@@ -372,19 +379,22 @@ def sweep(args,rig,profile,*,capture=None,model_hash=None,finish=None):
             results,views,review_frame = [],{},{}
             for c in profile['cameras']:
                 rules_here = [r for r in rules if r['cameraId']==c['id']]
-                if not rules_here and not model_hash:
+                if not rules_here and not model_hash and not studio:
                     continue
                 wanted = set()
                 for r in rules_here:
                     if 'sideA' in r:
                         wanted.update([r['sideA']['layerId'],r['sideB']['layerId']])
                     else:
-                        wanted.update([r['anchorLayerId'],*r.get('frontLayers',[]),*r.get('backLayers',[])])
+                        if not compact:
+                            wanted.add(r['anchorLayerId'])
+                        wanted.update([*r.get('frontLayers',[]),*r.get('backLayers',[])])
                 view = camera_view(pose,c)
                 rgba,ids,solo = browser.render(pose,view,wanted) if browser else compose(pose,view,wanted)
                 views[c['id']] = dict(origin=view.origin.tolist(),scale=view.scale,size=view.size,
                                       imageHash=hashlib.sha256(rgba.tobytes()).hexdigest())
-                review_frame[c['id']] = review.camera(rgba,ids,solo)
+                if not compact:
+                    review_frame[c['id']] = review.camera(rgba,ids,solo)
                 for r in rules_here:
                     if 'sideA' in r:
                         result = joint_result(r,pose,rest,view,rgba[:,:,3],solo,index,previous_sides.get(r['id'],{}))
@@ -407,9 +417,14 @@ def sweep(args,rig,profile,*,capture=None,model_hash=None,finish=None):
                             results=results,frameHash=actions[index],motionHash=motion)
             if controls is not None:
                 evidence['input'] = controls
+            if solver:
+                evidence['studioMotionHash'] = studio_motion
             summary['frames'].append(evidence)
-            review.frames.append(review_frame)
+            if not compact:
+                review.frames.append(review_frame)
     finally:
+        if solver:
+            solver.close()
         if browser:
             browser.close()
     summary['distinctMotionFrames'] = len({f['motionHash'] for f in summary['frames']})
@@ -419,6 +434,11 @@ def sweep(args,rig,profile,*,capture=None,model_hash=None,finish=None):
     output.mkdir(exist_ok=True,parents=True)
     if finish:
         finish(summary)
-    review.write(output/'report'/'index.html',summary)
+    if not compact:
+        review.write(output/'report'/'index.html',summary)
     write_json(output/'summary.json',summary)
-    return dict(passed=summary['passed'],frames=len(frames),failingFrames=summary['failingFrames'],out=str(output))
+    result = dict(passed=summary['passed'],frames=len(frames),failingFrames=summary['failingFrames'],
+                  out=str(output), traceHash=summary['traceHash'])
+    if studio:
+        result['studioTrack'] = summary['studioTrack']
+    return result

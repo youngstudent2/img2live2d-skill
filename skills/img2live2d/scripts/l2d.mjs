@@ -6,7 +6,7 @@ import { validateProfile } from './profile_validator.mjs';
 
 const [command,...args] = process.argv.slice(2);
 const local = path => fileURLToPath(new URL(path,import.meta.url));
-const help = `l2d init --project DIR (--image PNG [--layers-dir DIR] | --fixture) [--tier T1..T6] [--route antigravity|api]
+const help = `l2d init --project DIR (--image PNG [--layers-dir DIR] | --fixture) [--tier T1..T6 (default T3)] [--route antigravity|api]
 l2d check-access --project DIR [--probe]
 l2d generate|retry|resume --project DIR [--id ID] [--execute]
 l2d resume --project DIR --conversation PARENT_UUID  (local Antigravity attempt count)
@@ -18,7 +18,12 @@ l2d build-web --project DIR
 l2d skeleton-audit --project DIR [--out NEW_FILE] [--preview NEW.html [--trajectory TRAJECTORY]]
 l2d verify-studio --project DIR --out NEW_DIR [--reference-url URL]
 l2d studio-original --source DIR --out DIR
-l2d delivery-gate --project DIR --qa DIR [--review FILE] [--prepare-review]
+l2d inspect-frame --project DIR --qa TAKE --camera close-up --frame N [--matrix] [--archive] [--point X,Y | --box X,Y,W,H] [--save-case DIR --forbid IDS|--expect IDS]
+l2d retest --project DIR --cases DIR --out NEW_DIR
+l2d review-pack --project DIR --qa TAKE --out NEW_DIR
+l2d surface-plan --project DIR --out NEW_FILE [--limit N]
+l2d delivery-gate --project DIR --qa DIR [--review FILE] [--prepare-review | --critic RECEIPT ...] [--complete]
+l2d delivery-bundle --project DIR [--qa TAKE] [--out FILE]
 l2d studio-parity --studio-url URL --out NEW_DIR [--reference-url URL [--same-model]]
 l2d rig-audit --studio-url URL --out NEW_DIR
 l2d motion-audit --studio-url URL --out NEW_DIR [--spec FILE] [--profile FILE]
@@ -34,6 +39,7 @@ l2d coverage --summary FILE [--summary FILE ...] --spec rig_spec.json [--out FIL
 Use l2d <command> --help for options. Exit 0 = pass, 1 = findings, 2 = invalid/unavailable.`;
 
 async function run() {
+  if(command==='inspect-frame'||command==='retest')return (await import('./frame_probe.mjs')).probe(command,args);
   if(command==='skeleton-audit')return (await import('./skeleton_audit.mjs')).audit(args);
   if(command==='verify-studio')return (await import('./verify_studio.mjs')).verify(args);
   if (command==='studio-parity'||command==='rig-audit'||
@@ -42,6 +48,8 @@ async function run() {
     return (await import('./studio_audit.mjs')).run(command,args);
   }
   const handlers = new Map([
+    ['delivery-bundle','delivery_bundle.py'],['review-pack','review_pack.py'],
+    ['surface-plan','surface_plan.py'],
     ['studio-original','studio_original.py'],['delivery-gate','delivery_gate.py'],
     ['doctor','doctor.py'],['plan','plan.py'],['selftest','../fixtures/mini-rig/inject_faults.py'],
     ['init','project.py'],['build-web','project.py'],

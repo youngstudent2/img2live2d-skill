@@ -10,7 +10,7 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/img2live2d/scripts"
 sys.path.insert(0, str(SCRIPTS))
-from delivery_gate import ARTIFACTS, CAMERAS, CHECKS, digest
+from delivery_gate import ARTIFACTS, CAMERAS, CHECKS, digest, evidence, validate_review
 sys.path.pop(0)
 
 
@@ -126,19 +126,20 @@ class DeliveryTests(unittest.TestCase):
             write(file, orig)
 
     def test_review_is_bound_to_evidence(self):
-        result = self.gate("--prepare-review", success=True)
-        self.assertFalse(result["passed"])
-        self.assertEqual(result["status"], "review-pending")
-        review = read(self.review)
-        self.gate("--prepare-review")
-        self.gate()
+        # A legacy clip still supports frame verification. It lacks locked
+        # poses, a solved sweep and receipts, so it cannot certify a delivery.
+        ids, counts = evidence(self.root, self.qa)
+        review = {**ids, "decision":"pending", "observations":{}}
+        write(self.review, review)
+        self.assertIn("pending", self.gate()["issues"][0])
         review.update(decision="pass", reviewer="simulator", reviewerType="agent")
         write(self.review, review)
         self.gate()
         for cam in CAMERAS:
             review["observations"][cam] = {"frame": 110, "1x": f"{cam} pose", "0.25x": f"{cam} reversal"}
         write(self.review, review)
-        self.assertTrue(self.gate(success=True)["passed"])
+        validate_review(review, ids, counts)
+        self.assertIn("matrix.json", self.gate()["issues"][0])
         file = self.qa / "studio-parity/candidate-left.png"
         try:
             file.write_bytes(b"different")

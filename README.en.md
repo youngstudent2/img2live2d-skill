@@ -26,6 +26,16 @@ This skill guides your AI assistant through layer separation, inpainting and rig
 
 ---
 
+## [T1 demo · Chibi Gemini](https://youngstudent2.github.io/img2live2d-skill/t1/)
+
+<a href="https://youngstudent2.github.io/img2live2d-skill/t1/"><img src="examples/gemini-chibi/preview.png" align="right" width="112" alt="Open Chibi Gemini in Studio" /></a>
+
+One illustration, 103 layers and six expressions. Try a blink and a wink, then move the pointer up to make her look up.
+
+[Open Studio](https://youngstudent2.github.io/img2live2d-skill/t1/) · [Files and credits](examples/gemini-chibi/) · [Check motion](skills/img2live2d/references/16_regression.md)
+
+<br clear="right" />
+
 ## What's new in v1.4.1
 
 [Try the 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html) or [download the release](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.1). Turn the model to see how the braids pass under the ribbons. In the local Web Studio, try speech preview and switch from a tearful expression to the automatic showcase. The same presets drive laughter and puffed cheeks. Camera and microphone processing runs locally.
@@ -79,7 +89,9 @@ blinks and a smile. Once I approve it,
 export the model for VTube Studio.
 ```
 
-For a quick preview, choose T1 or T2. For live tracking in VTube Studio, start with T3 or higher. The [setup guide](https://youngstudent2.github.io/img2live2d-skill/docs/index.en.html) covers installation and requirements. See the [production tiers](skills/img2live2d/references/00_presets_and_spec_matrix.md) for the optional `cook` review passes.
+Choose **T1** for waist-up streaming or **T2** for a full-body rig. All six tiers include a PSD, Web Studio and a VTube Studio package by default. For new projects, `init` defaults to **T3** with 220–350 layers and 16 expressions.
+
+The former T3–T6 are now T1–T4, in order. Existing projects keep their own `rig_spec.json`. T5 and T6 retain T4’s head angles while adding finer detail behind moving parts, more expressions and more coordinated motion. See the [tier budgets](docs/tools.md#tiers), [checks and `cook` settings](skills/img2live2d/references/00_presets_and_spec_matrix.md) and [setup guide](https://youngstudent2.github.io/img2live2d-skill/docs/index.en.html).
 
 ## Screenshots
 
@@ -123,3 +135,5 @@ The VTube Studio package includes a runtime `.moc3` model. An editable Cubism Ed
 The illustration was generated with gpt-image-2. Antigravity created the original skill and led model production. Codex contributed inspection tools, motion tests and rig refinements. [Full credits](examples/little-devil-kouhai/CREDITS.md)
 
 The skill, code and docs use the [MIT license](LICENSE). The [artwork and model terms](examples/little-devil-kouhai/LICENSE-ARTWORK.md) allow monetized personal livestreams and **prohibit reselling the model**.
+
+Neither license covers the character assets in the separate [Chibi Gemini Web demo](examples/gemini-chibi/).

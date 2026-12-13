@@ -4,7 +4,8 @@ import re
 
 SITE = Path(__file__).resolve().parent
 NAV = {
-    "": ("介绍", "Home"), "demo": ("互动演示", "Demo"),
+    "": ("介绍", "Home"), "demo": ("小恶魔学妹", "Kouhai"),
+    "t1": ("T1 · Gemini娘", "T1 · Gemini"),
     "expressions": ("表情画廊", "Expressions"), "explorer": ("拆解实验室", "Layers"),
     "making-of": ("制作过程", "Making of"), "downloads": ("下载", "Downloads"),
 }
@@ -57,7 +58,7 @@ def render(slug, en, portraits, url, repo):
     else:
         src = read(route+"index.html")
     src = src.replace("{{header}}", read("header.html")).replace("{{nav}}", "\n      ".join(nav))
-    for fragment in ("symbols", "backdrop"):
+    for fragment in ("symbols", "backdrop", "t1-link"):
         text = read(fragment+".html")
         if en:
             for key in sorted(LEGACY, key=len, reverse=True):
@@ -69,6 +70,7 @@ def render(slug, en, portraits, url, repo):
         if slug in ("", "demo", "expressions"):
             for key in sorted(LEGACY,key=len,reverse=True):
                 src = src.replace(key,LEGACY[key])
+        # The generated Studio at /t1/ has one entry point shared by both languages.
         src = re.sub(r'href="(\.\.?/(?:[a-z-]+/)?)((?:[?#][^"]*)?)"', r'href="\1index.en.html\2"',src)
     src = re.sub(r"\{\{([^{}|\n]*)\|([^{}\n]*)\}\}",lambda m:m[1+en],src)
     src = src.replace("{{switch}}", "./" if en else "index.en.html")

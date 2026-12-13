@@ -5,7 +5,7 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {CLI_HELP,optionsFromCLI,python,readJSON,scripts,requireFile,solverKind,metadata} from './options.mjs';
+import {CLI_HELP,optionsFromCLI,python,readJSON,readRigSpec,resolveAtlasSize,atlasSource,scripts,requireFile,solverKind,metadata} from './options.mjs';
 import {createVtsReference,checkPresetBindings,parameterTable} from './solver_adapter.mjs';
 import {measureParity,verificationPlan,checkParity} from './parity.mjs';
 
@@ -73,8 +73,9 @@ export async function build(options){
   if(source==='static_fixture'&&(o.pack||o.parity))
     throw Error('Static fixtures cannot be packaged or verified as moving VTS models.');
   o.parity=source!=='static_fixture';
-  const specFile=path.join(o.project,'rig_spec.json');
-  const spec=fs.existsSync(specFile)?readJSON(specFile):{};
+  const spec=o.spec??readRigSpec(o.project);
+  o.atlasSizeSource??=atlasSource(o.atlasSize,o.manifest,spec);
+  o.atlasSize=resolveAtlasSize(o.atlasSize,o.manifest,spec);
   const rig=readJSON(o.rig),web=source==='web_studio';
   if(web && spec.motionRange && Object.entries(spec.motionRange).some(([key,v])=>rig.motionRange[key]!==v))
     throw Error('Stale Web motion ranges. Run build-web before exporting.');
@@ -95,7 +96,8 @@ export async function build(options){
     const common=['--project',o.project,'--model',o.model,'--work',o.work,'--export',staging];
     const manifest=fs.existsSync(o.manifestPath)?['--manifest',o.manifestPath]:[];
     python('vts_asset_prep.py',[...common,'--rig',o.rig,'--atlas-size',String(o.atlasSize),...manifest],{stdio:'inherit'});
-    const args=['--project',o.project,'--model',o.model,'--work',o.work,'--rig',o.rig,...manifest,...o.nativeArgs,'--eval-backend',o.backend];
+    const args=['--project',o.project,'--model',o.model,'--work',o.work,'--rig',o.rig,'--atlas-size',String(o.atlasSize),
+      ...manifest,...o.nativeArgs,'--eval-backend',o.backend];
     if(o.adapter)args.push('--adapter',o.adapter);
     if(source==='static_fixture')args.push('--allow-static');
     if(o.skip)args.push('--base-only');
@@ -124,7 +126,10 @@ export async function build(options){
     gates.nativeBinary=native.path?verified.valid===true && (verified.nanVerts??0)===0
       && (native.backend!=='official_cubism_core'||verified.csmHasMocConsistency===1):null;
     const failed=Object.keys(gates).filter(k=>gates[k]===false);
-    const report={model:o.model,mode:o.mode,inputHashes:hashes,backend:native.backend,verification:verified,benchmark,parity,gates,
+    const archive=path.join(staging,o.model+'_VTS_share.zip');
+    const report={model:o.model,mode:o.mode,atlasSize:o.atlasSize,atlasSizeSource:o.atlasSizeSource,
+      rigPath:path.relative(o.project,o.rig).split(path.sep).join('/'),
+      inputHashes:hashes,backend:native.backend,verification:verified,benchmark,parity,gates,
       plan,inactive,failed,fullParityRequired:source!=='static_fixture',offlineEvaluation:native.path?'native_moc3':'baked_data_only',
       liveVTS:'not_run',iconSource:o.master?'master':'rig_composite',
       correctiveEvaluator:o.skip?'skipped':o.backend==='js'||!native.path?'js':native.backend,
@@ -135,7 +140,7 @@ export async function build(options){
         body:{reference:ref.bodyRefLayerId??null,neutral:ref.bodyState({})}},
       physics:baked.parameters.filter(p=>p.id.startsWith('ParamPhys')).length,expressions:model3.Expressions.length,
       alpha0NonBlackPct:alpha,premultipliedAlpha:ref.prepared.premultipliedAlpha,
-      zip:o.pack?{valid:true,bytes:fs.statSync(path.join(staging,o.model+'_VTS_share.zip')).size}:null};
+      zip:o.pack?{valid:true,bytes:fs.statSync(archive).size,sha256:createHash('sha256').update(fs.readFileSync(archive)).digest('hex')}:null};
     fs.writeFileSync(path.join(staging,'_vts_build_report.json'),JSON.stringify(report,null,2)+'\n');
     if(failed.length){
       if(!ephemeral)fs.writeFileSync(prefix+'.failed.json',JSON.stringify(report,null,2)+'\n');

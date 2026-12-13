@@ -19,6 +19,12 @@ export function evaluateRig(data,check){
     check('eye-binding-'+side,Boolean(item?.complete),{layers:item?.layers});
     if(!item?.complete)continue;
     const {samples:s,layers}=item;
+    if(item.closure){
+      const {relaxed,smiling,isolated,fade,ghost}=item.closure;
+      check('eyelid-stroke-'+side,relaxed.passed&&smiling.passed&&isolated&&fade.every(s=>s.passed),
+        {lid:layers.lid,relaxed,smiling,isolated,fade});
+      check('lash-ghost-'+side,!!ghost?.passed,{lash:layers.lash,...ghost});
+    }
     const closed=s.filter(r=>r.blink===1);
     const open=s.filter(r=>!r.blink),half=s.filter(r=>r.blink===.5);
     check('no-residual-eye-'+side,closed.length===3&&closed.every(r=>r.eyePixels===0&&r.lidPixels>0),
@@ -155,6 +161,101 @@ async function measure(){
       tested:indices.length,imprinted,matches,limit:Math.max(6,Math.ceil(indices.length*.04)),
       hint:'Inspect hidden face paint. Clean the backing without altering the moving layer.'};
   }
+  // Inspect the artist's actual stroke, including the exposed outer corner.
+  // Opacity of the lid alone misses both a hair-layer imprint and a second lash.
+  async function inspectBlink(side,eye) {
+    const {lid,lash,sclera,center:[cx,cy],size:[ew,eh]}=eye.layers;
+    const zoom=Math.min(3,240/Math.max(ew,eh));
+    const origin=[Math.floor(cx-ew*.95),Math.floor(cy-eh*.95)];
+    const w=Math.ceil(ew*zoom*1.9),h=Math.ceil(eh*zoom*1.9);
+    const width=ew*zoom, outer=side==='L'?1:-1;
+    function read(solo){
+      const view=sweep.render({origin,size:[w,h],scale:zoom,display:true,solo});
+      image.width=w;image.height=h;ctx.drawImage(view,0,0);
+      return ctx.getImageData(0,0,w,h).data;
+    }
+    function connected(bits){
+      let largest=0,sample=0,total=0;
+      for(let k=0;k<bits.length;k++)if(bits[k]){
+        const queue=[k];bits[k]=0;
+        for(let i=0;i<queue.length;i++){
+          const p=queue[i],x=p%w,y=Math.floor(p/w);
+          for(let v=Math.max(0,y-1);v<=Math.min(h-1,y+1);v++)
+            for(let u=Math.max(0,x-1);u<=Math.min(w-1,x+1);u++){
+              const t=v*w+u;
+              if(bits[t]){bits[t]=0;queue.push(t)}
+            }
+        }
+        total+=queue.length;
+        if(queue.length>largest){largest=queue.length;sample=queue[Math.floor(largest/2)]}
+      }
+      return {total,largest,sample};
+    }
+    function shape(mask){
+      const columns=[],bits=new Uint8Array(w*h);
+      for(let x=0;x<w;x++){
+        let n=0,sum=0,runs=0;
+        for(let y=0;y<h;y++){
+          const k=y*w+x;
+          if(mask[k*4+3]<96)continue;
+          if(!bits[k-w])runs++;
+          bits[k]=1;n++;sum+=y;
+        }
+        if(n)columns.push({x,y:sum/n,n,runs});
+      }
+      if(!columns.length)return {passed:false,reason:'No closed stroke'};
+      const {total,largest}=connected(bits);
+      if(outer<0)columns.reverse();
+      const mid=t=>columns[Math.floor(t*columns.length)];
+      const span=(Math.abs(columns.at(-1).x-columns[0].x)+1)/width;
+      const thickness=mid(.5).n/width;
+      const arch=((mid(.2).y+mid(.8).y)*.5-mid(.5).y)/width;
+      const fork=columns.slice(0,Math.ceil(.3*columns.length)).filter(c=>c.runs>1).length;
+      const connectedFraction=largest/total;
+      const passed=span>.53&&thickness>.022&&connectedFraction>.8&&Math.abs(arch)>.012&&
+        (!defs[lid].generated||fork>0);
+      return {passed,span,thickness,arch,fork,connectedFraction};
+    }
+    sweep.pose(base);
+    const source=lash?read(lash):null;
+    sweep.pose(shut);
+    const closed=read(lid), relaxed=shape(closed);
+    let ghost=null;
+    if(source){
+      const final=read(),bits=new Uint8Array(w*h);
+      for(let k=0;k<bits.length;k++){
+        const i=4*k,x=origin[0]+(k%w+.5)/zoom;
+        if(outer*(cx-x)<ew*.25||source[i+3]<190||closed[i+3]>20||final[i+3]<200)continue;
+        if(Math.max(...[0,1,2].map(c=>Math.abs(source[i+c]-final[i+c])))<=6)bits[k]=1;
+      }
+      const {largest,sample}=connected(bits),limit=Math.max(5,Math.ceil(width*eh*zoom*.001));
+      ghost={largest,limit,passed:largest<limit};
+      if(!ghost.passed){
+        const x=origin[0]+(sample%w+.5)/zoom,y=origin[1]+(Math.floor(sample/w)+.5)/zoom;
+        ghost.point=[x,y];
+        ghost.owner=[...shut.order].reverse().find(id=>{
+          if(!shut.layers[id].visible)return false;
+          const b=points(shut,id);
+          return Math.abs(x-b.x)<=b.w*.5&&Math.abs(y-b.y)<=b.h*.5&&read(id)[4*sample+3]>128;
+        });
+      }
+    }
+    const other=binding.eyes[side==='L'?'R':'L'];
+    const wink=await solve({['blink'+side]:1,smile:.85});
+    sweep.pose(wink);
+    const smiling=shape(read(lid));
+    const isolated=count(wink,eye.layers.iris)===0&&count(wink,sclera)===0&&
+      (!lash||!count(wink,lash))&&count(wink,other?.iris)>0;
+    const fade=[];
+    for(const blink of [.5,.55,.625,.69,.76,.9,1]){
+      const f=await solve({blink});
+      const opacity=id=>f.layers[id]?.visible?f.layers[id].opacity:0;
+      const a=opacity(lash),b=opacity(lid);
+      fade.push({blink,lash:a,lid:b,passed:(!lash||a+b>=.75*Math.min(defs[lash].opacity,defs[lid].opacity))&&
+        (blink<.76||!eye.layers.seal||a<=.005)});
+    }
+    return {relaxed,smiling,isolated,fade,ghost};
+  }
   const yawFrames=await Promise.all([-1,0,1].map(angleX=>solve({angleX})));
   for(const side of ['L','R']){
     const layers=binding.eyes?.[side]||{};
@@ -162,6 +263,7 @@ async function measure(){
     const eye=eyes[side]={layers,complete:[sclera,iris,lid].every(id=>defs[id])};
     if(!eye.complete)continue;
     eye.backing=backing(iris,true);
+    eye.closure=await inspectBlink(side,eye);
     eye.clipped=defs[iris].clipBy===sclera;
     eye.yawWidths=yawFrames.map(f=>points(f,sclera).w);
     eye.samples=[];
@@ -208,6 +310,7 @@ export async function rigAudit({load,url,check,report,save}){
   evaluateRig(report.measurements,check);
   const poses={neutral:{},left:{angleX:-1},right:{angleX:1},half:{blink:.5,gazeX:.65},
     blink:{blink:1},mouth:{mouth:1},smile:{smile:1},
+    winkL:{blinkL:1,smile:.85},winkR:{blinkR:1,smile:.85},closing:{blink:.76},
     upper:{angleX:-1,angleY:1,angleZ:.72,gazeX:-.85,gazeY:.7},
     lower:{angleX:1,angleY:-1,angleZ:-.72,gazeX:.85,gazeY:-.7}};
   for(const [id,data] of Object.entries(poses)){

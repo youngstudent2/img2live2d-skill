@@ -67,7 +67,10 @@ def project_layers(project):
                 "Invalid layer path: " + ident)
         x, y = row.get("x", 0), row.get("y", 0)
         require(type(x) is type(y) is int and 0 <= x < w and 0 <= y < h, "Invalid origin: " + ident)
-        opacity, visible = row.get("opacity", 1), row.get("visible", True)
+        # Rest-state PSD visibility can differ from an enabled expression
+        # layer in the live rig, e.g. authored closed eyelashes or mouth.
+        opacity, visible = row.get("opacity", 1), row.get("psdVisible", row.get("visible", True))
+        require(type(row.get("visible", True)) is bool, "Invalid layer visibility")
         require(type(opacity) in (int, float) and 0 <= opacity <= 1 and type(visible) is bool,
                 "Invalid opacity or visibility: " + ident)
         blend = row.get("blend", "normal")

@@ -13,7 +13,7 @@ import {motionAudit} from './studio_motion.mjs';
 const require=createRequire(import.meta.url);
 const local=dirname(fileURLToPath(import.meta.url));
 const readJson=file=>JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''));
-async function launch(){
+export async function launch(){
   let chromium;
   for(const dir of [process.cwd(),local]){
     try{({chromium}=require(require.resolve('playwright-core',{paths:[dir]})));break}

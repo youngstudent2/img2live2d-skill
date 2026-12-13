@@ -124,31 +124,41 @@ def centre_line(plate):
     return np.interp(np.linspace(.5,plate.width-.5,17),np.where(good)[0]+.5,means).tolist()
 
 
-def recover_face_edges(layers,source,donor,composite,overrides):
-    """Keep an intersecting bang/brow matte intact. Do not repair from an
-    unrelated image or synthesize facial detail behind an occluder."""
+def lid_plate(tone, side, width, height):
+    """Fallback ink, including the outer lash tips, in eye-local coordinates."""
+    w=max(96,min(640,2*width))
+    h=max(64,min(320,2*height))
+    y,x=np.mgrid[:h,:w]
+    u=(x+.5)/w if side=='L' else 1-(x+.5)/w
+    v=(y+.5)/h
+    arc=.495+.112*4*u*(1-u)-.094*np.maximum(0,1-u/.28)**2
+    half=.053*(1.38-.68*u)*np.sin(np.pi*u)**.62
+    coverage=half-np.abs(v-arc)
+    # Short tapering strokes grow out of the same band, mirrored per side.
+    for tip,end,drop in ((.035,.19,.155),(.135,.27,.115)):
+        t=np.clip((u-tip)/(end-tip),0,1)
+        off=drop*(1-t)**1.55
+        wing=.036*t-np.abs(v-arc+off)
+        coverage=np.maximum(coverage,np.where((u>tip)&(u<end),wing,-1))
+    rgba=np.zeros((h,w,4),np.uint8)
+    rgba[:,:,:3]=np.clip(tone*(1+.15*np.exp(-((u-.34)/.22)**2))[:,:,None],0,255)
+    rgba[:,:,3]=(255*np.clip(coverage*h+.5,0,1)).astype('uint8')
+    return Image.fromarray(rgba)
+
+
+def lid_profile(layer, plate):
+    """Rest-pixel seam used to meet the painted line during the crossfade."""
+    x,y,w,h=layer['bbox']
+    return dict(x=x,width=w,y=[y+h*t for t in centre_line(plate)])
+
+
+def recover_face_edges(layers,source,overrides):
+    """Never move a rectangular crop of the portrait with the eyebrow.
+    A flattened donor may also contain lashes, skin and intersecting bangs."""
     from scipy import ndimage
     for item in layers:
         x,y,w,h=item['bbox']
-        if item['role']=='brow':
-            if w<6 or h<6:
-                continue
-            # A cleanly separated stroke stays untouched. Detect the missing
-            # vertical borders where the cut has also removed a strip of hair.
-            ref=donor[y:y+h,x:x+w]
-            now=composite[y:y+h,x:x+w]
-            missing=np.max(np.abs(ref[:,:,:3].astype(int)-now[:,:,:3]),axis=2)>38
-            if missing.mean()<.03 or not np.all(ref[:,:,3]>=224):
-                continue
-            margin=max(3,int(.42*h))
-            x1,y1=max(0,x-margin),max(0,y-margin)
-            tile=donor[y1:y+h+margin,x1:x+w+margin]
-            if np.any(tile[:,:,3]<224):
-                continue
-            item['bbox']=[x1,y1,tile.shape[1],tile.shape[0]]
-            item['joinedBrow']=True
-            overrides[item['id']]=Image.fromarray(tile.copy())
-        elif item['role']=='feature' and re.search(r'blush|腮红|脸红',item['id']+' '+item['label'],re.I):
+        if item['role']=='feature' and re.search(r'blush|腮红|脸红',item['id']+' '+item['label'],re.I):
             # Isolated foreign hair/line pixels in the feathered outer edge
             # should not travel with the cheek colour.
             rgba=np.array(source(item))
@@ -164,6 +174,33 @@ def recover_face_edges(layers,source,donor,composite,overrides):
                 distance=ndimage.distance_transform_edt(alpha>10)
                 rgba[:,:,3]=alpha*np.clip(distance/max(2,.13*h),0,1)
                 overrides[item['id']]=Image.fromarray(rgba)
+
+
+def rest_composite(size, layers, source):
+    """Compare to the open-eye, closed-mouth pose, including clipped irises."""
+    from PIL import ImageChops
+    composite = Image.new('RGBA', size)
+    active = {l['id']: l for l in layers if l['visible'] and l['opacity'] > 0
+              and l['role'] not in ('lid', 'cavity')}
+    for item in active.values():
+        x, y, w, h = item['bbox']
+        part = source(item)
+        alpha = part.getchannel('A')
+        if item.get('clipBy'):
+            base = active.get(item['clipBy'])
+            if not base:
+                continue
+            dx, dy = x-base['bbox'][0], y-base['bbox'][1]
+            mask = source(base).getchannel('A').crop((dx, dy, dx+w, dy+h))
+            if base['opacity'] < 1:
+                mask = mask.point(lambda a: a * base['opacity'])
+            alpha = ImageChops.multiply(alpha, mask)
+        if item['opacity'] < 1:
+            alpha = alpha.point(lambda a: a * item['opacity'])
+        part = part.copy()
+        part.putalpha(alpha)
+        composite.alpha_composite(part, (x,y))
+    return composite
 
 
 def restore(project, manifest, layers, source, binding, add, overrides):
@@ -188,21 +225,21 @@ def restore(project, manifest, layers, source, binding, add, overrides):
         if image.getchannel('A').getextrema()[0] != 0:
             binding['warnings'].append('Coverage master has no transparent background.')
             return
-        composite = Image.new('RGBA',size)
-        for layer in layers:
-            if layer['visible'] and layer['opacity'] == 1 and not layer.get('clipBy'):
-                composite.alpha_composite(source(layer),tuple(layer['bbox'][:2]))
+        composite = rest_composite(size, layers, source)
         original = np.asarray(image)
         assembled = np.asarray(composite)
         missing = (original[:,:,3]>=224) & (assembled[:,:,3]<16)
         count = int(missing.sum())
         overlap = (original[:,:,3]>=224) & (assembled[:,:,3]>=224)
         # Reject stale or different art even if its dimensions happen to match.
-        if (count > .002*missing.size or overlap.sum() < max(1,count*100)
-                or np.mean(np.abs(original[overlap,:3].astype('float32')-assembled[overlap,:3])) > 3):
+        if count > .002*missing.size or overlap.sum() < max(1,count*100):
             binding['warnings'].append(f'Coverage discrepancy ({count} px). Inspect the plate and layers manually.')
             return
-        recover_face_edges(layers,source,original,assembled,overrides)
+        error = np.mean(np.abs(original[overlap,:3].astype('float32')-assembled[overlap,:3]))
+        if error > 3:
+            binding['warnings'].append(f'Coverage master RGB mismatch (MAE {error:.2f}/255). Check rest layers.')
+            return
+        recover_face_edges(layers,source,overrides)
         if not count:
             return
         from scipy import ndimage
@@ -322,6 +359,9 @@ def prepare(project, src, layers, source):
         x,y,w,h = head
         binding['face']=face['id']
         binding['pivot']=[x+w*.5, y+h*.92]
+        # Keep old Studio recordings reproducible. Only newly compiled
+        # heads use the wider falloff across the outer hair.
+        binding['hairFalloff']=True
         restore(project,src,layers,source,binding,add,generated)
         for l in layers:
             if l['role'] in EYES or l['role']=='brow':
@@ -351,11 +391,23 @@ def prepare(project, src, layers, source):
                     l['clipBy']=sclera['id']
             if src.get('repairIrisEdges', True):
                 attach_iris_edges(eye,names,source,generated)
+            lash=names.get(eye.get('lash'),sclera)
             if 'lid' not in eye:
-                lash=names.get(eye.get('lash'),sclera)
                 tone=ink(source(lash),[61,24,48]) if lash is not sclera else np.array([61,24,48])
-                lid=add(lash,'lid',[ex,ey,ew,eh],brush(tone))
+                wing=min(ex if side=='L' else src['width']-ex-ew,round(.13*ew))
+                edge=round(.05*ew)
+                box=[ex-wing if side=='L' else ex+edge,ey,ew+wing-edge,eh]
+                lid=add(lash,'lid',box,lid_plate(tone,side,ew,eh))
+                lid['drive']['lidSmile']=.275
                 eye['lid']=lid['id']
+            else:
+                lid=names[eye['lid']]
+                lid['defaultVisible']=False
+            if 'lidSmile' in lid['drive']:
+                plate=generated[lid['id']] if lid.get('generated') else source(lid)
+                eye['seal']=dict(closed=lid_profile(lid,plate),smile=lid['drive']['lidSmile'])
+                if 'lash' in eye:
+                    eye['seal']['open']=lid_profile(lash,source(lash))
         mouth=binding['mouth']
         if 'line' not in mouth:
             warnings.append('Missing a separated mouth line.')

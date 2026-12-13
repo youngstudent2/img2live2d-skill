@@ -4,7 +4,7 @@ To write a PSD from approved layers see [PSD export](09_psd.md). The same `layer
 
 ## 1. Adapt the layer hierarchy to the plan
 
-Follow `rig_spec.json` and the [tier plan](00_presets_and_spec_matrix.md) for the layer budget, folder count and deliverables. Preserve bottom-to-top painter's order. Merge adjacent groups for smaller tiers and omit parts absent from the illustration. This ten-folder sample is intended for T5 and T6. Its horn, tail, clothing and hair details are character-specific examples.
+Follow `rig_spec.json` and the [tier plan](00_presets_and_spec_matrix.md) for layers, folders and deliverables. Preserve bottom-to-top painter’s order. Merge adjacent groups for T1’s eight folders. The ten-folder example illustrates a T3–T4 character. For T5 (500–650 layers) and T6 (650–800), split additional occluded surfaces, expression shapes and independently moving details where the artwork supports them. Omit parts absent from the illustration.
 
 | Folder (Bottom → Top) | Typical Layer Count | Contents & Key Rules |
 | :--- | :---: | :--- |

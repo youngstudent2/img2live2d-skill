@@ -2,17 +2,17 @@
 
 Never judge a Live2D rig on static neutral composites or full-body thumbnails alone. A model with `0.00` neutral MAE can still harbor mask theft, underlayer residue, broken dual-Z-order crossings, or 2-frame mid-rebound splits that only appear during real motion.
 
-Use `rig_spec.json → qaGate` to select the required checks. The full matrix below describes the high-detail workflow. The math and visual review steps require a project-specific solver, tracking probes and human or independent review. See [motion recording](./07_motion_recording.md) for the portable commands.
+Use `rig_spec.json → qaGate` to select checks for a moving model. T1 needs one basic math check, four corners and a sweep. T2 adds static Z-order inspection and raises coverage to ten math checks and twelve corners. T3–T6 also require alpha/halo checks and [video regression](07_motion_recording.md). Every Web build has its own [Studio checks](11_studio_delivery.md). The full examples below use a project-specific solver and tracking probes.
 
 ## 1. The 5-Layer Portable QA Architecture
 
-| QA Layer | Tools / Entrypoint | What It Catches | Mandatory Pass Bar |
+| QA Layer | Tools / Entrypoint | What It Catches | Pass criteria for enabled checks |
 | :--- | :--- | :--- | :--- |
 | **Layer 0: Pre-Rig Asset & Seam Isolation** | `scripts/l2d.mjs inspect` (`--serve`, `--outliers`, `--ownership`) + `scripts/asset_tools.py` (`lint`, `detect-outline`, `zorder-audit`) | Mask theft, underlayer residue, floating specks, double-outline 4K lift stains, static 0° Z-order inversions, accidental deletion of natural hair/lace gaps | `0` ownership hits, `0` unintended outlier islands, `0` flagged Z-order inversions, clean 3-view (front-only / back-only / drag-shift) check on light/dark/chroma-green backdrops |
-| **Layer 1: `<4s` 10-Gate Zero-Render Math Gate** | Example-project `dynamic_qa_gate.mjs` (runs real rig solver in Node against `rig_v3.json`) | (1) `0.0000px` visible rest drift, (2) peak-spring sibling & armpit seam slip, (3) 2.5D Jacobian perspective scale error, (4) rigid multi-bar hairpin crossing lock, (5) wink/smile mid-socket drop & crossfade jump, (6) 360° chin-arc smoothness, Pitch-Up forehead rollback & behind-head wrist-cuff lock at `Yaw ±42°`, (7) costume attachment & shadow visibility stations, (8) neck/collar/choker geometry stations, (9) headdress crown-weld slip (`<= 4px`), (10) Pitch-Down V-chin taper & face `det(J) > 0` | **10/10 math gates `PASS`** (`0.0000px` neutral drift, Jacobian `<= 8.5%`, crown-weld `<= 4px`, `0` inverted face triangles across all 4 oblique corners) |
-| **Layer 2: Portable `l2d sweep` + Alpha/Halo CI + 12-Corner Sweep** | `scripts/l2d.mjs sweep` (`--mode seams\|boundary\|transitions`) + 19-pose transparent alpha/halo CI + 12-corner boundary capture | Per-frame `must_cover` seam leaks (absolute + shifted-hole detection), `must_open` over-painting of natural hair/lace slits, `z_order` solid-ID crossing inversions, 2-frame mid-rebound `joints` splits, exterior dark-halo blobs, hard slider-limit boundary tears | `0` failing zones/joints across all frames, `0` newly opened interior holes or exterior halo regressions, `12/12` extreme corners clean |
-| **Layer 3: 10-Plate Studio Visual QA + Dual Blind Critics** | Deterministic capture (`?cook=1&autorun=rNN`) + `cook_eval.py` (strictly neutral labels!) + `>= 2` fresh zero-context blind critics | Composition/light/color/material parity (`S01`–`S03`), extreme 9-grid (`S04`), exploded/CDT integrity (`S05`), 2×2 eyelids (`S06`), emotions & synergy (`S07`), proportional LeanZ / VBridger / NB3 toggle proof (`S08`), 4-corner oblique + macro smile/pin (`S09`), peak-spring macro seams & 2.5D props (`S10`), live HUD cursor isolation | `0` console/HTTP errors; `S01`–`S03` `>= 98/98/98/98/97`; `S04`, `S06`–`S10` `>= 9.3/10`; `S05` & Live HUD `PASS`; **`11/11` unanimous (`0 P0 / 0 P1`)** |
-| **Layer 4: 24fps Dual-Camera Continuous Video Regression + Tool Self-Test** | Full preset timeline (`close-up` + `full-body overview`) + directed expression pair transitions `N*(N-1)` + `scripts/l2d.mjs selftest` | Velocity spikes, frame-1 preset teleports, expression-pair residual layers (e.g., closed-eye→shock, open-mouth→pout), overview edge-clipping (`切框`), mid-rebound material separation, tool regression | `0` edge-clipping, `0` invalid vertices, frozen neutral `RGB MAE <= 1.0/255`, all directed pairs & material stations clean, **`6/6` `l2d selftest` scenarios `PASS`** |
+| **Layer 1: `<4s` 10-Gate Zero-Render Math Gate** | Example-project `dynamic_qa_gate.mjs` (runs real rig solver in Node against `rig_v3.json`) | (1) `0.0000px` visible rest drift, (2) peak-spring sibling & armpit seam slip, (3) 2.5D Jacobian perspective scale error, (4) rigid multi-bar hairpin crossing lock, (5) wink/smile mid-socket drop & crossfade jump, (6) 360° chin-arc smoothness, Pitch-Up forehead rollback & behind-head wrist-cuff lock at `Yaw ±42°`, (7) costume attachment & shadow visibility stations, (8) neck/collar/choker geometry stations, (9) headdress crown-weld slip (`<= 4px`), (10) Pitch-Down V-chin taper & face `det(J) > 0` | **T1 1/1, T2–T6 10/10 math gates `PASS`** (`0.0000px` neutral drift, Jacobian `<= 8.5%`, crown-weld `<= 4px`, `0` inverted face triangles across all 4 oblique corners) |
+| **Layer 2: Portable `l2d sweep` + Alpha/Halo CI + 12-Corner Sweep** | `scripts/l2d.mjs sweep` (`--mode seams\|boundary\|transitions`) + 19-pose transparent alpha/halo CI + 12-corner boundary capture | Per-frame `must_cover` seam leaks (absolute + shifted-hole detection), `must_open` over-painting of natural hair/lace slits, `z_order` solid-ID crossing inversions, 2-frame mid-rebound `joints` splits, exterior dark-halo blobs, hard slider-limit boundary tears | `0` failing zones/joints across all frames, `0` newly opened interior holes or exterior halo regressions, all planned corners clean (`4/4` for T1, `12/12` for T2–T6) |
+| **Layer 3: Studio visual QA and independent blind review** | Deterministic capture, neutral labels and the planned number of fresh critics | Compare the boards in §3 for this tier, including motion strips where specified | `0` console/HTTP errors, all required boards and applicable HUD checks approved, `0 P0 / 0 P1` |
+| **Layer 4: 24fps Dual-Camera Continuous Video Regression (T3–T6) + Tool Self-Test** | Full preset timeline (`close-up` + `full-body overview`) + directed expression pair transitions `N*(N-1)` + `scripts/l2d.mjs selftest` | Velocity spikes, frame-1 preset teleports, expression-pair residual layers (e.g., closed-eye→shock, open-mouth→pout), overview edge-clipping (`切框`), mid-rebound material separation, tool regression | `0` edge-clipping, `0` invalid vertices, frozen neutral `RGB MAE <= 1.0/255`, all directed pairs & material stations clean, **`6/6` `l2d selftest` scenarios `PASS`** |
 
 ---
 
@@ -131,11 +131,21 @@ Replay at playback speed and frame by frame. For frame-rate complaints, compare 
 
 ---
 
-## 3. Ten-Plate Commercial Visual QA Matrix (`S01`–`S10` + Live HUD)
+## 3. Visual review boards by tier
 
-Capture **45 lossless stills** (`?cook=1&autorun=rNN`) and composite **10 comparison plates** using **strictly neutral, factual labels** (never hype labels like `"1.34x Big Lean"` that bias blind critics!):
+Use `qaGate.cookPlates` and `qaGate.blindCritics` even when Cook is off. Start at S01 and stop at the board listed below. For T3–T6, add a live Studio HUD check outside the board count when Web is in scope.
 
-| Plate | Contents | Commercial Bar (2-Critic Median) | Mandatory Checks |
+| Tier | Last board | Independent blind reviewers |
+| --- | --- | ---: |
+| T1 | S06 | 1 |
+| T2 | S08 | 1 |
+| T3, T4 | S10 | 2 |
+| T5 | S12 | 2 |
+| T6 | S14 | 3 |
+
+Use neutral labels. Use planned angle limits, parts and expressions in place of character-specific examples. For example, use T2’s actual lip-sync and accessory controls on S08. The archived ten-board capture used 45 lossless stills (`?cook=1&autorun=rNN`). Capture enough frames for the selected boards.
+
+| Plate | Contents | Review target | Mandatory Checks |
 | :--- | :--- | :--- | :--- |
 | **`S01_sbs.jpg`** | Full figure `1:1` ortho: `REF \| LIVE \| 3.5× Diff Heatmap` | `comp>=98, light>=98, color>=98, mat>=98, detail>=97` (`full_mae <= 6.0`) | Zero halos, zero silhouette bulge, zero clipped ruffles/jewelry, `bright_delta ≈ 0.000` |
 | **`S02_face_sbs.jpg`** | Tight face & eyes crop: `REF \| LIVE \| 3.5× Diff Heatmap` | `>= 98/98/98/98/97` | Exact sclera/iris shadow parity, zero bang double-seams, zero sleeve/collar slivers |
@@ -147,6 +157,10 @@ Capture **45 lossless stills** (`?cook=1&autorun=rNN`) and composite **10 compar
 | **`S08_extreme_lean_vb_toggle.jpg`** | 6-Tile Proof (`Forward Lean +1.0`, `Back Lean -0.85`, `Cheek Puff from the actual button`, `Tongue Out Blep`, `Head Accessories Hidden`, `Body Accessories Hidden`) | **`>= 9.3 / 10.0`** | Lip placement follows the tilted face with nose clearance, proportional head-to-shoulder ratio (intact neck/choker), symmetrical Back-Lean wings, tone-matched knit, **ZERO ghost accessories** on bare NB3 plates |
 | **`S09_4corner_oblique.jpg`** | 6-Tile 4-Corner Diagonal + Macro Combo (`Top-Right`, `Top-Left`, `Bot-Right`, `Bot-Left`, `LeanZ+1 + Pitch-34° + MidSmile`, `1.92× Macro Smile + X-Pin`) | **`>= 9.3 / 10.0`** (`0 P0 / 0 P1`) | Balanced parallel eyes with bang/brow clearance, spotless under-eye skin, Pitch-Down V-chin taper + nose-to-lip clearance, clean jawline, anatomical behind-head hands (no "elf-ear" squish or ghost fade), rigid unbroken `X` pin |
 | **`S10_dynamic_seams_macro.jpg`** | 6-Tile **Peak-Spring `2.3×–2.6×` Dynamic Macro Seam & 2.5D Proof** (`Left/Right Armpit Peak`, `Pins & Buttons 2.5D`, `Crest & Shoulder Peak`, `Wing Root & Skirt Pleats`, `4-Frame Sweep`) | **`>= 9.3 / 10.0`** (`0 P0 / 0 P1`) | Zero straight cardboard steps on armpits/elbows/chest, authentic 2.5D foreshortening & bend on props, zero detached skirt/collar cast-shadow lines, continuous waist chain & 4-frame motion |
+| **S11** | Consecutive frames from both diagonal turns | **PASS** | Track eye–hair, jaw and neck–collar overlaps through each reveal. Flag gaps, doubled ink and abrupt changes in draw order. |
+| **S12** | Matched crops of every preset at one pose, with gaze, breathing and physics held fixed | **PASS** | Compare brows, eyelids, cheeks and mouth. Flag identical expressions or changes explained only by head movement. |
+| **S13** | Head views and expression references beside renders at matched angles and poses | **PASS** | Register each pair to stable landmarks. Check silhouette, eyes, jaw and lip alignment against the reference and linework against the master. |
+| **S14** | Close-ups of accessories and linked parts before reversal, at peak lag and after settling | **PASS** | Track attachments, overlap order and secondary motion in both directions. Flag detachment, snaps and residual drift. |
 | **Live Studio HUD Smoke** | Click bottom-dock `Lean` & expression presets in default `cursor` mode | **`PASS`** | Zero bottom-bar cursor pitch leakage, smooth first-frame transition easing (`presetRate`), proportional anatomy, `0` console errors |
 
 ---
@@ -263,21 +277,25 @@ All 12 native `.moc3` & VTube Studio pitfalls—covering official `Live2DCubismC
 
 ---
 
-## 5. Dual Zero-Context Blind Critic, Optional `cook` Loop & Final Ship Gate
+## 5. Independent blind review, optional `cook` loop and delivery checks
 
-Always dispatch **`>= 2` fresh zero-context critics** (mixing a standard + a pro/high-reasoning model) who receive **ONLY** the comparison sheet paths (plus live HUD preset screenshot) and the strict commercial rubric—never reveal what round it is or what you just fixed, and **NEVER put leading hype labels on tiles**.
+Give each fresh reviewer only the selected boards, the applicable live HUD screenshot and the rubric. Keep labels neutral and omit previous scores, round numbers and repair history. A Studio playback record alone cannot establish independent blind review.
 
-### Optional `cook` Companion Integration (Auto-Active on `T4`–`T6` When Installed)
-When `rig_spec.json` locks `cookMode.enabled == true`:
-- **Single Intake, Zero Re-Asking**: Populate `cook/BRIEF.md`, `cook/SHOTS.md` (mapping `S01`–`S10` + 12-corner boundary sweep to the tier's numeric bars), and `cook/ROUNDS.md` directly from Stage 0's `rig_spec.json` and read the installed `cook/SKILL.md` for loop pacing & compaction-resume discipline.
+### Optional `cook` integration (automatic for T2–T6 when installed)
+
+T1 defaults to manual review. T2 uses the bounded loop, T3 uses the full loop and T4–T6 share the extended loop.
+
+When `cookMode.enabled` is true, follow the installed companion instructions.
+- **Single Intake, Zero Re-Asking**: Populate `cook/BRIEF.md`, `cook/SHOTS.md` (mapping the selected boards and `qaGate.boundaryCorners` to the tier's numeric bars), and `cook/ROUNDS.md` directly from Stage 0's `rig_spec.json` and read the installed `cook/SKILL.md` for loop pacing & compaction-resume discipline.
 - **Unified Round Harness**: Each Cook round stores stills under `cook/stills/rNN/`, comparison plates under `cook/compare/rNN/`, and measured metrics (`dynamic_qa_gate.mjs`, `l2d sweep`, `cook_eval.py`, blind critic medians) in `cook/ROUNDS.md`.
 - **Gate Before Final Packaging**: Hold the final Stage 7 `.moc3`/VTS share-ZIP release for user visual sign-off unless `cook/BRIEF.md` explicitly pre-authorized autonomous final packaging.
-- **Standalone Fallback**: When `cook` is not installed, run the exact same 6 ship gates below directly without `cook/` state files.
 
-Only present the build to the user for final gate approval once ALL 6 conditions clear:
-1. **Pre-rig & static hygiene**: `l2d inspect` (`--outliers`, `--ownership`) + `asset_tools.py zorder-audit` clean (`0` unresolved flags),
-2. **All 10 math gates (`<4s`)**: `dynamic_qa_gate.mjs` passes **10/10** (`0.0000px` visible neutral drift, peak seam slip, 2.5D Jacobian `<= 8.5%`, hairpin crossing lock, mid-socket wink, 360° chin arc + wrist-cuff lock, costume/shadow stations, neck/collar geometry, crown-weld slip `<= 4px`, Pitch-Down V-chin taper + `0` inverted face tris),
-3. **Motion & Alpha/Halo CI**: `l2d sweep` (`must_cover`, `must_open`, `z_order`, `joints`) + 19-pose transparent alpha/halo scanner + 12-corner hard-boundary sweep clean,
-4. **Browser & PSD integrity**: `0` console errors, `0` failed HTTP requests, and exported `.psd` passes structural validation (`valid: true`),
-5. **Unanimous Dual Blind Critics**: All **10 QA plates (`S01`–`S10`) + Live Studio HUD preset check** clear unanimously (`11/11 SHIP-READY`, `0 P0 / 0 P1`), and
-6. **Clean Tree**: All temporary scratch/diagnostic scripts live strictly outside the clean project tree (and for Stage 7 `.moc3`/VTS packages, all 4 VTS verification layers in [05_cubism_moc3_and_vts_export.md](./05_cubism_moc3_and_vts_export.md) pass).
+Without `cook`, retain every planned check and independent review.
+
+Before claiming completion, apply the following checks to the planned tier and deliverables.
+1. Run pre-rig isolation and ownership checks. Add `zorder-audit` when `qaGate.zOrderAudit` is set. Resolve every flag.
+2. Verify zero visible neutral drift. Run the planned `qaGate.mathGates` checks with the project solver. The ten-check example in §1 applies from T2.
+3. Run `l2d sweep` and the planned boundary checks. Include alpha/halo inspection and video regression when enabled.
+4. For Web, complete the browser and playback checks. Validate the PSD separately when requested.
+5. Require approval from each assigned blind reviewer on the boards in §3 and any required HUD check. Resolve all P0 and P1 findings.
+6. Keep temporary diagnostics outside the delivery tree. For Stage 7 `.moc3`/VTS packages, verify all four [native checks](05_cubism_moc3_and_vts_export.md).

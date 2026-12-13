@@ -21,7 +21,18 @@
   <details><summary>{{研究小恶魔学妹|Study the example}}</summary>
   <div class="snippet"><p>{{用 img2live2d 阅读 examples/little-devil-kouhai，解释项圈分了几层、转头时如何避免颈部露底，并告诉我怎么复查。|Use img2live2d to study examples/little-devil-kouhai. Explain how the choker layers work, why the neck stays covered during turns and how to check the connection.}}</p><button class="copy">{{复制|Copy}}</button></div></details>
   <h2>{{选合适的制作档位|Pick the right scope}}</h2>
-  <p>{{T1、T2 适合先看头部和半身动作。T3、T4 增加表情和身体动作。T5、T6 会做更细的拆件和多轮检查，需要更多时间和图像生成额度。|T1 and T2 cover head and bust previews. T3 and T4 add expressions and body motion. T5 and T6 involve more layers and repeated tests, with additional time and image generation costs.}}</p>
+  <p>{{半身直播选 T1，全身动作从 T2 起。六档默认都包含 PSD、Web Studio 和 VTube Studio 模型包。|Choose T1 for waist-up streaming or T2 for a full-body rig. All six tiers include a PSD, Web Studio and a VTube Studio package by default.}}</p>
+  <section class="t1-sample" aria-labelledby="t1-example">
+    <a href="../t1/"><img src="../art/gemini-chibi.png" alt="{{体验 Q版 Gemini娘|Try Chibi Gemini}}" width="160" height="180"></a>
+    <div>
+      <h3 id="t1-example">{{T1 示例 · Q版 Gemini娘|T1 example · Chibi Gemini}}</h3>
+      <p>{{移动鼠标看她转头，再试试闭眼和单眼眨眼。|Move your pointer to turn her head. Try closing both eyes or winking.}}</p>
+      <p><a href="../t1/">{{打开互动工作台|Open the Studio}}</a></p>
+    </div>
+    <p class="credit">{{Antigravity 制作，Codex 修正。此处仅提供网页演示，不授予素材使用许可。|Made by Antigravity, with fixes by Codex. Web demo only. No rights to use the artwork are granted.}}</p>
+  </section>
+  <p><code>init</code> {{默认选 T3，规划 220–350 层、16 种表情。T4 增加 4 张头部视图。T5、T6 保持 T4 的转头范围，细化遮挡补画和部件联动，表情分别增至 20 种和 24 种。|defaults to T3 with 220–350 layers and 16 expressions. T4 adds four head views. T5 and T6 keep T4’s head angles, add detail behind moving parts and coordinate more motions, with 20 and 24 expressions respectively.}} <a href="{{repo}}/blob/main/docs/tools.md#tiers">{{对比六档预算|Compare tier budgets}}</a></p>
+  <p>{{旧 T3–T6 依次对应新 T1–T4。续做旧工程时，沿用工程里的|The former T3–T6 are now T1–T4, in order. Resume existing projects with their saved}} <code>rig_spec.json</code>{{。|.}}</p>
   <p>{{检查和导出建议使用 Node.js 22+ 和 64 位 Python 3.10。|For checks and exports we recommend Node.js 22+ and 64-bit Python 3.10.}}</p>
   <div class="more-links"><a href="{{repo}}/blob/main/docs/tools.md">{{工具与依赖|Tools and dependencies}}</a><a href="../making-of/">{{制作过程|Making of}}</a><a href="../downloads/">{{全部下载|Downloads}}</a></div>
 </main>

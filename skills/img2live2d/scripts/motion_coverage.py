@@ -1,11 +1,12 @@
 """Measure actual per-camera motion; never infer directed switches from clip order."""
 import itertools
 import math
+from track_bridge import digest
 
 AXES={'angleX':'yawDeg','angleY':'pitchDeg','angleZ':'rollDeg'}
 
 
-def evaluate(summaries,spec):
+def evaluate(summaries,spec,*,timing_only=False):
     gate=spec['qaGate']
     declared=spec['expressions']
     named=declared.get('names',[])
@@ -45,6 +46,11 @@ def evaluate(summaries,spec):
         for i,f in enumerate(s['frames']):
             if f['index']!=i or f['time']!=i/s['fps'] or not f.get('motionHash'):
                 raise ValueError(f'Incomplete frame evidence in clip {clip} at index {i}')
+            # A free-standing coverage claim needs the recorded controls bound
+            # to the swept frame. Studio also verifies the locked image pairs.
+            if not timing_only and paired and f.get('input') and f.get('frameHash') != digest({'input':f['input']}):
+                issues.append(f'clip {clip}: missing or changed recorded controls at frame {i}')
+                break
     results={}
     observed=set()
     for cam in cams:
@@ -118,6 +124,7 @@ def evaluate(summaries,spec):
         raise ValueError('Plan transition counts disagree with cameras or presets')
     complete=all(c['passed'] for c in results.values()) and not issues
     return dict(schemaVersion=1,passed=complete,issues=issues,clips=len(summaries),fps=fps,
+                scope='timing-only' if timing_only else 'recorded-controls',expressionPixelsVerified=False,
                 frames=sum(len(s['frames']) for s in summaries),minHoldFrames=hold,
                 expectedPresetCount=count,expectedPairsPerCamera=count*(count-1) if paired else 0,
                 cameras=results,angleEvidence='recorded input plus distinct rendered frames')

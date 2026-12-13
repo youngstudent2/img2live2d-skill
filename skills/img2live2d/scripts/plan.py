@@ -7,6 +7,10 @@ import struct
 import sys
 
 TIERS = json.loads((Path(__file__).resolve().parents[1] / 'presets/tiers.json').read_bytes())
+# A tier number is meaningful only within its catalog. Resuming uses the
+# saved rig_spec.json, including for projects predating this field.
+TIER_CATALOG_VERSION = 2
+DEFAULT_TIER = 'T3'  # Same scope and budget as the previous implicit T5.
 MODES = {
     'psd': 'cubism_psd_only', 'web': 'webgl_studio_only', 'vts': 'vts_moc3_package',
     'psd+web': 'psd_and_studio', 'all': 'psd_studio_and_vts',
@@ -70,7 +74,7 @@ def make_plan(args, project):
     min_width, min_height = tier.get('minimumShortEdge', 0), tier['minimumLongEdge']
     if min(width, height) < min_width or max(width, height) < min_height:
         warnings.append('Below the recommended resolution. Inspect fine details before committing to this tier.')
-    if args.tier in ('T4', 'T5', 'T6') and min(width, height) < 1500:
+    if tier['minimumLongEdge'] >= 3072 and min(width, height) < 1500:
         warnings.append('Short side below 1500 px. Inspect original linework or consider a lower tier.')
     try:
         source = image.relative_to(project).as_posix()
@@ -98,6 +102,9 @@ def make_plan(args, project):
             'cameras': ['close-up', 'full-body'], 'minimumSecondsPerCamera': 15,
             'minimumFps': 24, 'transitionsPerCamera': n * (n - 1),
             'visualReviewSpeeds': [1, 0.25],
+            'cornersPerCamera': 8 * n, 'purePitchPerCamera': 2 * n,
+            'lockedExpressionPairs': n * (n - 1) // 2, 'recordedSweep': True,
+            'playbackReceipt': True,
         }
     installed = detect_cook(project, args.cook_dir)
     requested = args.cook == 'on' or (args.cook == 'auto' and cook['auto'])
@@ -106,8 +113,6 @@ def make_plan(args, project):
         warnings.append('Cook was not found. Run the same tier checks without the Cook loop.')
     if args.cook == 'on' and not dynamic:
         warnings.append('PSD-only scope skips the Cook loop and motion checks.')
-    if vts and args.tier in ('T1', 'T2'):
-        warnings.append('Keep live tracking within the planned head range.')
     views = tier['multiView'] if dynamic else 0
     references = tier['references'] if dynamic else []
     image_budget = [core + clean + views + len(references)
@@ -145,6 +150,7 @@ def make_plan(args, project):
         tasks[7] = ['export_vts', 'check_native_motion_and_expressions']
     yaw, pitch, roll = tier['degrees']
     return {
+        'tierCatalogVersion': TIER_CATALOG_VERSION,
         'tier': args.tier, 'preset': tier['preset'],
         'planningOnly': True,
         'masterImage': {'source': 'user_provided', 'path': source, 'size': [width, height],

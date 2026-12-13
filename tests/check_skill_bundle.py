@@ -47,9 +47,16 @@ def check(archive):
         require((skill/"requirements.txt").is_file(),"No requirements.txt")
         require(json.loads(run("doctor"))["ready"]["qa"],"QA environment not ready")
         require("6/6" in run("selftest"),"Incomplete fault injection")
-        plan=json.loads(run("plan","--image",fixture/"master.png","--tier","T5",
-                            "--expressions","16","--cook","off"))
+        plan=json.loads(run("plan","--image",fixture/"master.png","--tier","T3",
+                            "--cook","off"))
         require(plan["qaGate"]["totalTransitions"]==480,"Incomplete transition plan")
+        baseline=root/"T1"
+        run("init","--image",fixture/"master.png","--tier","T1","--project",baseline)
+        starter=json.loads((baseline/"layers.json").read_bytes())
+        require(len(starter["presets"])==6,"Missing T1 starter expressions")
+        default=json.loads((baseline/"rig_spec.json").read_bytes())
+        require(default["tierCatalogVersion"]==2 and default["generation"]["plannedImages"]==[14,18]
+                and default["deliverables"]["vtsAtlasSize"]==2048, "Wrong T1 catalog")
         project=root/"独立项目"
         run("init","--project",project,"--fixture")
         require(json.loads(run("check-access","--project",project))["sent"]==0,"Unexpected remote access")

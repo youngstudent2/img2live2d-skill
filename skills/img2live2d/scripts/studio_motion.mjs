@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {mkdirSync} from 'node:fs';
+import {installSurface} from './surface_probe.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const axes={angleX:'yawDeg',angleY:'pitchDeg',angleZ:'rollDeg'};
@@ -32,7 +33,7 @@ for name,frames in data["frames"].items():
     spec=data["spec"]
     spec["qaGate"]["cameras"]=[name]
     clip=dict(fps=res["fps"],passed=True,frames=frames)
-    c=evaluate([clip],spec)
+    c=evaluate([clip],spec,timing_only=True)
     res["frames"]+=c["frames"]
     res["cameras"][name]=c["cameras"][name]
     res["passed"] &= c["passed"]
@@ -184,7 +185,7 @@ function installCapture({profile,range,fps}){
     }
     return faults;
   }
-  window.__auditCapture=({camera,pose})=>{
+  window.__auditCapture=({camera,pose,lossless=false})=>{
     if(pose)api.setPose(pose);
     api.tick(1/fps);
     const frame=api.getFrame(),p=api.getPose(),expression=api.getExpression();
@@ -202,8 +203,15 @@ function installCapture({profile,range,fps}){
     ctx.drawImage(canvas,0,0,down.width,down.height);
     const rgba=ctx.getImageData(0,0,down.width,down.height).data;
     let pixels=0;for(let i=3;i<rgba.length;i+=4)if(rgba[i]>128)pixels++;
-    return {input,normalized:p,view:api.getCamera(),motionHash:(h>>>0).toString(16),imageHash:hash(new Uint32Array(rgba.buffer)),
-      pixels,defects:detect(frame,rgba,camera),webp:down.toDataURL('image/webp',.88).split(',')[1]};
+    // Measure the actual viewport, including panel offset, pan and the two
+    // independently rounded capture dimensions. Store an affine model-to-pixel map.
+    const map=(x,y)=>api.project(x,y).map((n,i)=>n*(i?down.height/canvas.height:ratio));
+    const origin=map(0,0),delta=(x,y)=>map(x,y).map((v,k)=>(v-origin[k])/1024);
+    const projection={origin,dx:delta(1024,0),dy:delta(0,1024),size:[down.width,down.height],
+      viewport:[canvas.width,canvas.height]};
+    return {input,normalized:p,view:api.getCamera(),projection,surface:window.__surface.candidates(projection.size),
+      motionHash:(h>>>0).toString(16),imageHash:hash(new Uint32Array(rgba.buffer)),
+      pixels,defects:detect(frame,rgba,camera),webp:(lossless?down.toDataURL('image/png'):down.toDataURL('image/webp',.88)).split(',')[1]};
   };
   return {rootLayers:roots.map(r=>r.id),zones:zones.map(r=>r.id),joints:profile?.joints?.map(r=>r.id)||[],
     size:[down.width,down.height]};
@@ -236,6 +244,7 @@ export async function motionAudit({url,load,out,check,save,spec,profile,report})
   const hold=Math.max(Math.ceil(fps*.5),Math.ceil(fps*15/order.length));
   const frames={};
   report.probes=await page.evaluate(installCapture,{profile,range,fps});
+  await page.evaluate(installSurface);
   report.scope={fps,cameras,range,orderedPresets:order,samplesPerPreset:hold,
     zones:'Projected must_cover and joint distances. Run sweep separately for ownership and z-order.'};
   const buttons=page.locator('[data-preset]:not([disabled])');
@@ -283,8 +292,13 @@ export async function motionAudit({url,load,out,check,save,spec,profile,report})
   report.coverage=coverage(frames,names,range,fps,cameras);
   const faults=verifyMotion(frames,report.coverage,fps,check);
   save('review.html',review(frames,fps,faults));
-  save('trajectory.json',{fps,frames:frames['full-body'].map(f=>({pose:f.normalized,label:f.input.expression})),
+  save('trajectory.json',{format:'img2live2d-studio-track/2',fps,frameCount:frames['full-body'].length,
+    units:{inputAngles:'degrees',poseAngles:'normalized'},range,buildSha256:report.buildSha256,
+    rigSha256:report.rigSha256,framesSha256:createHash('sha256').update(JSON.stringify(frames,null,2)).digest('hex'),cameras,
+    frames:frames['full-body'].map(f=>({index:f.index,time:f.time,pose:f.normalized,label:f.input.expression})),
     inputs:frames['full-body'].map(f=>f.input)});
+  const {captureMatrix}=await import('./studio_matrix.mjs');
+  await captureMatrix({page,profile,names,range,fps,save,check,out,report});
 }
 
 function review(frames,fps,faults){

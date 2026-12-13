@@ -11,6 +11,12 @@
     return t*t*(3-2*t);
   };
 
+  function lineY(line,x) {
+    const t=unit((x-line.x)/line.width)*(line.y.length-1);
+    const i=Math.min(Math.floor(t),line.y.length-2);
+    return line.y[i]+(t-i)*(line.y[i+1]-line.y[i]);
+  }
+
   // Rotate each link about its *posed* parent, then blend the two adjacent
   // rigid transforms per vertex. Keep the accumulated state outside the
   // solver: scrubbing, a native bake and a live frame use identical inputs.
@@ -186,7 +192,7 @@
         const [ew,eh]=eye?.size || [0,0];
         const shut=unit(input['blink'+side]??blink);
         const bend=.137-.282*smile;
-        const lidAlpha=ease(.66,.90,shut);
+        const lidAlpha=eye?.seal?ease(.54,.68,shut):ease(.66,.90,shut);
         const [tx,ty]=layer.drive?.pivot || [left+w*.5,top+h*.15];
         const tailAngle=rad*(pose.x*5+lagX*7+breath*1.8);
         const tc=Math.cos(tailAngle),ts=Math.sin(tailAngle);
@@ -194,7 +200,7 @@
         let opacity=layer.opacity;
         if(ocular) {
           if(role==='lid') opacity*=lidAlpha;
-          else if(role==='lash') opacity*=1-lidAlpha;
+          else if(role==='lash') opacity*=1-(eye.seal?ease(.59,.72,shut):lidAlpha);
           else opacity*=1-ease(.93,.998,shut);
         } else if(role==='cavity') {
           opacity*=ease(.01,.12,open);
@@ -209,6 +215,26 @@
               // displacement out there so the clipped edge never flashes.
               x+=gazeX*ew*.10*ease(0,.35,v);
               y-=gazeY*eh*.075*ease(0,.32,v);
+            } else if(eye.seal && (role==='lid'||role==='sclera'||role==='lash')) {
+              // Match the open stroke to the actual painted lid. Both ends stay
+              // anchored as the smile lifts the arch. Winks use only this side.
+              const {closed,open,smile:lift}=eye.seal;
+              const t=unit((x-closed.x)/closed.width);
+              const arc=4*t*(1-t);
+              const baseline=lineY(closed,x);
+              const seam=baseline-lift*eh*smile*arc;
+              if(role==='lid') {
+                const start=open?lineY(open,x):ey-.37*eh*arc;
+                y+=(seam-baseline)+(start-seam)*(1-shut);
+              } else {
+                // Use the same approach rate so no skin slit opens above the
+                // eye white. The lower rim trails until the upper lash meets it.
+                const lower=ease(.22,.95,(y-ey)/eh+.5);
+                const rise=4*shut*(1-shut);
+                const weight=role==='lash'&&open?.y?.length ? .34*(y-lineY(open,x)) : 0;
+                y+=(seam+weight-y)*shut*.998;
+                if(role==='sclera') y+=eh*rise*lower*(.142*arc-.096);
+              }
             } else if(role==='lid' && layer.generated) {
               // Taper both ends and extend the outer corner in the lash direction.
               const outer=side==='L'?1-u:u;
@@ -278,8 +304,14 @@
           let headY=baseY+vx*sinR+vy*cosR-(y-cy);
           // Pin the shared neckline. Head, rear hair and neck come to rest
           // on the same contour before any shoulder/trim matte begins.
+          // Far from the pivot, a roll can move a lock farther than the
+          // height of the neck blend, reversing its triangles. Spread that
+          // turn over more of the lock. Use rest coordinates shared by every
+          // cut, keeping the central neck and all face controls unchanged.
+          const span=binding.hairFalloff && role==='hair'
+            ? Math.max(0,Math.abs(mesh.verts[i]-cx)-hw*.30) : 0;
           const anchor=ocular || role==='feature' || role==='mouth' || role==='cavity'
-            ? .17 : ease(hy+.52*hh,by-.04*hh,mesh.verts[i+1]);
+            ? .17 : ease(hy+.52*hh-span*.25,by-.04*hh+span*.65,mesh.verts[i+1]);
           headX+=(baseX-headX)*anchor;
           headY+=(baseY-headY)*anchor;
           if(role==='hair' && !chain) {

@@ -30,6 +30,16 @@
 
 <a name="中文说明"></a>
 
+## [T1 演示 · Q版 Gemini娘](https://youngstudent2.github.io/img2live2d-skill/t1/)
+
+<a href="https://youngstudent2.github.io/img2live2d-skill/t1/"><img src="examples/gemini-chibi/preview.png" align="right" width="112" alt="Q版 Gemini娘，点击操作模型" /></a>
+
+一张立绘，拆成 103 层，做了 6 个表情。试试闭眼和单眨眼，再把鼠标移到上方，看她抬头。
+
+[打开 Studio](https://youngstudent2.github.io/img2live2d-skill/t1/) · [示例文件和署名](examples/gemini-chibi/) · [怎么检查动态穿帮](skills/img2live2d/references/16_regression.md)
+
+<br clear="right" />
+
 ## v1.4.1 更新
 
 [试试 23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/) · [下载新版](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.1)
@@ -80,13 +90,15 @@ npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 确认后再导出 VTube Studio 模型包。
 ```
 
-想先看效果可以选 T1 或 T2，准备用于 VTube Studio 直播，建议从 T3 起步。安装和环境要求见[使用手册](https://youngstudent2.github.io/img2live2d-skill/docs/)，多轮精修可参考[制作档位与 `cook` 设置](skills/img2live2d/references/00_presets_and_spec_matrix.md)。
+半身直播选 **T1**，全身动作从 **T2** 起。六档默认都包含 PSD、Web Studio 和 VTube Studio 模型包。新建工程时，`init` 默认选 **T3**，规划 220–350 层、16 种表情。
+
+旧 T3–T6 依次对应新 T1–T4，已有工程沿用自己的 `rig_spec.json`。新 T5、T6 沿用 T4 的转头范围，增加遮挡补画、表情和部件联动。详见[六档预算](docs/tools.md#tiers)、[验收与 `cook` 设置](skills/img2live2d/references/00_presets_and_spec_matrix.md)和[使用手册](https://youngstudent2.github.io/img2live2d-skill/docs/)。
 
 ## 在 Studio 里检查动作
 
 新角色从 T1 起就使用[原版 Studio](skills/img2live2d/templates/studio-v3) 的画布、面板和渲染器。鼠标移过画面，眼睛先看过去，头再跟上。按住拖动画布，双击复位。想看接缝，选「眼嘴特写」，按住 Alt 点击可疑位置，就能找到参与合成的图层。
 
-低成本档保留小角度转头、眨眼和口型。要让眼球能转、嘴能张开，需要拆出对应的素材。用 [`verify-studio`](docs/tools.md#studio) 录下近景和全身动作，检查每次表情切换，再用慢放查看断层。缺少绑定或回放时，结果标为预览。
+要让眼球能转、嘴能张开，需要拆出对应的素材。用 [`verify-studio`](docs/tools.md#studio) 录下近景和全身动作，检查每次表情切换，再用慢放查看断层。缺少绑定或回放时，结果标为预览。
 
 ## 演示截图
 
@@ -130,3 +142,5 @@ VTube Studio 包内是可直接使用的 `.moc3` 模型，不含 Cubism Editor �
 小恶魔学妹原画由 gpt-image-2 生成。Antigravity 制作了原版 Skill 并主导示例模型制作。Codex 参与工具移植、动态检查和后续绑定调整。[完整制作说明](examples/little-devil-kouhai/CREDITS.md)
 
 Skill、代码和文档采用 [MIT 许可](LICENSE)。小恶魔学妹的立绘、模型和演示素材适用[角色素材许可](examples/little-devil-kouhai/LICENSE-ARTWORK.md)，**允许个人直播变现，禁止转售模型**。
+
+[Q版 Gemini娘](examples/gemini-chibi/)为独立的 Web 演示，角色素材不适用上述两项许可。

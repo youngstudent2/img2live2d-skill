@@ -27,14 +27,18 @@ Start from one character illustration. Depending on scope, deliver a layered Cub
 
 ## Starting a new character
 
-**“做最低成本的”或“尽量省额度” → T1。** 目标是做一个能自然看向鼠标、眨眼、微笑和开口的角色。保留画风，减少补图量、转角和表情数量。所有档位共用原版 Studio 的工作台和操作。先读 [工程与绑定](./references/10_project_and_studio.md) 和 [交付检查](./references/11_studio_delivery.md)。
+**新项目按六档 v2 制作。** 省额度选 T1，含 90–140 层、6 个表情、14–18 张计划补图、半身动作、PSD、Web 和 2048 贴图的 VTS 包。旧 T3–T6 对应新 T1–T4。未指定档位时 `init` 默认新 T3，保留原默认档的预算。旧工程继续用保存的 `rig_spec.json`，不要按新编号重新估算、重置次数或重做素材。所有档位共用原版 Studio 的工作台和操作。先读 [工程与绑定](./references/10_project_and_studio.md) 和 [交付检查](./references/11_studio_delivery.md)。
 
-1. Use `init --tier T1 --expressions neutral,smile,blink` for a minimum-cost request. Keep the user's selected scope and use the tier matrix for other projects. Preserve earlier projects, ports and generated files. Start in a new directory and keep a reproducible separation script with the project.
+1. Use `init --tier T1` for a minimum-cost request. Keep the user's selected scope and use the tier matrix for other projects. Preserve earlier projects, ports and generated files. Start in a new directory and keep a reproducible separation script with the project.
 2. Replace the initial reference layer with real cutouts. Name the character in `layers.json`. Annotate `role` and `side`, inspect isolated layers and check coverage over the master. Separate the clean face, each eye white, iris and lash, the closed mouth line and the backing surfaces. Hide the moving features together and check the bare skin for original eye colors and duplicate lips. Protect only the outer chin contour during fill. Use eyelid masks and a real opening, never squash an eyeball or stretch a closed line.
 3. **Run `build-web`.** Serve the resulting `web/` over loopback HTTP. Keep the original Studio layout, default hover tracking, layer tree, expressions and export tools. Do not substitute a custom preview page or hand-edit generated files. For the archived character itself use `studio-original` with its matching assets.
-4. **Run `verify-studio --project DIR --out NEW_QA` then `delivery-gate`.** This runs `studio-parity`, `rig-audit` and browser `motion-audit` on a temporary loopback server. Move the pointer with no button down. Check real rendered frames in both views at 1× and 0.25×. Report the local URL, actual edits, failing frames and missing work. A missing test, unreviewed motion, partial binding or failed check means **预览 / preview**. A passed Studio gate covers the Web build only. Check PSD and native deliverables separately.
+4. **Run the [motion and delivery checks](./references/16_regression.md).** Start with `surface-plan`, confirm the moving interfaces and inspect hidden materials. Run `verify-studio` against a new take. This checks pointer motion, every expression at signed extremes, isolated facial changes, body response and the actual recorded sweep. Give each independent reviewer a fresh `review-pack`. A pending review, incomplete binding or failed check means **预览 / preview**. Report the local URL, evidence, actual edits and missing work. Check all requested formats with `delivery-gate --complete` after export.
 
 ## Repairing an existing rig
+
+For a moving defect use [inspect-frame and retest](./references/16_regression.md) before changing the mesh. Identify the visible source, preserve a failing clip, then rerun just that case. If the same region fails again, compare pixel sources and the mask before repeating a rebuild.
+
+**[T1 实例 · Q版 Gemini娘](https://youngstudent2.github.io/img2live2d-skill/t1/)** 使用 103 层和 6 个表情。对照普通闭眼、笑眼和左右单眨，检查半闭时是否出现双睫毛。抬头并侧转，移开下巴，逐层检查脸底、颈部、领片与头发里的旧轮廓。见[闭眼与下巴的动态检查](./references/16_regression.md)。
 
 For missing ornaments, leftover silhouettes, doubled seams or an automatic showcase that revives a corrected face, follow [layer isolation and playback checks](./references/15_layer_ownership_and_showcase.md). Preserve the failed baseline and exercise the actual mode controls.
 
@@ -59,12 +63,13 @@ Load **only** the reference manual needed for your current stage to keep context
 | Stage | Reference Manual | Load When |
 | :--- | :--- | :--- |
 | **New project** | [10_project_and_studio.md](./references/10_project_and_studio.md) | Start from art, aligned PNGs or the offline fixture, then build and record a Web preview |
+| **Stages 3–7** | [16_regression.md](./references/16_regression.md) | Moving pixel attribution, matrix, replay, blind playback receipts, saved failures and final package checks |
 | **Stage 1–2** | [08_plate_generation.md](./references/08_plate_generation.md) | Check access, prepare, cache, review, retry or resume individual edits |
 | **Stage 3** | [09_psd.md](./references/09_psd.md) | Build and verify a layered PSD from a shared manifest |
 | **Stage 0** | [00_presets_and_spec_matrix.md](./references/00_presets_and_spec_matrix.md) | **ALWAYS FIRST** — Locking tier (`T1`–`T6`), artwork source/resolution, layer budget, motion scope & range, deliverables, cross-tier guardrails, and `rig_spec.json` |
-| **Stage 1–2** | [01_nb3_decomposition_and_inpaint.md](./references/01_nb3_decomposition_and_inpaint.md) | Pre-Split Interface & Dual-Z-Order Map, 7-Zone ROI Crop-Zoom, 24 Tier-1 + 6 Tier-2 Deep-Clean plates, art-style anchoring, `1.0x` Sobel alignment, lifted vs. unlifted 4K RGB lift, and interior-filled `master_fg` |
+| **Stage 1–2** | [01_nb3_decomposition_and_inpaint.md](./references/01_nb3_decomposition_and_inpaint.md) | Pre-Split Interface & Dual-Z-Order Map, planned ROI crops, core and deep-clean plates, art-style anchoring, `1.0x` Sobel alignment, lifted vs. unlifted 4K RGB lift, and interior-filled `master_fg` |
 | **Stage 3** | [02_cubism_layer_architecture.md](./references/02_cubism_layer_architecture.md) | Layer ownership, occlusion, texture packing and PSD structure |
-| **Stage 4–5** | [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md) | 6 branchless WebGL2 shaders (`metallic` mid-tone glint + `uEdgeFade`), 6 Pro 3D Pillars, `projectShadow` inverse-projected cast shadows, seamless armpit/garment joints, 2.5D cages & Jacobians, Cubism-5 reusable engine primitives, mid-socket winks, 5-chain synergy, and ARKit 52 / formant lip-sync |
+| **Stage 4–5** | [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md) | 6 branchless WebGL2 shaders (`metallic` mid-tone glint + `uEdgeFade`), 6 Pro 3D Pillars, `projectShadow` inverse-projected cast shadows, seamless armpit/garment joints, 2.5D cages & Jacobians, Cubism-5 reusable engine primitives, mid-socket winks, planned motion chains, and ARKit 52 / formant lip-sync |
 | **Stage 4–6** | [12_live_speech.md](./references/12_live_speech.md) | Build and test natural speech, consistent expressions across inputs, microphone gain, camera lip closure, mixed input and recovery |
 | **Stages 1–7** | [14_motion_contacts.md](./references/14_motion_contacts.md) | Plan seams, bind hardware and cloth, measure moving contacts and verify each packaged version |
 | **Stages 2–7** | [15_layer_ownership_and_showcase.md](./references/15_layer_ownership_and_showcase.md) | Check missing or duplicate ink and compare automatic playback with approved expressions |
@@ -83,12 +88,12 @@ The examples here run from the installed `img2live2d` directory. Replace `../my_
 python -m pip install -r requirements.txt
 node scripts/l2d.mjs doctor
 node scripts/l2d.mjs selftest
-node scripts/l2d.mjs init --image ../portrait.png --tier T5 --project ../my_rig
+node scripts/l2d.mjs init --image ../portrait.png --tier T3 --project ../my_rig
 node scripts/l2d.mjs check-access --project ../my_rig
 ```
 
 1. `doctor` checks the local QA runtime. Add required capabilities with `--require assets,psd,studio,webgl,vts,video,cook`. After init, `--require handoff` checks local Antigravity configuration and `--require generation` checks API configuration and key presence. Neither proves permission or quota. In Antigravity, confirm the built-in `image-generator` is available to `invoke_subagent`. Use `check-access --probe` only for an intended metadata request to a trusted API host. `selftest` runs six offline fault cases.
-2. Inspect the artwork and agree on scope before making new artwork. For a preview use `plan --image ../portrait.png --tier T5`. The `init` command writes the plan and starter files. Use `--route api` to configure Gemini or keep the default Antigravity handoff. For repairs reuse the project's existing plan. Avoid `--force` unless replacing it deliberately. Use `--expressions neutral,laugh,pout` to name presets explicitly and `--deliverable psd|web|vts|all` to change scope.
+2. Inspect the artwork and agree on scope before making new artwork. For a preview use `plan --image ../portrait.png --tier T3`. The `init` command writes the plan and starter files. Use `--route api` to configure Gemini or keep the default Antigravity handoff. For repairs reuse the project's existing plan. Avoid `--force` unless replacing it deliberately. Use `--expressions neutral,laugh,pout` to name presets explicitly and `--deliverable psd|web|vts|all` to change scope.
 3. [presets/tiers.json](./presets/tiers.json) defines T1–T6. Use the [planning guide](./references/00_presets_and_spec_matrix.md) and generated `rig_spec.json` for layer ranges, ROI counts, generation estimates, tracking limits, enabled stages, deliverables and QA. A plan records intentions only. Run the enabled stages and checks. Larger production examples below apply only where selected.
 4. `--cook auto` uses the companion Cook skill when available and enabled for the tier. Override with `--cook on` or `--cook off`. Follow `cookMode` for review rounds and approval. Keep the planned QA checks when Cook is unavailable, and identify any missing review evidence.
 
@@ -143,8 +148,8 @@ Load [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md)
 
 For generated Studio projects, follow [automatic chains, skinning, IK and seams](./references/13_skeleton.md). Check `boneSegments` and `bindingWarnings` after `build-web`. Place seam pins only inside true overlaps, specify joint points for bent arms and run `skeleton-audit --project DIR` when the rig has chains or pins. Inspect the same turns on both sides and at a sudden stop.
 Load [03_pro_rigging_and_synergy.md](./references/03_pro_rigging_and_synergy.md).
-1. Compose the bundled Cubism-5 engine primitives (`deformer-3d.js`, `blendshape-order.js`, `mesh-glue.js`, `chain-physics.js`) with all **6 Pro VTuber 3D Pillars**, `projectShadow` inverse-projected dynamic cast shadows, unified global garment coordinates, cross-domain blended armpits, 3-tier 2.5D surface-perspective accessories, continuous multi-segment chains, split rigid+swinging chokers, and natural behind-head hand foreshortening with opaque wrists and foreground occlusion.
-2. Where planned, wire the **Unified 5-Chain Facial Synergy Bus** + decoupled L/R `eyeSmile` mid-socket winks + coupled Pitch-Down nose/mouth clearance + reference-baked expression crossfades, with exact `0.000` neutral rest identity.
+1. When the plan enables these features, compose the bundled Cubism-5 engine primitives (`deformer-3d.js`, `blendshape-order.js`, `mesh-glue.js`, `chain-physics.js`) with all **6 Pro VTuber 3D Pillars**, `projectShadow` inverse-projected dynamic cast shadows, unified global garment coordinates, cross-domain blended armpits, 3-tier 2.5D surface-perspective accessories, continuous multi-segment chains, split rigid+swinging chokers, and natural behind-head hand foreshortening with opaque wrists and foreground occlusion.
+2. Where planned, use `features.synergyChains` for the number of coordinated movements. Check independent winks, nose-to-mouth clearance when looking down and transitions against reference expressions. Return exactly to rest.
 3. For projects with custom accessories, metallic glints, custom physics chains, or non-default expressions, write a concise `<project_dir>/vts_manifest.json` matching [vts_manifest.schema.json](./scripts/vts/vts_manifest.schema.json) so Stage 7 exports cleanly with zero manual script edits.
 4. Verify `node --check` on all `.js`/`.mjs` and `python -m py_compile` on all `.py`.
 
@@ -154,10 +159,11 @@ For every generated Web project, including T1, complete the [Studio checks](./re
 
 Load [04_qa_pitfalls_and_cook_gates.md](./references/04_qa_pitfalls_and_cook_gates.md) and [07_motion_recording.md](./references/07_motion_recording.md).
 1. Check mesh limits, physics and stationary alignment with project-specific solver probes. `dynamic_qa_gate.mjs` is an example-project tool. Adapt it to the character if needed.
-2. Run `sweep` on the actual seam, boundary and transition tracks. Configure anchors on both sides of moving joints. Check alpha, halo and framing on the final renderer.
+2. Configure the actual moving outlines on both sides of each joint. Run `surface-plan` and review the proposed hidden surfaces and depth order. Use the [recorded sweep](./references/16_regression.md) in `verify-studio`; extra pose tracks only add the distinct inputs they exercise. Check alpha, halo and framing on the final renderer.
    Use [verify_motion_contacts.py](./scripts/verify_motion_contacts.py) with [matched measurements](./references/14_motion_contacts.md#trace-format) for pins, soft contacts, coverage and depth. Inspect the worst frame and the adjacent frames. Repeat on the combined model at the shipped texture sizes, including crossed axes and real input ranges.
 3. Record real preset transitions, diagonal turns, lean, sudden stops and rebound. Use `motion-audit` for a complete take or `coverage` across compatible recordings. A 16-preset, two-camera plan requests 240 ordered switches per camera at 24 fps. Inspect the flagged frames and repeat the same motion after each repair.
-4. Use the requested neutral-labeled plates, live HUD and blind reviews. Inspect facial proportion, lip centering and style in close-up. A matching replay can still contain visible errors.
+4. Match `qaGate.cookPlates` and `blindCritics` even with Cook off. Generate a [separate playback packet](./references/16_regression.md) for each critic. Give them the same rubric, without the round, fixes or suspected defects. Save independent receipts and unresolved findings. A second pass with known failing frames is a targeted retest. If the host can only view contact sheets, leave playback pending. Never sign on a critic's behalf.
+   Check the full turn and its mirror, including combined downward yaw/roll and straight pitch-up. Inspect the iris edge, jaw outline, neck and collar on moving frames even if coverage passes. Freeze head motion, physics and breathing when comparing expressions. Replace duplicate poses and artistically tune the starter controls before sign-off.
 5. For split details, run [verify_layer_ownership.py](./scripts/verify_layer_ownership.py) on registered layers and independent masks. For automatic demos, check every entry and exit, compare rendered peaks with the approved pose and cross the loop boundary at two frame rates. See [examples and limits](./references/15_layer_ownership_and_showcase.md).
 6. Trace suspect pixels in the failing pose and check the active driver. Use the [expression repair workflow](./references/04_qa_pitfalls_and_cook_gates.md#d-existing-expression-repairs) for facial defects. Repeat the failing motion and show matched stills and a synchronized clip for motion-dependent changes.
 
@@ -178,5 +184,7 @@ Check the reported backend, native validation status, movement response, express
    - Translating novel non-standard GLSL fragment shaders (beyond built-in 3-way jaw dissolve & additive metallic glints) into Cubism-native layered opacity splits.
    - One-glance visual audit of auto-cropped `icon.png`, `SavedModelPosition` framing (for giant wings/hats/weapons), and live/offline render parity.
    - Optional subjective live VTS feel tuning (Physics3 softness or mouse `Smoothing`) after user playtesting.
+
+Run `delivery-bundle` against the saved plan and actual ZIP. For an approved Web review rerun `delivery-gate --complete` with the same independent receipts. Report offline Core results separately from live VTS and user approval.
 
 **Live VTS verification.** For a client test, follow the [live motion procedure](./references/06_live_vts_motion.md). The bundled `verify` command reloads and reframes the model. Reserve `--deploy` for an intended installation after preserving local settings.

@@ -70,6 +70,8 @@ def main():
         'Summary component bboxes and centroids use camera pixels; frame.cameras records each camera transform.'))
     run.add_argument('--baseline')
     run.add_argument('--trajectory')
+    run.add_argument('--compact', action='store_true',
+                     help='Keep every measured frame in summary.json, omit the large embedded PNG report.')
     inspect.add_argument('--profile')
     inspect.add_argument('--out')
     for command in ('record','motion-audit'):
@@ -89,6 +91,8 @@ def main():
     args.node = os.environ.get('L2D_NODE','node')
     if args.command in ('record','replay','motion-audit','coverage'):
         from motion import execute
+        if args.command in ('record','motion-audit'):
+            args.source_trajectory = args.trajectory
         result = execute(args,check_links)
         print(json.dumps(result,ensure_ascii=False,allow_nan=False))
         return 0 if result['passed'] else 1

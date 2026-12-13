@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from motion_coverage import evaluate
+from review_pack import validate_critics
 
 CAMERAS = ("close-up", "full-body")
 CHECKS = {
@@ -18,7 +19,8 @@ CHECKS = {
     "rig-audit": {
         "face-binding", "local-mesh", "yaw-depth", "mouth-binding", "open-cavity",
         "mouth-anchor", "smile-shape", "clean-face-L", "clean-face-R", "clean-face-mouth",
-        *(f"{kind}-{side}" for kind in ("eye-binding", "no-residual-eye", "eyelid-mask", "gaze")
+        *(f"{kind}-{side}" for kind in ("eye-binding", "no-residual-eye", "eyelid-mask", "gaze",
+                                       "eyelid-stroke", "lash-ghost")
           for side in ("L", "R")),
     },
     "motion-audit": {
@@ -28,7 +30,7 @@ CHECKS = {
 ARTIFACTS = {
     "studio-parity": ("candidate-left.png", "candidate-right.png", "mobile-320.png", "mobile-390.png"),
     "rig-audit": ("neutral.png", "left.png", "right.png", "half.png", "blink.png", "mouth.png", "smile.png",
-                  "upper.png", "lower.png"),
+                  "upper.png", "lower.png", "winkL.png", "winkR.png", "closing.png"),
     "motion-audit": ("review.html", "frames.json"),
 }
 
@@ -107,7 +109,7 @@ def verify_motion(directory, cov, rig, spec):
         # Derive directed transitions and signed extremes again from actual inputs.
         plan = {"expressions": {"names": names, "count": len(names)}, "motionRange": rig["motionRange"],
                 "qaGate": {"cameras": [cam], "fps": fps, "directedPairTransitions": True, "minHoldFrames": 3}}
-        camera = evaluate([{"frames": clip, "fps": fps, "passed": True}], plan)["cameras"][cam]
+        camera = evaluate([{"frames": clip, "fps": fps, "passed": True}], plan, timing_only=True)["cameras"][cam]
         require(camera["passed"] and cov["cameras"][cam]["passed"] is True and
                 camera["observedPairs"] == cov["cameras"][cam]["observedPairs"],
                 f"{cam}: incomplete coverage {camera['issues']}")
@@ -149,6 +151,10 @@ def evidence(project, qa):
             verify_profile(project, result)
             counts = verify_motion(folder, result["coverage"], read(project / "web/rig.json"),
                                    read(project / "rig_spec.json"))
+    for rel in ("motion-audit/trajectory.json", "motion-audit/matrix.json", "sweep-motion/summary.json",
+                "retest/summary.json"):
+        if (qa / rel).is_file():
+            files[rel] = digest(qa / rel)
     files["rig_spec.json"] = digest(project / "rig_spec.json")
     ids["evidenceSha256"] = sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     return ids, counts
@@ -178,30 +184,53 @@ def main():
     parser.add_argument("--qa", type=Path, required=True, help="Parent of the three browser audit directories")
     parser.add_argument("--review", type=Path, help="Visual review file. Defaults to QA/review.json")
     parser.add_argument("--prepare-review", action="store_true", help="Create a pending review without overwriting")
+    parser.add_argument("--critic", action="append", type=Path, default=[], help="Independent player receipt (repeatable)")
+    parser.add_argument("--complete", action="store_true", help="Also require all declared deliverables")
     args = parser.parse_args()
     review = args.review or args.qa / "review.json"
     result = {"command": args.command, "passed": False, "status": "preview", "issues": [], "review": str(review)}
     try:
         ids, counts = evidence(args.project, args.qa)
         result.update(ids, frames=counts)
+        if not args.prepare_review:
+            record = read(review)
+            validate_review(record, ids, counts)
+        from acceptance import measure, verify_surfaces
+        measured = measure(args.project, args.qa, ids)
+        groups = measured.pop("surfaces")
+        result.update(measured, surfaceCandidates=len(groups))
         if args.prepare_review:
             require(review.suffix.lower() == ".json" and not review.resolve().is_relative_to((args.project / "web").resolve()),
                     "Choose a JSON review outside web/")
             draft = {**ids, "reviewer": "", "reviewerType": "", "decision": "pending",
+                     "surfaceCandidates": groups,
+                     "surfaceDecisions": {k: {"decision": "pending", "track": "", "frame": None, "reason": ""}
+                                          for k in groups},
                      "observations": {cam: {"frame": None, "1x": "", "0.25x": ""} for cam in CAMERAS}}
             with review.open("x", encoding="utf-8", newline="\n") as output:
                 json.dump(draft, output, indent=2, ensure_ascii=False)
                 output.write("\n")
             result["status"] = "review-pending"
         else:
-            record = read(review)
-            validate_review(record, ids, counts)
+            require(not result["issues"], "Resolve profile checks before sign-off")
+            verify_surfaces(groups, record)
+            spec = read(args.project / "rig_spec.json")
+            required = max(1, spec["qaGate"]["blindCritics"])
+            result["independentReviews"] = validate_critics(args.project, args.qa, args.critic,
+                                                             record["reviewer"], required)
+            if args.complete:
+                from delivery_bundle import audit_bundle
+                bundle = audit_bundle(args.project,args.qa)
+                result["bundle"] = bundle
+                require(bundle["passed"], "Declared delivery failed: " + str(bundle["issues"]))
             result.update(status="studio-reviewed", passed=True, reviewerType=record["reviewerType"],
                           reviewer=record["reviewer"])
+            if args.complete:
+                result["status"] = "delivery-reviewed"
     except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError) as exc:
         result["issues"].append(str(exc))
     print(json.dumps(result, ensure_ascii=False))
-    return 1 if result["issues"] else 0
+    return 0 if result["passed"] else 1
 
 
 if __name__ == "__main__":

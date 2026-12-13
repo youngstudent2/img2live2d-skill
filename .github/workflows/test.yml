@@ -44,14 +44,24 @@ jobs:
         run: |
           python site/build.py
           python tests/check_skill_bundle.py _site/img2live2d.zip
+      - name: Exercise the published T1 Studio on desktop and mobile
+        run: |
+          python -m http.server 4277 --bind 127.0.0.1 --directory _site >"$RUNNER_TEMP/t1-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4277/t1/ -o /dev/null
+          node site/test-t1.mjs http://127.0.0.1:4277/
       - name: Test inspector, WebGL rendering, recording and the generated Studio
         run: |
           node tests/mini-rig/verify_web.mjs --webgl
           node tests/mini-rig/test_motion_web.mjs
           node tests/mini-rig/test_studio.mjs
           node tests/test_studio_audit.mjs
+          node tests/test_studio_matrix.mjs
+          node tests/test_review_player.mjs
       - name: Check offline VTS export and reject faulty solvers and expressions
         run: |
+          node --test tests/test_vts_tier.mjs
           node tests/mini-rig/test_vts_export.mjs
           python -B tests/native-studio.py
       - name: Verify example motion and the matching VTS download

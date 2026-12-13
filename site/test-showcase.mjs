@@ -32,6 +32,16 @@ try {
     }
     const count=await page.locator('nav a[aria-current]').count();
     assert.equal(count,1);
+    const studio=new URL('t1/',root).href;
+    assert.equal(await page.locator('nav a[href$="/t1/"]').evaluate(a=>a.href),studio);
+    if(['home','demo','docs'].includes(slug)){
+      const link=page.locator('main .t1-link, .t1-sample p a');
+      assert.equal(await link.evaluate(a=>a.href),studio);
+      const portrait=page.locator('main img[src$="/art/gemini-chibi.png"]');
+      assert.ok(await portrait.isVisible());
+      await portrait.evaluate(img=>img.decode());
+      if(slug==='docs')assert.match(await page.locator('.t1-sample').innerText(),/Antigravity.*Codex/);
+    }
     if(await page.locator('canvas').count()){
       await page.waitForSelector('.stage.ready');
       assert.equal(await page.locator('canvas').count(),1);
@@ -46,6 +56,7 @@ try {
         await snap(name+'-phone');
         await page.click('.menu-toggle');
         assert.ok(await page.locator('#sections').isVisible());
+        assert.ok(await page.locator('#sections a[href$="/t1/"]').isVisible());
         await page.keyboard.press('Escape');
         assert.ok(!await page.locator('#sections').isVisible());
       }

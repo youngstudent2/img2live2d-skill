@@ -9,7 +9,7 @@ import shutil
 import sys
 from tempfile import TemporaryDirectory
 
-from plan import make_plan, MODES, TIERS
+from plan import DEFAULT_TIER, make_plan, MODES, TIERS
 try:
     from PIL import Image, ImageOps
 except ImportError:
@@ -37,6 +37,23 @@ def inventory(folder):
             raise ValueError("Linked files are not supported in generated projects")
         if path.is_file() and path != folder / "studio-build.json":
             result[path.relative_to(folder).as_posix()] = sha256(path.read_bytes()).hexdigest()
+    return result
+
+
+def source_inventory(project, src):
+    """Bind a Studio build to its actual source files, including hidden layers."""
+    names = {"layers.json", "rig_spec.json", "assets/master.png"}
+    names.update(layer["file"] for layer in src["layers"])
+    coverage = src.get("coverageMaster", "assets/master_rgba.png")
+    if coverage:
+        names.add(coverage)
+    result = {}
+    for name in sorted(names):
+        path = project / name
+        if Path(name).anchor or not path.resolve().is_relative_to(project):
+            raise ValueError("Expected a project-relative source path")
+        if path.is_file():
+            result[path.relative_to(project).as_posix()] = sha256(path.read_bytes()).hexdigest()
     return result
 
 
@@ -150,6 +167,12 @@ def initialize(args):
         if names:
             # Keep custom intent. A name alone does not describe a pose.
             controls={name:controls.get(name,{}) for name in names}
+        else:
+            # Seed the requested count without silently binding an artist's custom
+            # names to a different pose. Keep the original three fixture presets.
+            controls.update(read(TEMPLATES/"rig/tier-controls.json"))
+            count = plan["expressions"]["count"]
+            controls = dict(list(controls.items())[:count])
         save(root / "layers.json",dict(width=width,height=height,layers=rows,presets=controls))
         plate_plan = read(TEMPLATES / "rig/plates.json")
         if args.route=="api":
@@ -177,6 +200,8 @@ def drive_for(layer):
         if k in ("blink","mouth") and type(v) is bool:
             continue
         if k=="angleZ" and vector([v],1):
+            continue
+        if k=="lidSmile" and layer.get("role")=="lid" and vector([v],1) and 0 <= v <= .5:
             continue
         raise ValueError(f"Invalid drive {k} on {layer['id']}")
     return drive
@@ -303,6 +328,7 @@ def build_web(args):
     project=args.project.resolve(strict=True)
     dest=project/"web"
     src=read(project/"layers.json")
+    sources=source_inventory(project,src)
     defaults=read(TEMPLATES/"rig/controls.json")
     presets=src.get("presets",defaults)
     if not isinstance(presets,dict) or not presets:
@@ -334,7 +360,9 @@ def build_web(args):
         rig.update(presets=presets,motionRange=spec.get("motionRange",{}),
                    name=str(src.get("name") or "Live2D"),tier=spec.get("tier",""))
         save(root/"rig.json",rig)
-        save(root/"studio-build.json",dict(format="img2live2d-web/1",files=inventory(root)))
+        if sources!=source_inventory(project,src):
+            raise ValueError("Source files changed during build. Rebuild from a stable project.")
+        save(root/"studio-build.json",dict(format="img2live2d-web/1",files=inventory(root),sourceHashes=sources))
     skeleton=rig["binding"].get("skeleton", {})
     chains={c["layer"]:len(c["points"])-1 for c in skeleton.get("chains", [])}
     return dict(project=str(project),directory=str(dest),entry="index.html",layers=len(rig["layers"]),
@@ -357,7 +385,7 @@ def main():
     mode.add_argument("--image",type=Path)
     mode.add_argument("--fixture",action="store_true")
     init.add_argument("--layers-dir",type=Path,help="Full-canvas PNG layers in filename order, back to front.")
-    init.add_argument("--tier",type=str.upper,choices=TIERS,default="T5")
+    init.add_argument("--tier",type=str.upper,choices=TIERS,default=DEFAULT_TIER)
     init.add_argument("--route",choices=("antigravity","api"),default="antigravity",
                       help="Configure image editing without sending a request.")
     init.add_argument("--deliverable",choices=MODES)

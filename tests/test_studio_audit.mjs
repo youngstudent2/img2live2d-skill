@@ -4,6 +4,15 @@ import {verifyHover,layoutErrors} from '../skills/img2live2d/scripts/studio_pari
 import {evaluateRig} from '../skills/img2live2d/scripts/rig_audit.mjs';
 import {verifyMotion,sequence,coverage} from '../skills/img2live2d/scripts/studio_motion.mjs';
 
+// Every default roster must visit each ordered pair exactly once per camera.
+for(const n of [6,10,16,20,24]){
+  const roster=Array.from({length:n},(_,i)=>'expression'+i);
+  const tour=sequence(roster);
+  const pairs=new Set(tour.slice(1).map((name,i)=>tour[i]+'>'+name));
+  assert.equal(tour.length,n*(n-1)+1);
+  for(const a of roster)for(const b of roster)assert.equal(pairs.has(a+'>'+b),a!==b);
+}
+
 function outcomes(run){
   const issues=[];
   run((id,pass)=>{if(!pass)issues.push(id)});

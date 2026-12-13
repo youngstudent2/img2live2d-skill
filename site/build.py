@@ -1,8 +1,9 @@
-"""Build a static Pages artifact from one checked-in model. No production web dependencies."""
+"""Build the bilingual showcase and the standalone T1 Studio for Pages."""
 from pathlib import Path
 from base64 import b64encode
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import zipfile
@@ -11,6 +12,7 @@ from pages import DETAILS, render
 SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
 MODEL = REPO / "examples/little-devil-kouhai"
+T1 = REPO / "examples/gemini-chibi"
 OUT = REPO / "_site"
 GITHUB = "https://github.com/youngstudent2/img2live2d-skill"
 URL = "https://youngstudent2.github.io/img2live2d-skill/"
@@ -37,6 +39,30 @@ def copy(src, dst):
         raise ValueError(src)
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
+
+
+def t1_studio():
+    """Publish only the selected runtime, its own atlas pages and the public portrait."""
+    runtime = T1 / "web"
+    target = OUT / "t1"
+    if any(p.is_symlink() for p in (T1, runtime, target)):
+        raise ValueError("Expected regular T1 source and output directories")
+    rig = json.loads((runtime / "rig.json").read_bytes())
+    atlases = rig["atlases"]
+    if not atlases or any(not re.fullmatch(r"atlas_[0-9]+\.png", name) for name in atlases):
+        raise ValueError("Unexpected T1 atlas reference")
+    if len(rig["presets"]) != 6 or not {"neutral", "blink", "wink"} <= rig["presets"].keys():
+        raise ValueError("The T1 demo needs six presets including blink and wink")
+    files = {"index.html", "style.css", "styles.css", "studio.js", "rig.json", "binding.js",
+             "artmesh.js", "features.js", "motion_capture.js", "pixel-inspector.js", "resources.js", *atlases}
+    if any(p.is_symlink() or not p.is_file() or p.name not in files for p in target.glob("*")):
+        raise ValueError("Unexpected files under _site/t1. Build into a clean output directory.")
+    if re.search(r"master|\.psd|\.zip", (runtime / "resources.js").read_text(encoding="utf-8"), re.I):
+        raise ValueError("Keep T1 source downloads outside the public demo")
+    for name in sorted(files):
+        copy(runtime / name, target / name)
+    copy(T1 / "preview.png", OUT / "art/gemini-chibi.png")
+
 
 def workshop():
     """Build the tutorial from actual, aligned source layers."""
@@ -76,6 +102,7 @@ def stage():
 
 def build():
     rig = stage()
+    t1_studio()
     workshop()
     for file in ("main.css", "app.js", "mark.svg","nav.js","extras.css",
                  "expressions.css","expressions.js","explorer.css","explorer.js","guide.css","guide.js"):
@@ -113,7 +140,7 @@ def build():
                 raise ValueError(source)
             z.write(source, source.relative_to(skill.parent).as_posix())
         z.write(REPO / "LICENSE", "img2live2d/LICENSE")
-    print("Built",2+len(DETAILS),"bilingual pages and",len(rig["atlases"]),"atlases in",OUT)
+    print("Built",2+len(DETAILS),"bilingual pages, Kouhai with",len(rig["atlases"]),"atlases and T1 Studio in",OUT)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
