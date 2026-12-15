@@ -40,13 +40,13 @@
 
 <br clear="right" />
 
-## v1.4.1 更新
+## v1.5.0 更新
 
-[试试 23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/) · [下载新版](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.1)
+[试试 23 种表情](https://youngstudent2.github.io/img2live2d-skill/expressions/) · [下载新版](https://github.com/youngstudent2/img2live2d-skill/releases/latest)
 
-左右转头，观察发辫和蝴蝶结的交叠。打开本地 Web Studio，从「哀·流泪」切到 SSR 演示，检查大笑、鼓嘴和退出时的表情。说话预览无需开设备，面捕和笑声识别所需资源随 Web 版提供，推理在本地完成。
+安装时可以跳过大型演示素材。新版 Skill 加入了[动作回归检查](skills/img2live2d/references/16_regression.md)，可以把眨眼、抬头和切换表情时出错的帧保存下来，重建后回放对比。在线演示现在可以在小恶魔学妹和 Q版 Gemini娘之间切换。
 
-新增两项可独立运行的检查，分别排查[图层重复、饰品缺失](skills/img2live2d/references/15_layer_ownership_and_showcase.md)和[动作中接缝分离](skills/img2live2d/references/14_motion_contacts.md)。两项都附带合成测试。
+还可以单独排查[图层重复、饰品缺失](skills/img2live2d/references/15_layer_ownership_and_showcase.md)和[动作中接缝分离](skills/img2live2d/references/14_motion_contacts.md)。两项都附带合成测试。
 
 ## 快速开始
 
@@ -57,10 +57,16 @@
 
 Skill 不含模型权限、API 密钥或额度。[在线体验](https://youngstudent2.github.io/img2live2d-skill/demo/)和使用现成的 VTube Studio 模型都无需接入。
 
-装好 Node.js 和 Git 后，在项目目录运行下面的命令，按提示选择你的 AI 助手。
+安装 Git 和 Node.js（22.20.0 或更高版本）后，在项目目录运行下面的命令，按提示选择你的 AI 助手。请保留末尾的 `/skills/img2live2d`，让 CLI 优先按目录拉取，跳过演示素材。
 
 ```sh
-npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
+npx skills@1.11.0 add youngstudent2/img2live2d-skill/skills/img2live2d
+```
+
+如果下载量仍然很大或 Git 拉取超时，改用下面的命令直接安装[主分支的 Skill ZIP](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip)，无需克隆仓库。
+
+```sh
+npx skills@1.11.0 add https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip
 ```
 
 装好后可以[从自己的立绘开工](skills/img2live2d/references/10_project_and_studio.md)，也可以用[离线自检](docs/tools.md)先试一遍。工具使用 Node.js 22+ 和 Python，测试环境为 Python 3.10。
@@ -70,7 +76,7 @@ npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
 <details>
 <summary>手动安装 ZIP 包</summary>
 
-[下载 Skill](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip) 并解压，把整个 `img2live2d` 文件夹放进对应目录。安装后应能在该目录中找到 `img2live2d/SKILL.md`。
+下载[最新正式版](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip)或使用上方随主分支更新的 ZIP。解压后把整个 `img2live2d` 文件夹放进对应目录，确认能找到 `img2live2d/SKILL.md`。
 
 | 助手 | 项目内的技能目录 |
 | :--- | :--- |

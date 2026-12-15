@@ -36,11 +36,13 @@ One illustration, 103 layers and six expressions. Try a blink and a wink, then m
 
 <br clear="right" />
 
-## What's new in v1.4.1
+## What's new in v1.5.0
 
-[Try the 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html) or [download the release](https://github.com/youngstudent2/img2live2d-skill/releases/tag/v1.4.1). Turn the model to see how the braids pass under the ribbons. In the local Web Studio, try speech preview and switch from a tearful expression to the automatic showcase. The same presets drive laughter and puffed cheeks. Camera and microphone processing runs locally.
+[Try the 23 expressions](https://youngstudent2.github.io/img2live2d-skill/expressions/index.en.html) or [download the release](https://github.com/youngstudent2/img2live2d-skill/releases/latest).
 
-Two new checks help diagnose [duplicate paint and missing details](skills/img2live2d/references/15_layer_ownership_and_showcase.md) and [seams that come apart in motion](skills/img2live2d/references/14_motion_contacts.md). Both include small synthetic tests.
+Installation can now skip the large demo assets. The new [motion regression checks](skills/img2live2d/references/16_regression.md) let you save a frame where a blink, head tilt or expression change goes wrong and replay it after rebuilding. The demo lets you switch between Little Devil Kouhai and Chibi Gemini.
+
+You can also check for [duplicate paint and missing details](skills/img2live2d/references/15_layer_ownership_and_showcase.md) and [seams that come apart in motion](skills/img2live2d/references/14_motion_contacts.md). Both checks include small synthetic tests.
 
 ## Quick start
 
@@ -51,10 +53,16 @@ For automatic layer separation and inpainting, choose one way to access Nano Ban
 
 The skill includes no model access, API key or credits. You can [try the demo](https://youngstudent2.github.io/img2live2d-skill/demo/index.en.html) or use the ready-made VTube Studio model without either setup.
 
-With Node.js and Git installed, run this command in your project folder and select your AI assistant.
+Install Git and Node.js 22.20.0 or later. Run this command in your project folder and select your AI assistant. Keep the `/skills/img2live2d` suffix so the CLI can skip the demo assets.
 
 ```sh
-npx skills@1.10.1 add youngstudent2/img2live2d-skill --skill img2live2d
+npx skills@1.11.0 add youngstudent2/img2live2d-skill/skills/img2live2d
+```
+
+If the download is still large or Git times out, use this command instead. It installs the [skill ZIP from the main branch](https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip) without cloning the repository.
+
+```sh
+npx skills@1.11.0 add https://youngstudent2.github.io/img2live2d-skill/img2live2d.zip
 ```
 
 [Start with your own illustration](skills/img2live2d/references/10_project_and_studio.md) or run the [offline self-test](docs/tools.md). The tools use Node.js 22+ and Python, tested with Python 3.10.
@@ -68,7 +76,7 @@ Use [`verify-studio`](docs/tools.md#studio) to inspect both close-up and full-bo
 <details>
 <summary>Install from a ZIP instead</summary>
 
-[Download the skill](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip), then extract the `img2live2d` folder into your assistant’s skills directory. Check that `img2live2d/SKILL.md` is inside it.
+Download the [latest release](https://github.com/youngstudent2/img2live2d-skill/releases/latest/download/img2live2d-skill.zip) or use the ZIP above, which tracks the main branch. Extract the whole `img2live2d` folder into your assistant’s skills directory and check for `img2live2d/SKILL.md`.
 
 | Assistant | Project directory |
 | :--- | :--- |
