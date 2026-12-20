@@ -527,7 +527,7 @@
     return { solve };
   }
 
-  function createV3(rig) {
+  function createV3(rig, { deformHiddenAtRest = false } = {}) {
     const { binding = {}, motionRange: range = {}, canvasSize: [width, height] } = rig;
     const { head, eyes = {}, mouth = {} } = binding;
     const [hx, hy, hw, hh] = head || [0, 0, width, height];
@@ -684,10 +684,11 @@
           isExprVisible = false;
         }
 
-        // Fast exact rest path for non-driven layers or inactive/hidden layers at neutral rest
-        if (!anyMoving && (!head || !role || role === 'custom' || !isExprVisible ||
-            (role === 'lid' && layer.generated) || role === 'cavity')) {
-          layers[id] = { verts: mesh.verts.slice(), opacity: isExprVisible && role !== 'cavity' && !(role === 'lid' && layer.generated) ? opacity : 0, visible: isExprVisible && role !== 'cavity' && !(role === 'lid' && layer.generated) };
+        // Studio preserves the source mesh at rest. Baking also needs the posed
+        // geometry of invisible layers so their first movement is continuous.
+        const visibleAtRest = isExprVisible && role !== 'cavity' && !(role === 'lid' && layer.generated);
+        if (!anyMoving && (!head || !role || role === 'custom' || (!deformHiddenAtRest && !visibleAtRest))) {
+          layers[id] = { verts: mesh.verts.slice(), opacity: visibleAtRest ? opacity : 0, visible: visibleAtRest };
           drawOrder.set(id, baseOrder.get(id));
           continue;
         }
@@ -971,8 +972,8 @@
     return { solve };
   }
 
-  function create(rig) {
-    return rig?.solver === 'legacy' ? createLegacy(rig) : createV3(rig);
+  function create(rig, options) {
+    return rig?.solver === 'legacy' ? createLegacy(rig) : createV3(rig, options);
   }
 
   globalThis.L2DBinding = { create };

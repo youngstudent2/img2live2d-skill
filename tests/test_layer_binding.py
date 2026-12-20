@@ -153,6 +153,31 @@ for(const angleX of [-1,1]) for(const angleY of [-1,1]) for(const angleZ of [-1,
                          encoding='utf-8',capture_output=True,timeout=30)
         self.assertEqual(p.returncode,0,p.stderr)
 
+    def test_vts_hair_lag_does_not_move_hidden_lids_or_cavity(self):
+        self.build()
+        code = """
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {parameterTable} from './vts/solver_adapter.mjs';
+import {webSolver} from './vts/web_studio.mjs';
+const web=process.argv[1], rig=JSON.parse(fs.readFileSync(path.join(web,'rig.json')));
+const solver=webSolver(rig,path.join(web,'binding.js'),parameterTable(rig.motionRange,{},true));
+const at=inputs=>new Map(solver.sample(inputs).map(row=>[row.id,row]));
+const rest=at({}), swing=at({ParamPhysBangsX:1});
+const active=at({ParamEyeLOpen:0,ParamEyeROpen:0,ParamMouthOpenY:1});
+assert.notDeepEqual(swing.get('hair').positions,rest.get('hair').positions);
+const {eyes,mouth}=rig.binding;
+for(const id of [eyes.L.lid,eyes.R.lid,mouth.cavity]){
+  assert.equal(rest.get(id).opacity,0,id);
+  assert.deepEqual(swing.get(id).positions,rest.get(id).positions,id);
+  assert.ok(active.get(id).opacity>0,id);
+  assert.notDeepEqual(active.get(id).positions,rest.get(id).positions,id);
+}
+"""
+        subprocess.run(['node','--input-type=module','-e',code,self.root/'web'],
+                       cwd=BUILD.parent,check=True,timeout=30)
+
     def test_explicit_lid_and_cavity_take_priority(self):
         self.part('custom_closed',(52,108,44,4),'brown',role='lid',side='L')
         self.part('inside',(110,156,20,18),'maroon',role='cavity')

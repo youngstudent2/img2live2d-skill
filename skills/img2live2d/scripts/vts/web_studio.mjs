@@ -67,7 +67,8 @@ export function webPresets(rig, parameters) {
 export function webSolver(rig,binding,parameters) {
   const context=vm.createContext({});
   vm.runInContext(fs.readFileSync(binding,'utf8'),context,{filename:binding});
-  const solver=context.L2DBinding.create(rig);
+  // Each baked axis subtracts the neutral sample, even for hidden lids and mouths.
+  const solver=context.L2DBinding.create(rig,{deformHiddenAtRest:true});
   const table=new Map(parameters.map(p=>[p.id,p]));
   function sample(input){
     const read=name=>{
