@@ -254,6 +254,18 @@ def atlas_plan(sizes,edge):
         page["width"]=max(page["width"],shelf["x"])
     return pages
 
+SUPPORTED_BLENDS = ("normal", "multiply", "add", "screen", "metallic")
+VOWELS = ("", "closed", "A", "I", "U", "E", "O")
+
+
+def _clean_str_list(value, field, owner):
+    if value is None:
+        return None
+    if not isinstance(value, list) or not all(isinstance(x, str) and x.strip() for x in value):
+        raise ValueError(f"Expected string list for {field} on {owner}")
+    return list(value)
+
+
 def pack(project, dest, src, edge):
     width,height=src["width"],src["height"]
     if any(type(x)!=int or x<1 for x in (width,height)):
@@ -275,16 +287,58 @@ def pack(project, dest, src, edge):
         visible=row.get("visible",True)
         if type(visible)!=bool or not vector([opacity],1) or not 0<=opacity<=1:
             raise ValueError("Invalid visibility or opacity on "+row["id"])
-        if row.get("blend","normal")!="normal":
-            raise ValueError("Web projects support normal blend mode")
+        blend=row.get("blend","normal")
+        if blend not in SUPPORTED_BLENDS:
+            raise ValueError(f"Unsupported blend mode {blend!r} on {row['id']}")
         if row.get("side") not in (None, "L", "R"):
             raise ValueError("side should be L or R in image coordinates")
         if row.get("clipBy") is not None and not isinstance(row["clipBy"],str):
             raise ValueError("clipBy should be a layer ID")
-        rig.append(dict(id=row["id"],label=row.get("name",row["id"]),group=row.get("group",""),
-                        opacity=opacity,visible=visible,defaultVisible=visible,blend="normal",clipBy=row.get("clipBy"),
-                        role=role_for(row),side=row.get("side"),
-                        bbox=[x,y,w,h],drive=drive_for(row)))
+        entry=dict(id=row["id"],label=row.get("name",row["id"]),group=row.get("group",""),
+                   opacity=opacity,visible=visible,defaultVisible=visible,blend=blend,clipBy=row.get("clipBy"),
+                   role=role_for(row),side=row.get("side"),
+                   bbox=[x,y,w,h],drive=drive_for(row))
+        if "depth" in row and row["depth"] is not None:
+            if not vector([row["depth"]],1) or not 0<=row["depth"]<=2.5:
+                raise ValueError("depth must be in [0, 2.5] on "+row["id"])
+            entry["depth"]=float(row["depth"])
+        if "showIn" in row and row["showIn"] is not None:
+            entry["showIn"]=_clean_str_list(row["showIn"],"showIn",row["id"])
+        if "hideIn" in row and row["hideIn"] is not None:
+            entry["hideIn"]=_clean_str_list(row["hideIn"],"hideIn",row["id"])
+        if "toggleGroup" in row and row["toggleGroup"] is not None:
+            if not isinstance(row["toggleGroup"],str) or not row["toggleGroup"].strip():
+                raise ValueError("Invalid toggleGroup on "+row["id"])
+            entry["toggleGroup"]=row["toggleGroup"]
+        if "seeThrough" in row and row["seeThrough"] is not None:
+            if not vector([row["seeThrough"]],1) or not 0<=row["seeThrough"]<=1:
+                raise ValueError("seeThrough must be in [0, 1] on "+row["id"])
+            entry["seeThrough"]=float(row["seeThrough"])
+        if "tint" in row and row["tint"] is not None:
+            if not vector(row["tint"],3) or not all(0<=c<=2 for c in row["tint"]):
+                raise ValueError("tint must be [r,g,b] in [0,2] on "+row["id"])
+            entry["tint"]=[float(c) for c in row["tint"]]
+        if "specular" in row and row["specular"] is not None:
+            if not isinstance(row["specular"],dict):
+                raise ValueError("specular must be an object on "+row["id"])
+            entry["specular"]=dict(row["specular"])
+        if "jelly" in row and row["jelly"] is not None:
+            jv=row["jelly"]
+            if type(jv) is bool:
+                entry["jelly"]=1.0 if jv else 0.0
+            elif vector([jv],1) and 0<=jv<=3:
+                entry["jelly"]=float(jv)
+            else:
+                raise ValueError("Invalid jelly on "+row["id"])
+        if "vowel" in row and row["vowel"] is not None:
+            if row["vowel"] not in VOWELS or not row["vowel"]:
+                raise ValueError("vowel must be one of closed/A/I/U/E/O on "+row["id"])
+            entry["vowel"]=row["vowel"]
+        if "inverseClipBy" in row and row["inverseClipBy"] is not None:
+            if not isinstance(row["inverseClipBy"],str):
+                raise ValueError("inverseClipBy should be a layer ID on "+row["id"])
+            entry["inverseClipBy"]=row["inverseClipBy"]
+        rig.append(entry)
         del plate
     def source(layer):
         return load_layer(project,rows[layer["id"]],(width,height))[2]
@@ -338,16 +392,32 @@ def build_web(args):
         "smile":dict(angleX=.28,angleY=.06,angleZ=-.18,blink=.14,mouth=.42),
         "blink":dict(angleX=-.15,angleY=.12,angleZ=.06,blink=1,mouth=0)
     }
-    signed={"angleX","angleY","angleZ","gazeX","gazeY","bodyX","bodyY","bodyZ","bodyLeanZ"}
+    signed={"angleX","angleY","angleZ","gazeX","gazeY","bodyX","bodyY","bodyZ","bodyLeanZ","browY","browAngle","mouthForm"}
+    unit_ext={"blink","blinkL","blinkR","mouth","smile","eyeSmile","eyeSmileL","eyeSmileR","cheekPuff","blush","starry","tears","gloom","jelly","seeThrough"}
+    scaled_ext={"eyeScale","pupilScale","mouthWidth"}
     for name,fields in presets.items():
         if not name.strip() or not isinstance(fields,dict):
             raise ValueError("Invalid preset "+name)
         for key,value in fields.items():
-            if (key not in signed | {"blink","blinkL","blinkR","mouth","smile"} or
-                    not vector([value],1) or not (-1 if key in signed else 0)<=value<=1):
+            if key=="vowel":
+                if not isinstance(value,str) or value not in VOWELS:
+                    raise ValueError(f"Invalid control {name}.{key}")
+                continue
+            if key in signed:
+                ok=vector([value],1) and -1<=value<=1
+            elif key in unit_ext:
+                ok=vector([value],1) and 0<=value<=1
+            elif key in scaled_ext:
+                ok=vector([value],1) and 0.3<=value<=2.0
+            else:
+                ok=False
+            if not ok:
                 raise ValueError(f"Invalid control {name}.{key}")
         if name in legacy and fields==legacy[name]:
             presets[name]=defaults[name]
+    solver_mode=src.get("solver","v3")
+    if solver_mode not in ("v3","legacy"):
+        raise ValueError(f"Invalid solver mode {solver_mode!r}; expected 'v3' or 'legacy'")
     spec=read(project/"rig_spec.json") if (project/"rig_spec.json").exists() else {}
     with staged(dest,rebuild=True) as root:
         shutil.copytree(TEMPLATES/"web-studio",root,dirs_exist_ok=True)
@@ -358,7 +428,10 @@ def build_web(args):
         shutil.copyfile(ROOT/"scripts/motion_capture.js",root/"motion_capture.js")
         rig=pack(project,root,src,args.atlas_size)
         rig.update(presets=presets,motionRange=spec.get("motionRange",{}),
-                   name=str(src.get("name") or "Live2D"),tier=spec.get("tier",""))
+                   name=str(src.get("name") or "Live2D"),tier=spec.get("tier",""),solver=solver_mode)
+        for opt_key in ("toggles","expressionLayers","headOcclusion","seeThrough","anchors"):
+            if opt_key in src and src[opt_key] is not None:
+                rig[opt_key]=src[opt_key]
         save(root/"rig.json",rig)
         if sources!=source_inventory(project,src):
             raise ValueError("Source files changed during build. Rebuild from a stable project.")

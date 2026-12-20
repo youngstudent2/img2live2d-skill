@@ -89,7 +89,14 @@ Annotate each layer with its anatomical `role`. The binder can infer a role from
 
 For an authored lid, keep `visible: true` and use `psdVisible: false` to start the PSD with eyes open. Use the same visibility settings for a mouth cavity hidden at rest. The optional `drive.lidSmile` is the lift of the closed stroke's midpoint as a fraction of sclera height, from 0 to 0.5. Omit it to keep the authored curve. Check [both eyelids and exposed neck surfaces](./16_regression.md) in motion.
 
-Set `presets` using signed `angleX`, `angleY`, `angleZ`, `bodyX`, `bodyY`, `gazeX`, `gazeY` in [−1, 1] and `blink`, `blinkL`, `blinkR`, `mouth`, `smile` in [0, 1]. Use distinct facial shapes for each state. Preserve the character's style at every extreme.
+Set `presets` using signed `angleX`, `angleY`, `angleZ`, `bodyX`, `bodyY`, `bodyZ`, `bodyLeanZ`, `gazeX`, `gazeY`, `browY`, `browAngle`, `mouthForm` in [−1, 1]; unit `blink`, `blinkL`, `blinkR`, `mouth`, `smile`, `eyeSmile`, `eyeSmileL`, `eyeSmileR`, `cheekPuff`, `blush`, `starry`, `tears`, `gloom`, `jelly`, `seeThrough` in [0, 1]; scaled `eyeScale`, `pupilScale`, `mouthWidth` in [0.3, 2.0]; and optional `vowel` (`"closed"|"A"|"I"|"U"|"E"|"O"`). Use distinct facial shapes for each state and preserve the character's style at every extreme.
+
+### V3 满血通用引擎字段 / Full-blooded V3 universal engine fields
+
+`build-web` defaults to `"solver": "v3"` (set `"solver": "legacy"` in `layers.json` only to reproduce pre-V3 recordings byte-for-byte). Additional optional manifest fields:
+
+- Per-layer: `blend` (`"normal"|"multiply"|"add"|"screen"|"metallic"`), `depth` (`0..2.5` 3D surface relief), `showIn` / `hideIn` (list of expression IDs), `toggleGroup` (one-click accessory switch), `vowel` (`"closed"|"A"|"I"|"U"|"E"|"O"`), `jelly` (`bool` or `0..3` highlight spring gain), `seeThrough` (`0..1` bang-overlay alpha), `tint` (`[r,g,b]`), `specular` (`{gain, tilt, warmth}` for `metallic`, strictly `0.000` at neutral rest), `inverseClipBy`.
+- Top-level: `toggles` (`{"beret": {"label": "贝雷帽", "defaultVisible": true}}`), `expressionLayers` (`{"shy_blush": {"show": [...], "hide": [...]}}`), `seeThrough` (`{"enabled": true, "browAlpha": 0.28, "eyeAlpha": 0.0}`), `headOcclusion` (`{"ears": {"L": [...], "R": [...]}, "braids": {"L": [...], "R": [...]}}`), `anchors` (`{"headPivot": [x,y], "waistPivot": [x,y], "shoulderL": [x,y], "shoulderR": [x,y]}`).
 
 The Web binder can derive lid arcs and a cavity when those layers are missing. These runtime layers remain separate from authored PSD layers. Inspect the result and supply artist-drawn layers where the inferred shapes fail. With a transparent cutout matching the master canvas at `assets/master_rgba.png`, the binder can recover small gaps in previously opaque regions. Review `binding.repairs` in `web/rig.json` and use top-level `coverageMaster: false` to disable this repair when needed. Never fill the intended gaps between locks of hair.
 

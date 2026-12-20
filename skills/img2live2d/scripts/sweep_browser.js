@@ -109,11 +109,13 @@
             gl.colorMask(false,false,false,false);draw(mask,'mask',1);gl.colorMask(true,true,true,true);
             gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);gl.stencilFunc(l.inverseClipBy?gl.NOTEQUAL:gl.EQUAL,1,255);
           }
-          const mode=pass==='rgba'?(solo?'normal':l.blend||'normal'):pass;
+          const rawBlend=pass==='rgba'?(solo?'normal':l.blend||'normal'):pass;
+          const mode=rawBlend==='metallic'||rawBlend==='screen'?'normal':rawBlend;
           if(pass==='rgba'){
             gl.enable(gl.BLEND);
-            if(mode==='multiply')gl.blendFuncSeparate(gl.DST_COLOR,gl.ZERO,gl.ZERO,gl.ONE);
-            else if(mode==='add')gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
+            if(rawBlend==='multiply')gl.blendFuncSeparate(gl.DST_COLOR,gl.ZERO,gl.ZERO,gl.ONE);
+            else if(rawBlend==='add')gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
+            else if(rawBlend==='screen')gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_COLOR,gl.ZERO,gl.ONE);
             else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
           }else gl.disable(gl.BLEND);
           draw(id,mode,opacity);gl.disable(gl.STENCIL_TEST);

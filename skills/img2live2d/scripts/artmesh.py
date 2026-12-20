@@ -71,13 +71,13 @@ class Pose:
         self.rig = rig
         self.pos = dict(rig.base)
         self.frame = frame or {}
-        if set(self.frame) - {'layers','order','label','pose','mode'}:
+        if set(self.frame) - {'layers','order','label','pose','mode','extraPasses'}:
             raise ValueError("Unknown trajectory frame field")
         self.order = self.frame.get('order', list(rig.layers))
         if len(self.order) != len(rig.layers) or set(self.order) != set(rig.layers):
             raise ValueError("Frame order must be a permutation of rig layers")
         for name,v in self.frame.get('layers', {}).items():
-            if set(v) - {'verts','offset','opacity','visible'}:
+            if set(v) - {'verts','offset','opacity','visible','blend','tint','spec'}:
                 raise ValueError(f"Unknown pose property on {name}")
             a = np.asarray(v.get('verts', rig.base[name]),float).reshape(-1,2)
             if a.shape != rig.base[name].shape:

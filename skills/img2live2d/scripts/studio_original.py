@@ -1,4 +1,4 @@
-"""Ship Antigravity's complete Studio. Share the renderer and styling with layered projects."""
+"""Ship Antigravity's complete Studio. Share the full-blooded V3 renderer and engine primitives with layered projects."""
 import argparse
 import re
 import shutil
@@ -10,8 +10,25 @@ from project import TEMPLATES, staged, read
 ORIGINAL = TEMPLATES / "studio-v3"
 
 
+def _extract_physics_core(src_path: Path) -> str:
+    """Extract character-agnostic spring math (Spring1D/Spring2D/PendulumChain) from physics.js."""
+    src = src_path.read_text(encoding="utf-8")
+    marker = "export class CommercialLive2DPhysics"
+    cut = src.index(marker) if marker in src else len(src)
+    body = src[:cut].rstrip() + "\n"
+    header = (
+        "/**\n"
+        " * Character-agnostic damped spring & pendulum math extracted from studio-v3 physics.js.\n"
+        " */\n"
+    )
+    doc_end = body.find("*/")
+    if body.lstrip().startswith("/**") and doc_end != -1:
+        body = body[doc_end + 2:].lstrip()
+    return header + body
+
+
 def install_runtime(root, project=None):
-    """Specialize only the model-specific atlas correction and depth units."""
+    """Install the full-blooded branchless WebGL2 renderer and character-agnostic V3 engine primitives."""
     if project:
         bundled = []
         for rel in ("assets/master.png", "export/model.psd"):
@@ -31,7 +48,21 @@ def install_runtime(root, project=None):
     engine = engine.replace("if (ml.def.bbox && ml.def.bbox[2] <= 4 && ml.def.bbox[3] <= 4) continue;", "")
     engine = engine.replace("explode * 1050", "explode * this.canvasH * 0.30")
     engine = engine.replace("preserveDrawingBuffer: location.search.includes('cook=1')", "preserveDrawingBuffer: true")
+    # Expose 'screen' blending safely on the normal program with DST-preserving alpha blend when requested.
+    engine = engine.replace(
+        "} else if (blend === 'add') {\n        p = this.progs.add;\n        gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);",
+        "} else if (blend === 'add') {\n        p = this.progs.add;\n        gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);\n      } else if (blend === 'screen') {\n        p = this.progs.normal;\n        gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE);",
+    )
     (root / "artmesh.js").write_text(engine, encoding="utf-8", newline="\n")
+    # Ship character-agnostic V3 engine primitives alongside artmesh.js.
+    for name in ("deformer-3d.js", "garment-volume.js", "blendshape-order.js", "mesh-glue.js"):
+        shutil.copyfile(ORIGINAL / "src/engine" / name, root / name)
+    (root / "physics-core.js").write_text(
+        _extract_physics_core(ORIGINAL / "src/engine/physics.js"), encoding="utf-8", newline="\n"
+    )
+    chain_src = (ORIGINAL / "src/engine/chain-physics.js").read_text(encoding="utf-8")
+    chain_src = chain_src.replace("from './physics.js'", "from './physics-core.js'")
+    (root / "chain-physics.js").write_text(chain_src, encoding="utf-8", newline="\n")
 
 
 def original(source, out):

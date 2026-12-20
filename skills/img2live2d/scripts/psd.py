@@ -16,7 +16,7 @@ import tempfile
 
 from PIL import Image, ImageChops
 
-BLENDS = {"normal": b"norm", "multiply": b"mul ", "add": b"lddg", "screen": b"scrn"}
+BLENDS = {"normal": b"norm", "multiply": b"mul ", "add": b"lddg", "screen": b"scrn", "metallic": b"norm"}
 DPI = struct.pack(">IHHIHH", 300 << 16, 1, 1, 300 << 16, 1, 1)
 CHANNELS = (-1, 0, 1, 2)
 MAX_BYTES = 2**31 - 1

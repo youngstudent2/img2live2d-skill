@@ -64,18 +64,48 @@ async function start() {
     controls.push(['bodyX','身体转向',true],['bodyY','身体俯仰',true],['bodyZ','身体侧倾',true]);
     if(rig.motionRange.bodyLeanZ>0)controls.push(['bodyLeanZ','身体前倾',true]);
   }
-  const defaults = Object.fromEntries(controls.map(([k])=>[k,0]));
+  const hasBrows = rig.layers.some(l=>l.role==='brow');
+  const hasBlush = rig.layers.some(l=>/blush|腮红|脸红/i.test(l.id+' '+(l.label||'')));
+  const hasStarry = rig.layers.some(l=>/star|sparkle|星/i.test(l.id+' '+(l.label||'')));
+  const hasTears = rig.layers.some(l=>/tear|泪/i.test(l.id+' '+(l.label||'')));
+  const hasGloom = rig.layers.some(l=>/gloom|dark|黑线|阴影/i.test(l.id+' '+(l.label||'')));
+  const isV3 = rig.solver !== 'legacy';
+  if (isV3 && anyHead) {
+    if (eye) {
+      controls.push(['eyeSmile','笑眼弧度',true],['pupilScale','瞳孔缩放',true],['eyeScale','眼眶开大',true]);
+    }
+    if (hasBrows) {
+      controls.push(['browY','眉毛高低',true],['browAngle','眉毛倾角',true],['seeThrough','透眉强度',true]);
+    }
+    if (lips) {
+      controls.push(['mouthForm','嘴角弧度',true],['mouthWidth','嘴宽比例',true]);
+    }
+    controls.push(['cheekPuff','鼓腮程度',true]);
+    if (hasBlush) controls.push(['blush','腮红浓度',true]);
+    if (hasStarry) controls.push(['starry','星星眼',true]);
+    if (hasTears) controls.push(['tears','流泪',true]);
+    if (hasGloom) controls.push(['gloom','黑线阴郁',true]);
+  }
+  const scaledKeys = new Set(['eyeScale','pupilScale','mouthWidth']);
+  const signedKeys = new Set(['angleX','angleY','angleZ','gazeX','gazeY','bodyX','bodyY','bodyZ','bodyLeanZ','browY','browAngle','mouthForm']);
+  const defaults = Object.fromEntries(controls.map(([k])=>[k,scaledKeys.has(k)?1:0]));
   delete defaults.blinkL; delete defaults.blinkR;
-  Object.assign(defaults,{bodyX:0,bodyY:0,breath:0,lagX:0,lagY:0,time:0});
-  const unit = k => ['blink','blinkL','blinkR','mouth','smile'].includes(k);
+  Object.assign(defaults,{bodyX:0,bodyY:0,breath:0,lagX:0,lagY:0,jellyX:0,jellyY:0,time:0});
+  if (defaults.seeThrough != null && rig.seeThrough && rig.seeThrough !== false) {
+    defaults.seeThrough = rig.seeThrough.enabled ? (rig.seeThrough.browAlpha ?? 0.28) : 0;
+  }
+  const unit = k => !signedKeys.has(k) && !scaledKeys.has(k) && k !== 'time' && k !== 'vowel';
   function normalize(input = {}) {
     const name = input.expression ?? 'neutral';
     if (!has(presets,name)) throw Error('未知表情 '+name);
     const pose = {...defaults,...presets[name],...input,...input.normalized};
-    for (const k of [...Object.keys(defaults),'blinkL','blinkR']) {
+    for (const k of [...Object.keys(defaults),'blinkL','blinkR','eyeSmileL','eyeSmileR']) {
       if (!has(pose,k)) continue;
+      if (k === 'vowel') continue;
       if (!Number.isFinite(pose[k])) throw Error('无效参数 '+k);
-      if (k !== 'time') pose[k] = clamp(pose[k],unit(k)?0:-1);
+      if (k !== 'time') {
+        pose[k] = scaledKeys.has(k) ? clamp(pose[k],0.3,2.0) : clamp(pose[k],unit(k)?0:-1);
+      }
     }
     delete pose.normalized;
     delete pose.hiddenLayers;
@@ -84,23 +114,75 @@ async function start() {
   }
   const initialHidden = rig.layers.filter(l=>l.visible===false).map(l=>l.id);
   const hidden = new Set(initialHidden);
-  // Keep the public replay function stateless, including visibility and inertia.
+  const disabledGroups = new Set();
+  let activeVowel = '';
+  let exprWeight = 0;
+  // Build declarative toggleGroup entries from rig.toggles or per-layer toggleGroup tags
+  const toggleMap = new Map();
+  if (rig.toggles && typeof rig.toggles === 'object') {
+    for (const [tid, cfg] of Object.entries(rig.toggles)) {
+      const members = cfg.hideLayers || rig.layers.filter(l=>l.toggleGroup===tid).map(l=>l.id);
+      if (members.length) toggleMap.set(tid, { label: cfg.label || tid, members, on: cfg.defaultVisible !== false });
+    }
+  }
+  for (const l of rig.layers) {
+    if (!l.toggleGroup) continue;
+    if (!toggleMap.has(l.toggleGroup)) {
+      toggleMap.set(l.toggleGroup, { label: l.toggleGroup, members: [], on: true });
+    }
+    const entry = toggleMap.get(l.toggleGroup);
+    if (!entry.members.includes(l.id)) entry.members.push(l.id);
+  }
+  for (const [tid, entry] of toggleMap) {
+    if (!entry.on) disabledGroups.add(tid);
+  }
+  // Keep the public replay function stateless, including visibility, expressions, and dynamic Z-order.
   function solve(input = {}) {
-    const raw = solver.solve(normalize(input)).layers;
+    const exprName = input.expression ?? expression;
+    const norm = normalize({...input, expression: exprName});
+    const rawResult = solver.solve({
+      ...norm,
+      expression: exprName,
+      expressionWeight: input.expressionWeight ?? (exprName === 'neutral' ? 0 : 1),
+      vowel: input.vowel ?? activeVowel,
+      disabledGroups: input.disabledGroups ?? [...disabledGroups],
+    });
+    const raw = rawResult.layers;
+    const orderSrc = rawResult.order || rig.layers.map(d=>d.id);
+    const meta = rawResult.meta || {};
+    const extraPasses = rawResult.extraPasses || [];
+    const byId = new Map(rig.layers.map(d=>[d.id,d]));
     const layers = Object.create(null), inactive = [], active = [];
+    const activeSet = new Set();
+    const hasExplicitHide = input.hiddenLayers != null;
     const omit = new Set(input.hiddenLayers ?? initialHidden);
-    for (const d of rig.layers) {
-      const part = raw[d.id];
-      if (omit.has(d.id) || (d.generated && omit.has(d.owner)) || part.visible===false || part.opacity<=0.004 ||
-          (d.clipBy && (omit.has(d.clipBy) || raw[d.clipBy]?.visible===false))) {
-        inactive.push(d.id);
-        layers[d.id]={visible:false};
+    for (const id of orderSrc) {
+      const d = byId.get(id);
+      const part = raw[id];
+      const exprActivated = Boolean(d.showIn?.includes(exprName) || (rig.expressionLayers?.[exprName]?.show || []).includes(id) ||
+        (d.vowel && (input.vowel ?? activeVowel) === d.vowel) ||
+        (part.visible === true && part.opacity > 0.004 && initialHidden.includes(id)));
+      const userHidden = hasExplicitHide
+        ? (omit.has(id) && !(initialHidden.includes(id) && exprActivated))
+        : (hidden.has(id) && !initialHidden.includes(id));
+      const groupHidden = d.toggleGroup && disabledGroups.has(d.toggleGroup);
+      const clipHidden = d.clipBy && (!activeSet.has(d.clipBy) && (raw[d.clipBy]?.visible === false || omit.has(d.clipBy)));
+      const masked = (userHidden || groupHidden || (omit.has(id) && !exprActivated) ||
+          (d.generated && omit.has(d.owner)) || part.visible === false || part.opacity <= 0.004 || clipHidden);
+      if (masked) {
+        inactive.push(id);
+        layers[id] = { visible: false };
       } else {
-        active.push(d.id);
-        layers[d.id]={verts:Array.from(new Float32Array(part.verts)),opacity:part.opacity??1,visible:true};
+        active.push(id);
+        activeSet.add(id);
+        const rec = { verts: Array.from(new Float32Array(part.verts)), opacity: part.opacity ?? 1, visible: true };
+        if (meta[id]?.spec) rec.spec = meta[id].spec;
+        if (d.blend && d.blend !== 'normal') rec.blend = d.blend;
+        if (d.tint) rec.tint = d.tint;
+        layers[id] = rec;
       }
     }
-    return {order:[...inactive,...active],layers};
+    return { order: [...inactive, ...active], layers, extraPasses };
   }
   const title = rig.name && rig.name!=='Live2D' ? rig.name : 'Live2D Studio';
   document.title = title;
@@ -120,7 +202,8 @@ async function start() {
   if (files.includes('model.psd')) $('resources').hidden = $('btn-download-psd').hidden = false;
 
   let mode='cursor', expression='neutral', pose={...defaults}, base={...defaults};
-  let elapsed=0, lagX=0, lagY=0, physics=1, frame, drawList, features;
+  let elapsed=0, lagX=0, lagY=0, lagVX=0, lagVY=0, jellyX=0, jellyY=0, jellyVX=0, jellyVY=0;
+  let prevGazeX=0, prevGazeY=0, physics=1, frame, drawList, features;
   let explode=0, wire=false, frozen=false, raf, last=performance.now();
   let camera={zoom:.94,panX:0,panY:0,orbitYaw:0,orbitPitch:0}, view='full', effective;
   const pointer={x:0,y:0,drag:null};
@@ -138,20 +221,24 @@ async function start() {
   }
   function highlight(name) {
     expression=name;
+    exprWeight=name==='neutral'?0:1;
     for (const b of all('[data-expr]')) pressed(b,b.dataset.expr===name);
   }
   function setPose(input={}) {
     setMode('manual');
     const next=normalize(input);
     highlight(input.expression??'neutral');
-    base={...next}; pose=next; lagX=next.angleX; lagY=next.angleY;
+    if(input.vowel!=null) activeVowel=input.vowel==='closed'?'':input.vowel;
+    base={...next}; pose=next; lagX=next.angleX; lagY=next.angleY; lagVX=lagVY=jellyX=jellyY=jellyVX=jellyVY=0;
     render();
   }
   function applyExpression(name) {
     const next=normalize({expression:name});
     highlight(name);
+    activeVowel=presets[name]?.vowel && presets[name].vowel!=='closed' ? presets[name].vowel : '';
     base=next;
-    if(mode==='manual' || reduced.matches) { pose={...base}; render(); }
+    if(mode==='manual' || reduced.matches) { pose={...base}; exprWeight=name==='neutral'?0:1; render(); }
+    else exprWeight=name==='neutral'?0:0.01;
   }
   for(const b of all('[data-mode]')) b.onclick=()=>setMode(b.dataset.mode);
   for(const [key,label,enabled] of controls) {
@@ -160,7 +247,9 @@ async function start() {
     const value=make('span','num');
     head.append(make('span','',text),value);
     const input=make('input');
-    Object.assign(input,{type:'range',id:key,min:unit(key)?0:-1,max:1,step:.001,value:0,disabled:!enabled});
+    const sMin=scaledKeys.has(key)?0.3:unit(key)?0:-1;
+    const sMax=scaledKeys.has(key)?2.0:1;
+    Object.assign(input,{type:'range',id:key,min:sMin,max:sMax,step:.001,value:scaledKeys.has(key)?1:0,disabled:!enabled});
     input.dataset.param=key;
     input.setAttribute('aria-label',label);
     if(!enabled) item.title='未绑定'+label;
@@ -180,14 +269,56 @@ async function start() {
   const exprNames={neutral:'常态',smile:'微笑',blink:'闭眼',laugh:'大笑',angry:'生气',sad:'伤心',wink:'眨眼',pout:'鼓嘴',
     surprised:'惊讶',shy:'害羞',grin:'咧嘴笑',sleepy:'困倦',winkRight:'眨右眼',smug:'得意',thinking:'思考',
     delighted:'欢喜',sigh:'叹气',speaking:'说话',curious:'好奇',giggle:'偷笑',squint:'眯眼',yawn:'哈欠',
-    amazed:'惊喜',drowsy:'打盹',teasing:'俏皮',puzzled:'疑惑',beaming:'灿笑'};
+    amazed:'惊喜',drowsy:'打盹',teasing:'俏皮',puzzled:'疑惑',beaming:'灿笑',
+    cat_fang:'猫嘴虎牙',joy_laugh:'开心大笑',surprised_oh:'惊讶Oh',pout_puff:'鼓腮嘟嘴',
+    wink_left:'左眨眼',wink_right:'右眨眼',shy_blush:'害羞泛红',starry_excited:'星星眼',
+    sleepy_soft:'困倦软萌',smug_tease:'得意坏笑',gloom_dark:'黑线阴郁',teary_sad:'泪眼委屈',
+    angry_pout:'气鼓鼓',curious_tilt:'歪头好奇',singing_ah:'元气唱歌'};
   for(const [key,preset] of Object.entries(presets)) {
     const btn=make('button','expr-btn',exprNames[key]??key);
     btn.dataset.expr=btn.dataset.preset=key;
-    btn.disabled=key!=='neutral' && !controls.some(([k,,enabled])=>enabled && preset[k]) && !((preset.blinkL||preset.blinkR)&&eye);
+    const hasExprLayer = Boolean(rig.expressionLayers?.[key]?.show?.length || rig.layers.some(l=>l.showIn?.includes(key)));
+    btn.disabled=key!=='neutral' && !hasExprLayer && !controls.some(([k,,enabled])=>enabled && preset[k]) && !((preset.blinkL||preset.blinkR)&&eye);
     if(btn.disabled) btn.title='该表情需要的部件尚未绑定';
     btn.onclick=()=>applyExpression(key);
     $('expressions').append(btn);
+  }
+  // Declarative one-click toggle buttons (e.g. beret / glasses / jacket) right next to acc toggle
+  for(const [tid, entry] of toggleMap) {
+    const btn=make('button','pill-btn',entry.on?('隐藏'+entry.label):('显示'+entry.label));
+    btn.dataset.toggleGroup=tid;
+    pressed(btn,!entry.on);
+    btn.onclick=()=>{
+      const hideNow=!disabledGroups.has(tid);
+      if(hideNow) disabledGroups.add(tid); else disabledGroups.delete(tid);
+      for(const id of entry.members) showLayer(id,!hideNow);
+      btn.textContent=hideNow?('显示'+entry.label):('隐藏'+entry.label);
+      pressed(btn,hideNow);
+      updateTree();
+    };
+    $('btn-toggle-acc').after(btn);
+  }
+  // AIUEO vowel bar inside Drive tab when mouth exists
+  if (isV3 && lips && anyHead) {
+    const vWrap=make('div','mini-actions');
+    vWrap.style.marginTop='8px';
+    for(const [v,lbl] of [['','闭'],['A','A'],['I','I'],['U','U'],['E','E'],['O','O']]) {
+      const vb=make('button','ghost-btn',lbl);
+      vb.dataset.vowel=v;
+      pressed(vb,v===activeVowel);
+      vb.onclick=()=>{
+        activeVowel=v;
+        for(const other of vWrap.querySelectorAll('[data-vowel]')) pressed(other,other===vb);
+        setMode('manual');
+        base.mouth=v?0.85:0;
+        pose={...base};
+        render();
+      };
+      vWrap.append(vb);
+    }
+    const vSec=make('div','panel-section');
+    vSec.append(make('div','section-label','口型元音 (AIUEO)'),vWrap);
+    $('param-sliders').closest('.panel-section').before(vSec);
   }
   $('chk-autoblink').disabled=!controls[5][2];
   $('chk-autoblink').checked=controls[5][2]&&!reduced.matches;
@@ -478,18 +609,35 @@ async function start() {
   function render() {
     effective={...camera};
     if(!centered()) effective.panX-=336/(innerHeight*camera.zoom);
-    frame=solve({...pose,hiddenLayers:[...hidden]});
+    frame=solve({...pose,expression,expressionWeight:exprWeight,vowel:activeVowel,hiddenLayers:[...hidden]});
     drawList=[];
-    for(const [id,mesh] of renderer.layers) {
+    const extraByAfter = new Map();
+    for(const ep of (frame.extraPasses || [])) {
+      if(!extraByAfter.has(ep.afterIdx)) extraByAfter.set(ep.afterIdx,[]);
+      extraByAfter.get(ep.afterIdx).push(ep);
+    }
+    const indexById = new Map(rig.layers.map((d,i)=>[d.id,i]));
+    for(const id of frame.order) {
+      const mesh=renderer.layers.get(id);
       const part=frame.layers[id];
-      if(!part.visible) continue;
+      if(!mesh || !part?.visible) continue;
       mesh.curPos.set(part.verts);
       mesh.uploadPositions();
-      drawList.push({id,visible:true,opacity:part.opacity});
+      const item={id,visible:true,opacity:part.opacity};
+      if(part.blend && part.blend!=='normal') item.blend=part.blend;
+      if(part.tint) item.tint=part.tint;
+      if(part.spec) item.spec=part.spec;
+      drawList.push(item);
+      const origIdx=indexById.get(id);
+      if(extraByAfter.has(origIdx)) {
+        for(const ep of extraByAfter.get(origIdx)) {
+          drawList.push({id:ep.id,visible:true,opacity:ep.opacity,blend:ep.blend||'normal',tint:ep.tint||undefined});
+        }
+      }
     }
     renderer.render(drawList,effective,{wireframe:wire,explode});
     for(const [k,{input,value}] of sliders) {
-      const v=pose[k] ?? (k.startsWith('blink')?pose.blink:0);
+      const v=pose[k] ?? (k.startsWith('blink')?pose.blink:scaledKeys.has(k)?1:0);
       const text=input.disabled?'未绑定':limits[k]?(v*limits[k]).toFixed(1)+'°':v.toFixed(2);
       if(value.textContent!==text) {value.textContent=text;input.setAttribute('aria-valuetext',text)}
       if(!input.disabled && Math.abs(+input.value-v)>.00049) input.value=v;
@@ -553,10 +701,27 @@ async function start() {
     }
     if(override) pose=normalize({...pose,...override});
     if(mode!=='manual' || override) {
-      lagX+=(pose.angleX-lagX)*(1-Math.exp(-7*dt));
-      lagY+=(pose.angleY-lagY)*(1-Math.exp(-7*dt));
-      pose.lagX=reduced.matches?0:clamp((pose.angleX-lagX)*physics);
-      pose.lagY=reduced.matches?0:clamp((pose.angleY-lagY)*physics);
+      const h = Math.min(dt, 0.033);
+      // Smooth damped Spring2D overshoot for silky hair/ribbon/skirt secondary motion!
+      const targetEW = expression==='neutral'?0:1;
+      exprWeight += (targetEW - exprWeight) * (reduced.matches ? 1 : 1 - Math.exp(-14 * dt));
+      if (Math.abs(exprWeight - targetEW) < 0.002) exprWeight = targetEW;
+      const ax = (pose.angleX - lagX) * 56 - lagVX * 4.6;
+      const ay = (pose.angleY - lagY) * 52 - lagVY * 4.4;
+      lagVX += ax * h; lagX += lagVX * h;
+      lagVY += ay * h; lagY += lagVY * h;
+      pose.lagX=reduced.matches?0:clamp((pose.angleX-lagX)*physics*1.15);
+      pose.lagY=reduced.matches?0:clamp((pose.angleY-lagY)*physics*1.15);
+      // Jelly eye highlight spring velocity lag!
+      const gvx = (pose.gazeX - prevGazeX) / Math.max(0.008, h);
+      const gvy = (pose.gazeY - prevGazeY) / Math.max(0.008, h);
+      prevGazeX = pose.gazeX; prevGazeY = pose.gazeY;
+      const jxAcc = (-jellyX) * 145 - jellyVX * 7.2 - clamp(gvx, -6, 6) * 1.6;
+      const jyAcc = (-jellyY) * 145 - jellyVY * 7.2 + clamp(gvy, -6, 6) * 1.6;
+      jellyVX += jxAcc * h; jellyX += jellyVX * h;
+      jellyVY += jyAcc * h; jellyY += jellyVY * h;
+      pose.jellyX = reduced.matches ? 0 : clamp(jellyX * physics);
+      pose.jellyY = reduced.matches ? 0 : clamp(jellyY * physics);
     }
     render();
     features?.afterRender(now,dt);
@@ -579,9 +744,10 @@ async function start() {
   const api={rig,renderer,canvas,getPose,setPose,getMode:()=>mode,setMode,getExpression:()=>expression,
     applyExpression,toast,getCamera:()=>({...camera}),setCamera,setView,project,getFrame:()=>frame,
     resetClock() {
-      // Reset time-dependent drivers, including the previous camera's lag.
+      // Reset time-dependent drivers, including the previous camera's lag & jelly springs.
       frozen=true;cancelAnimationFrame(raf);
-      pointer.x=pointer.y=lagX=lagY=elapsed=0;
+      pointer.x=pointer.y=lagX=lagY=lagVX=lagVY=jellyX=jellyY=jellyVX=jellyVY=prevGazeX=prevGazeY=elapsed=0;
+      exprWeight=0;activeVowel='';
       pointer.drag=null;
       setPose({});setMode('cursor');
     },
